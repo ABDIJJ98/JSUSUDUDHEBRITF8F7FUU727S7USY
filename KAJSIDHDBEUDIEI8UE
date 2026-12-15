@@ -1,4 +1,4 @@
--- FL Glass HUB v3.2 // Wing/Dome/Wall/BackHand Builder + WallCheck Fix + Head/HitBox Fix + Old Tu-Tu Music
+-- FL Glass HUB v3.3 // Super Ring Parts + WallCheck Fix + Head/HitBox Fix + Old Tu-Tu Music
 local Players = game:GetService("Players")
 local RS = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -102,7 +102,7 @@ local Tr = {
 		Combat = "Бой", Move = "Движение", Render = "Визуал", Player = "Игрок", Misc = "Прочее",
 		FLAI = "FLAI Бот", SilentAim = "Тихий прицел", TriggerBot = "Авто выстрел", Fling = "Флинг", WallCheck = "Стены", TeamCheck = "Свои",
 		HitBox = "Хитбокс", BoxSize = "Размер", Speed = "Скорость", HighJump = "Прыжок", Flight = "Полёт",
-		Wings = "Крылья", WingShape = "Форма", Noclip = "Noclip", SpiderClimb = "Спайдер", InfJump = "Беск.прыжок", ZeroGravity = "Без гравитации", BunnyHop = "Банни хоп",
+		Ring = "Super Ring", RingMode = "Режим", Noclip = "Noclip", SpiderClimb = "Спайдер", InfJump = "Беск.прыжок", ZeroGravity = "Без гравитации", BunnyHop = "Банни хоп",
 		FOVRing = "Круг FOV", ESP = "ESP", Crosshair = "Прицел", CrosshairStyle = "Стиль", StatsHUD = "Стата",
 		Watermark = "Водяной", Tracers = "Трассеры", FullBright = "Яркость", NoFog = "Без тумана", BigHead = "Голова",
 		AntiAFK = "Анти АФК", AntiFling = "Анти Флинг", AntiVoid = "Анти пустота", AutoRespawn = "Авто респавн", SpinBot = "Спин",
@@ -122,7 +122,7 @@ local Tr = {
 		Combat = "Combat", Move = "Move", Render = "Render", Player = "Player", Misc = "Misc",
 		FLAI = "FLAI Bot", SilentAim = "Silent Aim", TriggerBot = "Trigger Bot", Fling = "Fling", WallCheck = "Wall", TeamCheck = "Team",
 		HitBox = "HitBox", BoxSize = "Size", Speed = "Speed", HighJump = "Jump", Flight = "Flight",
-		Wings = "Wings", WingShape = "Shape", Noclip = "Noclip", SpiderClimb = "Spider", InfJump = "InfJump", ZeroGravity = "ZeroG", BunnyHop = "BunnyHop",
+		Ring = "Super Ring", RingMode = "Mode", Noclip = "Noclip", SpiderClimb = "Spider", InfJump = "InfJump", ZeroGravity = "ZeroG", BunnyHop = "BunnyHop",
 		FOVRing = "FOV", ESP = "ESP", Crosshair = "Crosshair", CrosshairStyle = "Style", StatsHUD = "Stats",
 		Watermark = "Watermark", Tracers = "Tracers", FullBright = "Bright", NoFog = "NoFog", BigHead = "BigHead",
 		AntiAFK = "AntiAFK", AntiFling = "AntiFling", AntiVoid = "AntiVoid", AutoRespawn = "AutoRespawn", SpinBot = "SpinBot",
@@ -161,7 +161,8 @@ local S = {
 	Open = false, Pin = false, FLAI = false, AIRange = 140,
 	HitBox = false, BoxSize = 6, SilentAim = false, Trig = false,
 	Wall = false, Team = true, FOV = false, FOVR = 110, Speed = false, WS = 30, HJ = false, JP = 75,
-	BH = false, Noclip = false, Fly = false, FlyS = 55, Wings = false, WingSpan = 10, WingShape = 1,
+	BH = false, Noclip = false, Fly = false, FlyS = 55,
+	Ring = false, RingRadius = 24, RingSpeed = 6, RingPull = 55, RingMode = 1,
 	Spider = false, InfJ = false, ZG = false,
 	ESP = false, FB = false, Tracers = false, CH = false, CHM = 1, Stats = false, NoFog = false,
 	WM = false, AntiFling = false, BigHead = false, AntiVoid = false, AutoClick = false,
@@ -406,214 +407,202 @@ local function ScanObj()
 	return rem, scr
 end
 
--- === STRUCTURED BLOCK SCULPTOR (WINGS / DOME / WALL / BACK HAND) ===
-local ShapeNames = {
-	[1] = {ru = "Крылья", en = "Wings"},
-	[2] = {ru = "Щит-купол", en = "Dome Shield"},
-	[3] = {ru = "Стена", en = "Wall"},
-	[4] = {ru = "Рука сзади", en = "Back Hand"},
+-- === SUPER RING PARTS (UNANCHORED PHYSICS ORBIT + ALIGNPOSITION) ===
+local RingModes = {
+	[1] = "Orbit",
+	[2] = "Vortex",
+	[3] = "Shield",
 }
 
-local function GetShapeLabel(idx)
-	local info = ShapeNames[idx] or ShapeNames[1]
-	return (Lang == "ru") and info.ru or info.en
+local function GetRingModeName(idx)
+	return RingModes[idx] or RingModes[1]
 end
 
-local wingParts = {}
-local wingOrigState = {}
-local wingVisualFolder = nil
+local ringItems = {}
+local ringTracked = {}
+local ringAnchorPart = nil
+local ringAnchorAtt = nil
+local ringScanAccum = 0
 
-local function ClearWings()
-	for _, entry in ipairs(wingParts) do
-		pcall(function()
-			if entry.part and entry.part.Parent then
-				local orig = wingOrigState[entry.part]
-				if orig then
-					entry.part.Size = orig.Size
-					entry.part.CanCollide = orig.CanCollide
-					entry.part.Anchored = orig.Anchored
-					entry.part.CFrame = orig.CFrame
-				end
-			end
-		end)
-		wingOrigState[entry.part] = nil
-	end
-	table.clear(wingParts)
-	if wingVisualFolder and wingVisualFolder.Parent then
-		pcall(function() wingVisualFolder:Destroy() end)
-	end
-	wingVisualFolder = nil
+local function CleanupRingItem(entry)
+	if not entry then return end
+	if entry.part then ringTracked[entry.part] = nil end
+	pcall(function() if entry.alignPos then entry.alignPos:Destroy() end end)
+	pcall(function() if entry.partAtt then entry.partAtt:Destroy() end end)
+	pcall(function()
+		if entry.part and entry.part.Parent and entry.origCollide ~= nil then
+			entry.part.CanCollide = entry.origCollide
+		end
+	end)
 end
 
-local function BuildShapeFromMap()
-	ClearWings()
+local function ClearRing()
+	for _, entry in ipairs(ringItems) do
+		CleanupRingItem(entry)
+	end
+	table.clear(ringItems)
+	table.clear(ringTracked)
+	if ringAnchorPart and ringAnchorPart.Parent then
+		pcall(function() ringAnchorPart:Destroy() end)
+	end
+	ringAnchorPart = nil
+	ringAnchorAtt = nil
+end
+
+local function EnsureRingAnchor(hr)
+	if not ringAnchorPart or not ringAnchorPart.Parent then
+		ringAnchorPart = New("Part", {
+			Name = "FL_RingAnchor",
+			Size = Vector3.new(1, 1, 1),
+			Transparency = 1,
+			CanCollide = false,
+			CanTouch = false,
+			CanQuery = false,
+			Anchored = true,
+			Massless = true
+		}, workspace)
+		ringAnchorAtt = New("Attachment", {Name = "FL_RingCenter"}, ringAnchorPart)
+	end
+	if hr and ringAnchorPart then
+		ringAnchorPart.CFrame = CFrame.new(hr.Position)
+	end
+	return ringAnchorAtt
+end
+
+local function IsValidRingPart(obj, ch)
+	if not obj or not obj:IsA("BasePart") or not obj.Parent then return false end
+	if obj.Anchored then return false end
+	if ch and obj:IsDescendantOf(ch) then return false end
+	local parentModel = obj:FindFirstAncestorOfClass("Model")
+	if parentModel and Players:GetPlayerFromCharacter(parentModel) ~= nil then return false end
+	if obj:FindFirstChildOfClass("WeldConstraint") or obj:FindFirstChildOfClass("Motor6D") then return false end
+	if obj.Size.Magnitude > 35 then return false end
+	return true
+end
+
+local function AttachRingPart(pt, centerAtt)
+	if ringTracked[pt] or #ringItems >= 45 then return end
+	local origCollide = pt.CanCollide
+	local partAtt = New("Attachment", {Name = "FL_RingPartAtt"}, pt)
+	local alignPos = New("AlignPosition", {
+		Name = "FL_RingAlign",
+		Attachment0 = partAtt,
+		Attachment1 = centerAtt,
+		Mode = Enum.PositionAlignmentMode.TwoAttachment,
+		MaxForce = math.huge,
+		MaxVelocity = math.huge,
+		Responsiveness = math.clamp(S.RingPull or 55, 10, 200)
+	}, pt)
+	pcall(function()
+		pt.CanCollide = false
+	end)
+	local entry = {
+		part = pt,
+		partAtt = partAtt,
+		alignPos = alignPos,
+		origCollide = origCollide
+	}
+	ringTracked[pt] = entry
+	table.insert(ringItems, entry)
+end
+
+local function CollectRingParts(force)
 	local ch = LP.Character
 	local hr = ch and ch:FindFirstChild("HumanoidRootPart")
-	if not ch or not hr then return 0 end
+	if not ch or not hr then return end
+	local centerAtt = EnsureRingAnchor(hr)
+	local maxDist = math.max((S.RingRadius or 24) * 2.5, 45)
+	if force then
+		maxDist = math.max(maxDist, 80)
+	end
 
-	local shape = S.WingShape or 1
-	local targetSlots = (shape == 2) and 18 or ((shape == 3) and 15 or ((shape == 4) and 12 or 10))
-	local maxPartMagnitude = (shape == 3) and 11 or 22
-
-	local candidates = {}
 	local ok, ds = pcall(function() return workspace:GetDescendants() end)
-	if ok and ds then
-		local scanned = 0
-		for _, obj in ipairs(ds) do
-			scanned = scanned + 1
-			if scanned > 2500 or #candidates >= 24 then break end
-			if obj:IsA("BasePart") and not obj:IsDescendantOf(ch) and not obj.Anchored then
-				local parentModel = obj:FindFirstAncestorOfClass("Model")
-				local isPlayerChar = parentModel and Players:GetPlayerFromCharacter(parentModel) ~= nil
-				local lowName = string.lower(obj.Name)
-				local isTerrainOrBase = (lowName == "baseplate" or lowName == "terrain")
-				if not isPlayerChar and not isTerrainOrBase and obj.Size.Magnitude < maxPartMagnitude then
-					local d = (obj.Position - hr.Position).Magnitude
-					if d < 110 then
-						table.insert(candidates, {part = obj, dist = d})
-					end
-				end
+	if not ok or not ds then return end
+	local checked = 0
+	for _, obj in ipairs(ds) do
+		checked = checked + 1
+		if checked > 2200 or #ringItems >= 45 then break end
+		if not ringTracked[obj] and IsValidRingPart(obj, ch) then
+			if (obj.Position - hr.Position).Magnitude <= maxDist then
+				AttachRingPart(obj, centerAtt)
 			end
 		end
 	end
-
-	table.sort(candidates, function(a, b) return a.dist < b.dist end)
-	local takeCount = math.min(#candidates, targetSlots)
-	local attachedCount = 0
-
-	for i = 1, takeCount do
-		local pt = candidates[i].part
-		local side = (i % 2 == 1) and -1 or 1
-		local idxInGroup = math.ceil(i / 2)
-		wingOrigState[pt] = {
-			Size = pt.Size,
-			CanCollide = pt.CanCollide,
-			Anchored = pt.Anchored,
-			CFrame = pt.CFrame
-		}
-		pcall(function()
-			pt.CanCollide = (shape == 2 or shape == 3)
-			pt.Massless = true
-			pt.Anchored = true
-			if shape == 1 then
-				pt.Size = Vector3.new(0.45, 2.2, 0.85)
-			elseif shape == 2 then
-				pt.Size = Vector3.new(2.3, 1.8, 0.5)
-			elseif shape == 3 then
-				pt.Size = Vector3.new(2.2, 1.5, 0.7)
-			elseif shape == 4 then
-				pt.Size = Vector3.new(1.1, 2.0, 1.1)
-			end
-			table.insert(wingParts, {part = pt, slot = i, side = side, idx = idxInGroup, fromMap = true})
-			attachedCount = attachedCount + 1
-		end)
-	end
-
-	wingVisualFolder = New("Folder", {Name = "FL_ShapeVisual"}, workspace)
-	for i = attachedCount + 1, targetSlots do
-		local side = (i % 2 == 1) and -1 or 1
-		local idxInGroup = math.ceil(i / 2)
-		local extra = New("Part", {
-			Name = "FL_Block_" .. i,
-			Size = (shape == 3) and Vector3.new(2.1, 1.4, 0.65) or Vector3.new(0.65, 1.9, 0.85),
-			Material = Enum.Material.Neon,
-			Color = Th.Cyan,
-			Transparency = 0.25,
-			CanCollide = (shape == 2 or shape == 3),
-			Anchored = true
-		}, wingVisualFolder)
-		table.insert(wingParts, {part = extra, slot = i, side = side, idx = idxInGroup, fromMap = false})
-	end
-
-	return attachedCount
 end
 
-local function UpdateWings(_, t)
-	if not S.Wings then return end
+local function UpdateRing(dt, t)
+	if not S.Ring then return end
 	local ch = LP.Character
 	local hr = ch and ch:FindFirstChild("HumanoidRootPart")
 	local hm = ch and ch:FindFirstChildOfClass("Humanoid")
 	if not hr or not hm or hm.Health <= 0 then return end
-	if #wingParts == 0 then BuildShapeFromMap() end
 
-	local shape = S.WingShape or 1
-	local span = math.clamp(S.WingSpan or 10, 4, 22) / 10
-	local speedFactor = math.clamp(hm.MoveDirection.Magnitude, 0, 1)
-	local inAir = (hm.FloorMaterial == Enum.Material.Air)
+	ringScanAccum = ringScanAccum + dt
+	if ringScanAccum >= 1.2 or #ringItems == 0 then
+		ringScanAccum = 0
+		CollectRingParts(false)
+	end
 
-	for i, entry in ipairs(wingParts) do
+	local centerAtt = EnsureRingAnchor(hr)
+	local mode = S.RingMode or 1
+	local baseRadius = math.clamp(S.RingRadius or 24, 6, 90)
+	if mode == 3 then
+		baseRadius = math.clamp(baseRadius * 0.45, 5, 32)
+	end
+	local speed = math.clamp(S.RingSpeed or 6, 0.5, 30)
+	local pull = math.clamp(S.RingPull or 55, 10, 200)
+
+	local validIdx = 0
+	for i = #ringItems, 1, -1 do
+		local entry = ringItems[i]
 		local pt = entry.part
-		if pt and pt.Parent then
-			local idx = entry.idx or 1
-			local side = entry.side or 1
-			local targetCF = hr.CFrame
+		if not pt or not pt.Parent or pt.Anchored then
+			CleanupRingItem(entry)
+			table.remove(ringItems, i)
+		else
+			validIdx = validIdx + 1
+			local total = math.max(#ringItems, 1)
+			local angle = (validIdx / total) * math.pi * 2 + t * speed * 0.65
+			local r = baseRadius
+			local yOff = 1.5
 
-			if shape == 1 then
-				local flapAmp = 0.24 + speedFactor * 0.34 + (inAir and 0.32 or 0)
-				local flapSpeed = 6.0 + speedFactor * 6.5
-				local openAngle = inAir and 0.55 or (0.28 + speedFactor * 0.18)
-				local spreadX = side * (1.15 + idx * 1.15 * span)
-				local offsetZ = 0.9 + idx * 0.22
-				local offsetY = 0.85 + (idx - 1) * 0.42 + math.sin(t * flapSpeed - idx * 0.45) * flapAmp * idx
-				targetCF = hr.CFrame
-					* CFrame.new(spreadX, offsetY, offsetZ)
-					* CFrame.Angles(0, -side * (0.2 + idx * 0.1), side * (openAngle + math.sin(t * flapSpeed - idx * 0.4) * flapAmp))
-			elseif shape == 2 then
-				local total = math.max(#wingParts, 1)
-				local frac = (i - 1) / total
-				local ring = (i <= 10) and 1 or 2
-				local theta = frac * math.pi * 2 + t * 0.45
-				local phi = (ring == 1) and 0.42 or 0.95
-				local radius = 4.2 + span * 2.2
-				local rx = math.sin(phi) * math.cos(theta) * radius
-				local ry = math.cos(phi) * radius
-				local rz = math.sin(phi) * math.sin(theta) * radius
-				local worldPos = hr.Position + Vector3.new(rx, ry, rz)
-				targetCF = CFrame.lookAt(worldPos, hr.Position + Vector3.new(0, 1, 0))
-			elseif shape == 3 then
-				local cols = 5
-				local colIdx = ((i - 1) % cols) - 2
-				local rowIdx = math.floor((i - 1) / cols) - 1
-				local stepX = 2.25 * math.max(span, 0.65)
-				local stepY = 1.65
-				local distZ = -3.8 - math.abs(colIdx) * 0.25 + math.sin(t * 4 + i) * 0.08
-				local posY = 0.5 + rowIdx * stepY
-				targetCF = hr.CFrame * CFrame.new(colIdx * stepX, posY, distZ)
-			elseif shape == 4 then
-				local reachZ = 3.6 + span * 1.4
-				if i <= 3 then
-					local px = (i - 2) * 1.35
-					local py = 1.2 + math.sin(t * 3 + i) * 0.15
-					targetCF = hr.CFrame * CFrame.new(px, py, reachZ) * CFrame.Angles(math.rad(-25), 0, 0)
-				else
-					local fingerIdx = i - 3
-					local fCol = ((fingerIdx - 1) % 5) - 2
-					local fSeg = math.floor((fingerIdx - 1) / 5)
-					local curl = math.sin(t * 3.2 - fCol * 0.4) * 0.28 + 0.35
-					local fx = fCol * 0.95
-					local fy = 2.3 + fSeg * 1.35 - math.abs(fCol) * 0.15
-					local fz = reachZ + fSeg * 0.45
-					targetCF = hr.CFrame
-						* CFrame.new(fx, fy, fz)
-						* CFrame.Angles(curl, 0, -fCol * 0.08)
-				end
+			if mode == 2 then
+				local wave = (validIdx - 1) / math.max(total - 1, 1)
+				r = math.max(4, baseRadius * (0.35 + wave * 0.75))
+				yOff = -2 + wave * 9 + math.sin(t * 3 + validIdx) * 1.2
+			elseif mode == 3 then
+				local tier = (validIdx % 2 == 0) and 2.6 or -0.4
+				yOff = tier + math.cos(t * 2.5 + validIdx) * 0.6
+			else
+				yOff = 1.2 + math.sin(t * 2.2 + validIdx * 0.7) * 1.8
 			end
 
+			local offset = Vector3.new(math.cos(angle) * r, yOff, math.sin(angle) * r)
 			pcall(function()
-				pt.Anchored = true
-				pt.CFrame = pt.CFrame:Lerp(targetCF, 0.45)
+				if entry.alignPos then
+					entry.alignPos.Attachment1 = centerAtt
+					entry.alignPos.Responsiveness = pull
+				end
+				if entry.partAtt then
+					entry.partAtt.Position = offset
+				end
+				if pt.AssemblyLinearVelocity.Magnitude < pull * 2.2 then
+					local tangent = Vector3.new(-math.sin(angle), 0, math.cos(angle)) * (speed * 2.5)
+					pt.AssemblyLinearVelocity = pt.AssemblyLinearVelocity:Lerp(tangent, 0.2)
+				end
 			end)
 		end
 	end
 end
 
-local function SetWings(on)
-	S.Wings = on
+local function SetRing(on)
+	S.Ring = on
 	if on then
-		local count = BuildShapeFromMap()
-		Notify(GetShapeLabel(S.WingShape) .. ": деталей " .. count .. " + блоки", Th.Ok)
+		ringScanAccum = 0
+		CollectRingParts(true)
+		Notify("Super Ring [" .. GetRingModeName(S.RingMode) .. "]: деталей " .. #ringItems, Th.Ok)
 	else
-		ClearWings()
+		ClearRing()
 	end
 end
 
@@ -1098,30 +1087,41 @@ local function Col(k, g)
 		local lb = New("TextLabel", {Size = UDim2.new(1, -26, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1, Text = T(key), TextColor3 = act and Th.ActT or Th.Txt, Font = Enum.Font.GothamMedium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 15}, r)
 		local ar = New("TextLabel", {Size = UDim2.new(0, 18, 1, 0), Position = UDim2.new(1, -20, 0, 0), BackgroundTransparency = 1, Text = tog and (act and "•" or "›") or "→", TextColor3 = act and Th.ActT or Th.Sub, Font = Enum.Font.GothamBold, TextSize = 13, ZIndex = 15}, r)
 
-		local sb, sbH, stw = nil, 32, nil
-		if tog and sl then
-			sb = New("Frame", {Size = UDim2.new(1, 0, 0, sbH), Position = UDim2.new(0, 0, 0, 28), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 14}, ct)
-			New("UICorner", {CornerRadius = UDim.new(0, 7)}, sb)
-			New("UIStroke", {Color = Th.Br, Transparency = 0.55, Thickness = 1}, sb)
-			local sL = New("TextLabel", {Size = UDim2.new(1, -12, 0, 13), Position = UDim2.new(0, 8, 0, 3), BackgroundTransparency = 1, Text = (sl.L or "V") .. ": " .. tostring(sl.D), TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 15}, sb)
-			local tk = New("TextButton", {Size = UDim2.new(1, -16, 0, 11), Position = UDim2.new(0, 8, 0, 17), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.15, BorderSizePixel = 0, Text = "", ZIndex = 15}, sb)
+		local sbList = {}
+		local sbH = 32
+		local stw = nil
+
+		local function MakeSliderBox(sCfg, idx)
+			local sBox = New("Frame", {Size = UDim2.new(1, 0, 0, sbH), Position = UDim2.new(0, 0, 0, 28 + (idx - 1) * (sbH + 2)), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 14}, ct)
+			New("UICorner", {CornerRadius = UDim.new(0, 7)}, sBox)
+			New("UIStroke", {Color = Th.Br, Transparency = 0.55, Thickness = 1}, sBox)
+			local sL = New("TextLabel", {Size = UDim2.new(1, -12, 0, 13), Position = UDim2.new(0, 8, 0, 3), BackgroundTransparency = 1, Text = (sCfg.L or "V") .. ": " .. tostring(sCfg.D), TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 15}, sBox)
+			local tk = New("TextButton", {Size = UDim2.new(1, -16, 0, 11), Position = UDim2.new(0, 8, 0, 17), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.15, BorderSizePixel = 0, Text = "", ZIndex = 15}, sBox)
 			New("UICorner", {CornerRadius = UDim.new(1, 0)}, tk)
-			local ir = math.clamp((sl.D - sl.Mn) / math.max(sl.Mx - sl.Mn, 0.0001), 0, 1)
+			local ir = math.clamp((sCfg.D - sCfg.Mn) / math.max(sCfg.Mx - sCfg.Mn, 0.0001), 0, 1)
 			local fl = New("Frame", {Size = UDim2.new(ir, 0, 1, 0), BackgroundColor3 = Th.Cyan, BorderSizePixel = 0, ZIndex = 16}, tk)
 			New("UICorner", {CornerRadius = UDim.new(1, 0)}, fl)
 			local function AX(px)
 				local ap = tk.AbsolutePosition.X; local as = math.max(tk.AbsoluteSize.X, 1)
-				local rr = math.clamp((px - ap) / as, 0, 1); local rv = sl.Mn + rr * (sl.Mx - sl.Mn)
-				local stp = sl.S or 1; local sn = math.floor((rv / stp) + 0.5) * stp
-				if sl.Dc then local m = 10 ^ sl.Dc; sn = math.floor(sn * m + 0.5) / m else sn = math.floor(sn + 0.5) end
-				sn = math.clamp(sn, sl.Mn, sl.Mx)
-				TS:Create(fl, TweenInfo.new(0.08), {Size = UDim2.new((sn - sl.Mn) / math.max(sl.Mx - sl.Mn, 0.0001), 0, 1, 0)}):Play()
-				sL.Text = (sl.L or "V") .. ": " .. tostring(sn)
-				if sl.C then pcall(sl.C, sn) end
+				local rr = math.clamp((px - ap) / as, 0, 1); local rv = sCfg.Mn + rr * (sCfg.Mx - sCfg.Mn)
+				local stp = sCfg.S or 1; local sn = math.floor((rv / stp) + 0.5) * stp
+				if sCfg.Dc then local m = 10 ^ sCfg.Dc; sn = math.floor(sn * m + 0.5) / m else sn = math.floor(sn + 0.5) end
+				sn = math.clamp(sn, sCfg.Mn, sCfg.Mx)
+				TS:Create(fl, TweenInfo.new(0.08), {Size = UDim2.new((sn - sCfg.Mn) / math.max(sCfg.Mx - sCfg.Mn, 0.0001), 0, 1, 0)}):Play()
+				sL.Text = (sCfg.L or "V") .. ": " .. tostring(sn)
+				if sCfg.C then pcall(sCfg.C, sn) end
 			end
 			tk.InputBegan:Connect(function(inp)
 				if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then AX(inp.Position.X); SlD = AX end
 			end)
+			return sBox
+		end
+
+		if tog and sl then
+			local listCfg = (sl.Mn ~= nil) and {sl} or sl
+			for idx, sCfg in ipairs(listCfg) do
+				table.insert(sbList, MakeSliderBox(sCfg, idx))
+			end
 		end
 
 		local function Ref(anim)
@@ -1138,8 +1138,8 @@ local function Col(k, g)
 				lb.TextColor3 = tgtTxt; ar.TextColor3 = tgtArr
 			end
 			if tog then ar.Text = act and "•" or "›" end
-			if sb then
-				local th = act and (28 + sbH + 2) or 28
+			if #sbList > 0 then
+				local th = act and (28 + #sbList * (sbH + 2)) or 28
 				if stw then stw:Cancel() end
 				stw = TS:Create(ct, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(1, 0, 0, th)}); stw:Play()
 			end
@@ -1154,7 +1154,7 @@ local function Col(k, g)
 			if not act then TS:Create(r, TweenInfo.new(0.14), {BackgroundColor3 = Th.Row, BackgroundTransparency = 0.25}):Play() end
 		end)
 
-		if act and sb then ct.Size = UDim2.new(1, 0, 0, 28 + sbH + 2) end
+		if act and #sbList > 0 then ct.Size = UDim2.new(1, 0, 0, 28 + #sbList * (sbH + 2)) end
 		local db = false
 		r.Activated:Connect(function()
 			if db then return end
@@ -1557,7 +1557,7 @@ local function HasClearLineToTarget(targetChar, targetPart)
 
 	local ignoreList = {}
 	if LP.Character then table.insert(ignoreList, LP.Character) end
-	if wingVisualFolder then table.insert(ignoreList, wingVisualFolder) end
+	if ringAnchorPart then table.insert(ignoreList, ringAnchorPart) end
 
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Exclude
@@ -1621,12 +1621,12 @@ local function HookResp()
 end
 
 Track(LP.CharacterAdded:Connect(function()
-	ClearWings()
+	ClearRing()
 	StopFly()
 	StopFling()
 	task.wait(0.6)
 	pcall(HookResp)
-	if S.Wings then BuildShapeFromMap() end
+	if S.Ring then SetRing(true) end
 	if S.Fly then SetFly(true) end
 	if S.ZG then pcall(function() workspace.Gravity = 38 end) end
 	if S.FB then pcall(function() L.Brightness = 2; L.GlobalShadows = false end) end
@@ -1663,18 +1663,17 @@ AddC("FOVRing", true, false, function(v) S.FOV = v; UpFOV() end, {L = "FOV", Mn 
 
 AddM("Speed", true, false, function(v) S.Speed = v; if not v then St.TWS = 16 end end, {L = "Speed", Mn = 16, Mx = 200, S = 2, D = S.WS, C = function(v) S.WS = v; St.TWS = v end})
 AddM("HighJump", true, false, function(v) S.HJ = v end, {L = "Jump", Mn = 50, Mx = 300, S = 5, D = S.JP, C = function(v) S.JP = v end})
-AddM("Wings", true, false, function(v) SetWings(v) end, {L = "Span", Mn = 5, Mx = 20, S = 1, D = S.WingSpan, C = function(v) S.WingSpan = v end})
-AddM("WingShape", false, false, function(l)
-	S.WingShape = (S.WingShape or 1) + 1
-	if S.WingShape > 4 then S.WingShape = 1 end
-	local label = GetShapeLabel(S.WingShape)
-	if l then l.Text = T("WingShape") .. ": " .. label end
-	if S.Wings then
-		local count = BuildShapeFromMap()
-		Notify(label .. ": деталей " .. count, Th.Cyan)
-	else
-		Notify("Выбрано: " .. label, Th.Cyan)
-	end
+AddM("Ring", true, false, function(v) SetRing(v) end, {
+	{L = "Radius", Mn = 10, Mx = 80, S = 2, D = S.RingRadius, C = function(v) S.RingRadius = v end},
+	{L = "Speed", Mn = 1, Mx = 25, S = 1, D = S.RingSpeed, C = function(v) S.RingSpeed = v end},
+	{L = "Pull", Mn = 15, Mx = 120, S = 5, D = S.RingPull, C = function(v) S.RingPull = v end},
+})
+AddM("RingMode", false, false, function(l)
+	S.RingMode = (S.RingMode or 1) + 1
+	if S.RingMode > #RingModes then S.RingMode = 1 end
+	local mName = GetRingModeName(S.RingMode)
+	if l then l.Text = T("RingMode") .. ": " .. mName end
+	Notify("Ring Mode: " .. mName, Th.Cyan)
 end)
 AddM("BunnyHop", true, false, function(v)
 	S.BH = v
@@ -1750,9 +1749,9 @@ AddX("CopyPos", false, false, function(l)
 	end
 end)
 AddX("Unload", false, false, function()
-	S.Open = false; S.FLAI = false; S.Fly = false; S.Wings = false; S.Spam = false; S.Noclip = false
+	S.Open = false; S.FLAI = false; S.Fly = false; S.Ring = false; S.Spam = false; S.Noclip = false
 	S.HitBox = false; S.ESP = false; S.Tracers = false; S.HealthBar = false; S.BigHead = false
-	StopOldMusic(); StopFly(); StopFling(); ClearWings(); SetFLAI(false); ClHeads(); ClSp(); ClNoclip(); ClTr(); SetSp(false)
+	StopOldMusic(); StopFly(); StopFling(); ClearRing(); SetFLAI(false); ClHeads(); ClSp(); ClNoclip(); ClTr(); SetSp(false)
 	for p in pairs(eS) do ClESP(p) end
 	pcall(function()
 		workspace.Gravity = OrigL.Gravity; L.Brightness = OrigL.Brightness; L.GlobalShadows = OrigL.GlobalShadows; L.FogEnd = OrigL.FogEnd
@@ -1884,18 +1883,18 @@ Track(RS.Stepped:Connect(function(_, dt)
 	end)
 end))
 
-local eA, trA, tCd, wClock = 0, 0, 0, 0
+local eA, trA, tCd, rClock = 0, 0, 0, 0
 Track(RS.RenderStepped:Connect(function(dt)
 	pcall(function()
 		Cam = workspace.CurrentCamera
-		wClock = wClock + dt
+		rClock = rClock + dt
 		if HS.Visible then
 			for _, it in ipairs(OrD) do
 				it.A = it.A + it.Sp * dt
 				it.D.Position = UDim2.new(0.5, math.cos(it.A) * it.Rx, 0.5, math.sin(it.A) * it.Ry)
 			end
 		end
-		if S.Wings then UpdateWings(dt, wClock) end
+		if S.Ring then UpdateRing(dt, rClock) end
 		if S.FLAI then UpdateFLAI(dt) end
 		if S.Stats then STB.Text = "FPS: " .. math.floor(1 / math.max(dt, 0.0001)) .. " | Ping: " .. math.floor(LP:GetNetworkPing() * 1000) .. "ms" end
 		if S.WM then WM.Text = "  ✦ FL Glass | " .. LP.Name .. " | " .. os.date("%H:%M:%S") end
@@ -1918,4 +1917,4 @@ Track(RS.RenderStepped:Connect(function(dt)
 end))
 
 pcall(HookResp)
-Notify("FL HUB v3.2 LOADED", Th.Ok)
+Notify("FL HUB v3.3 LOADED", Th.Ok)

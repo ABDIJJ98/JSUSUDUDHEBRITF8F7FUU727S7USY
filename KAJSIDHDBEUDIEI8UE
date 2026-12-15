@@ -1,4 +1,4 @@
--- FL Glass HUB v3.1 // Wing/Dome/Wall/BackHand Builder + Emote Stands + WallCheck Fix + Head/HitBox Fix + Old Tu-Tu Music
+-- FL Glass HUB v3.2 // Wings/Dome/Wall/VRHand/PPCannon Builder + Emote Stands + WallCheck Fix + Head/HitBox Fix + Old Tu-Tu Music
 local Players = game:GetService("Players")
 local RS = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -187,7 +187,7 @@ local function Drag(fr, hd, cb, pin)
 		end
 	end))
 	Track(UIS.InputChanged:Connect(function(i)
-		if dr and i == di and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+		if dr and i == di and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType.Touch) then
 			local d = Vector2.new(i.Position.X, i.Position.Y) - ds
 			if d.Magnitude > 7 then mv = true end
 			if mv and fr.Parent then
@@ -582,12 +582,13 @@ local function ScanObj()
 	return rem, scr
 end
 
--- === STRUCTURED BLOCK SCULPTOR (WINGS / DOME / WALL / BACK HAND — NO BLACK HOLE) ===
+-- === STRUCTURED BLOCK SCULPTOR (WINGS / DOME / WALL / VR HAND / PP CANNON) ===
 local ShapeNames = {
 	[1] = {ru = "Крылья", en = "Wings"},
 	[2] = {ru = "Щит-купол", en = "Dome Shield"},
 	[3] = {ru = "Стена", en = "Wall"},
-	[4] = {ru = "Рука сзади", en = "Back Hand"},
+	[4] = {ru = "Рука (VR)", en = "VR Hand"},
+	[5] = {ru = "ПП Пушка", en = "PP Cannon"},
 }
 
 local function GetShapeLabel(idx)
@@ -628,7 +629,7 @@ local function BuildShapeFromMap()
 	if not ch or not hr then return 0 end
 
 	local shape = S.WingShape or 1
-	local targetSlots = (shape == 2) and 18 or ((shape == 3) and 15 or ((shape == 4) and 12 or 10))
+	local targetSlots = (shape == 2) and 18 or ((shape == 3) and 15 or ((shape == 4) and 16 or ((shape == 5) and 6 or 10)))
 	local maxPartMagnitude = (shape == 3) and 11 or 22
 
 	local candidates = {}
@@ -665,7 +666,7 @@ local function BuildShapeFromMap()
 			CFrame = pt.CFrame
 		}
 		pcall(function()
-			pt.CanCollide = (shape == 2 or shape == 3)
+			pt.CanCollide = (shape == 2 or shape == 3 or shape == 5)
 			pt.Massless = true
 			pt.Anchored = true
 			if shape == 1 then
@@ -675,7 +676,9 @@ local function BuildShapeFromMap()
 			elseif shape == 3 then
 				pt.Size = Vector3.new(2.2, 1.5, 0.7)
 			elseif shape == 4 then
-				pt.Size = Vector3.new(1.1, 2.0, 1.1)
+				pt.Size = (i <= 4) and Vector3.new(1.5, 1.2, 2.4) or Vector3.new(0.75, 0.75, 1.45)
+			elseif shape == 5 then
+				pt.Size = (i <= 2) and Vector3.new(1.3, 1.3, 1.3) or Vector3.new(1.4, 1.4, 5.2)
 			end
 			table.insert(wingParts, {part = pt, slot = i, side = side, idx = idxInGroup, fromMap = true})
 			attachedCount = attachedCount + 1
@@ -686,13 +689,18 @@ local function BuildShapeFromMap()
 	for i = attachedCount + 1, targetSlots do
 		local side = (i % 2 == 1) and -1 or 1
 		local idxInGroup = math.ceil(i / 2)
+		local defaultSize = Vector3.new(0.65, 1.9, 0.85)
+		if shape == 3 then defaultSize = Vector3.new(2.1, 1.4, 0.65)
+		elseif shape == 4 then defaultSize = (i <= 4) and Vector3.new(1.5, 1.2, 2.4) or Vector3.new(0.75, 0.75, 1.45)
+		elseif shape == 5 then defaultSize = (i <= 2) and Vector3.new(1.3, 1.3, 1.3) or Vector3.new(1.4, 1.4, 5.2)
+		end
 		local extra = New("Part", {
 			Name = "FL_Block_" .. i,
-			Size = (shape == 3) and Vector3.new(2.1, 1.4, 0.65) or Vector3.new(0.65, 1.9, 0.85),
-			Material = Enum.Material.Neon,
-			Color = Th.Cyan,
-			Transparency = 0.25,
-			CanCollide = (shape == 2 or shape == 3),
+			Size = defaultSize,
+			Material = Enum.Material.SmoothPlastic,
+			Color = (shape == 5) and Color3.fromRGB(238, 240, 245) or Th.Cyan,
+			Transparency = (shape == 5) and 0.05 or 0.25,
+			CanCollide = (shape == 2 or shape == 3 or shape == 5),
 			Anchored = true
 		}, wingVisualFolder)
 		table.insert(wingParts, {part = extra, slot = i, side = side, idx = idxInGroup, fromMap = false})
@@ -722,7 +730,7 @@ local function UpdateWings(_, t)
 			local targetCF = hr.CFrame
 
 			if shape == 1 then
-				-- Крылья: расправлены в стороны за спиной, без сжатия в центр
+				-- Крылья: расправлены в стороны за спиной
 				local flapAmp = 0.24 + speedFactor * 0.34 + (inAir and 0.32 or 0)
 				local flapSpeed = 6.0 + speedFactor * 6.5
 				local openAngle = inAir and 0.55 or (0.28 + speedFactor * 0.18)
@@ -733,7 +741,7 @@ local function UpdateWings(_, t)
 					* CFrame.new(spreadX, offsetY, offsetZ)
 					* CFrame.Angles(0, -side * (0.2 + idx * 0.1), side * (openAngle + math.sin(t * flapSpeed - idx * 0.4) * flapAmp))
 			elseif shape == 2 then
-				-- Щит-купол вокруг персонажа: полусфера с радиусом по ползунку Span
+				-- Щит-купол вокруг персонажа
 				local total = math.max(#wingParts, 1)
 				local frac = (i - 1) / total
 				local ring = (i <= 10) and 1 or 2
@@ -746,7 +754,7 @@ local function UpdateWings(_, t)
 				local worldPos = hr.Position + Vector3.new(rx, ry, rz)
 				targetCF = CFrame.lookAt(worldPos, hr.Position + Vector3.new(0, 1, 0))
 			elseif shape == 3 then
-				-- Стена из небольших блоков: сетка 5x3 впереди персонажа (защита и таран)
+				-- Стена из небольших блоков впереди персонажа
 				local cols = 5
 				local colIdx = ((i - 1) % cols) - 2
 				local rowIdx = math.floor((i - 1) / cols) - 1
@@ -756,23 +764,34 @@ local function UpdateWings(_, t)
 				local posY = 0.5 + rowIdx * stepY
 				targetCF = hr.CFrame * CFrame.new(colIdx * stepX, posY, distZ)
 			elseif shape == 4 then
-				-- Большая рука сзади: ладонь за спиной + 5 подвижных пальцев
-				local reachZ = 3.6 + span * 1.4
-				if i <= 3 then
-					local px = (i - 2) * 1.35
-					local py = 1.2 + math.sin(t * 3 + i) * 0.15
-					targetCF = hr.CFrame * CFrame.new(px, py, reachZ) * CFrame.Angles(math.rad(-25), 0, 0)
+				-- Большая VR-рука: ладонь + 4 сегментированных пальца с естественным сгибом
+				local palmCenter = hr.CFrame * CFrame.new(0, 1.3 + math.sin(t * 2.5) * 0.2, -3.4 - span * 1.1) * CFrame.Angles(math.rad(-75), math.rad(180), 0)
+				if i <= 4 then
+					local px = ((i - 1) % 2 - 0.5) * 1.55
+					local pz = (math.floor((i - 1) / 2) - 0.5) * 2.35
+					targetCF = palmCenter * CFrame.new(px, 0, pz)
 				else
-					local fingerIdx = i - 3
-					local fCol = ((fingerIdx - 1) % 5) - 2
-					local fSeg = math.floor((fingerIdx - 1) / 5)
-					local curl = math.sin(t * 3.2 - fCol * 0.4) * 0.28 + 0.35
-					local fx = fCol * 0.95
-					local fy = 2.3 + fSeg * 1.35 - math.abs(fCol) * 0.15
-					local fz = reachZ + fSeg * 0.45
-					targetCF = hr.CFrame
-						* CFrame.new(fx, fy, fz)
-						* CFrame.Angles(curl, 0, -fCol * 0.08)
+					local fIdx = i - 4
+					local fingerNum = ((fIdx - 1) % 4) + 1 -- 1..4 пальца
+					local segNum = math.floor((fIdx - 1) / 4) -- 0 = основание, 1 = кончик
+					local fx = (fingerNum - 2.5) * 0.92
+					local curlAngle = math.rad(22 + segNum * 28 + math.sin(t * 3.5 - fingerNum * 0.5) * 14)
+					local baseDistZ = -1.75 - segNum * 1.35
+					local dropY = -segNum * 0.35
+					targetCF = palmCenter * CFrame.new(fx, dropY, baseDistZ) * CFrame.Angles(curlAngle, 0, 0)
+				end
+			elseif shape == 5 then
+				-- ПП / Пушка: два шара-основания и вытянутый вперёд ствол с плавным движением
+				local thrust = math.sin(t * 4.5) * 0.55 * span
+				local swayYaw = math.sin(t * 2.2) * 0.14
+				local gunOrigin = hr.CFrame * CFrame.new(0, -0.35, -0.8) * CFrame.Angles(0, swayYaw, 0)
+				if i == 1 then
+					targetCF = gunOrigin * CFrame.new(-0.78, -0.45, 0)
+				elseif i == 2 then
+					targetCF = gunOrigin * CFrame.new(0.78, -0.45, 0)
+				else
+					local barrelLen = (2.8 + thrust) * math.max(span, 0.75)
+					targetCF = gunOrigin * CFrame.new(0, 0.05, -barrelLen) * CFrame.Angles(math.rad(6 + math.sin(t * 4.5) * 5), 0, 0)
 				end
 			end
 
@@ -1651,7 +1670,7 @@ local function UpTr()
 					if os then pcall(function() l.From = bt; l.To = Vector2.new(pos.X, pos.Y); l.Color = Th.Cyan; l.Visible = true end)
 					else pcall(function() l.Visible = false end) end
 				end
-			elseif trS[pl] then pcall(function() trS[pl]:Remove() end); trS[pl] = nil end
+			elseif trS[pl] then pcall(function() l:Remove() end); trS[pl] = nil end
 		end
 	end
 end
@@ -1828,7 +1847,7 @@ AddM("HighJump", true, false, function(v) S.HJ = v end, {L = "Jump", Mn = 50, Mx
 AddM("Wings", true, false, function(v) SetWings(v) end, {L = "Span", Mn = 5, Mx = 20, S = 1, D = S.WingSpan, C = function(v) S.WingSpan = v end})
 AddM("WingShape", false, false, function(l)
 	S.WingShape = (S.WingShape or 1) + 1
-	if S.WingShape > 4 then S.WingShape = 1 end
+	if S.WingShape > 5 then S.WingShape = 1 end
 	local label = GetShapeLabel(S.WingShape)
 	if l then l.Text = T("WingShape") .. ": " .. label end
 	if S.Wings then
@@ -1988,7 +2007,7 @@ end)
 
 Track(LP.Idled:Connect(function() if S.AFK then pcall(function() VU:CaptureController(); VU:ClickButton2(Vector2.zero) end) end end))
 Track(UIS.JumpRequest:Connect(function()
-	if S.InfJ then pcall(function() local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm:ChangeState(Enum.HumanoidStateType.Jumping) end end) end
+	if S.InfJ then pcall(function() local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm:ChangeState(Enum.HumanoidStateType.Jumping) end) end) end
 end))
 
 local clA, headA = 0, 0
@@ -2081,4 +2100,4 @@ Track(RS.RenderStepped:Connect(function(dt)
 end))
 
 pcall(HookResp)
-Notify("FL HUB v3.1 LOADED", Th.Ok)
+Notify("FL HUB v3.2 LOADED", Th.Ok)

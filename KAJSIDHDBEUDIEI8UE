@@ -1883,8 +1883,9 @@ end)
 
 Track(LP.Idled:Connect(function() if S.AFK then pcall(function() VU:CaptureController(); VU:ClickButton2(Vector2.zero) end) end end))
 Track(UIS.JumpRequest:Connect(function()
-	if S.InfJ then pcall(function() local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm:ChangeState(Enum.HumanoidStateType.Jumping) end) end) end
+	if S.InfJ then pcall(function() local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm:ChangeState(Enum.HumanoidStateType.Jumping) end) end)
 end))
+
 
 local clA, headA = 0, 0
 Track(RS.Stepped:Connect(function(_, dt)

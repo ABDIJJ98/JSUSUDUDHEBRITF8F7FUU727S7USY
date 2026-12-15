@@ -1,4 +1,4 @@
--- FL Glass HUB v2.4 // + HealthBar + Keybinds + Config Save (Clean & Fixed)
+-- FL Glass HUB v2.4 // + HealthBar + Keybinds + Config Save + FLAI Task Engine
 local Players = game:GetService("Players")
 local RS = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -9,6 +9,7 @@ local VU = game:GetService("VirtualUser")
 local RepS = game:GetService("ReplicatedStorage")
 local TCS = game:GetService("TextChatService")
 local HttpS = game:GetService("HttpService")
+local PFS = game:GetService("PathfindingService")
 local LP = Players.LocalPlayer
 local Cam = workspace.CurrentCamera
 
@@ -93,7 +94,7 @@ end
 local Tr = {
 	ru = {
 		Combat = "Бой", Move = "Движение", Render = "Визуал", Player = "Игрок", Misc = "Прочее",
-		SilentAim = "Тихий прицел", TriggerBot = "Авто выстрел", Fling = "Флинг", WallCheck = "Стены", TeamCheck = "Свои",
+		FLAI = "FLAI Бот", SilentAim = "Тихий прицел", TriggerBot = "Авто выстрел", Fling = "Флинг", WallCheck = "Стены", TeamCheck = "Свои",
 		HitBox = "Хитбокс", BoxSize = "Размер", Speed = "Скорость", HighJump = "Прыжок", Flight = "Полёт",
 		Noclip = "Noclip", SpiderClimb = "Спайдер", InfJump = "Беск.прыжок", ZeroGravity = "Без гравитации", BunnyHop = "Банни хоп",
 		FOVRing = "Круг FOV", ESP = "ESP", Crosshair = "Прицел", CrosshairStyle = "Стиль", StatsHUD = "Стата",
@@ -105,11 +106,14 @@ local Tr = {
 		ShowVulnResults = "Показать", Unload = "Выгрузить", Search = "Поиск...", Send = "Отправить", Msg = "Сообщение...",
 		ScanTitle = "Точки входа (тап — копировать)",
 		HealthBar = "Полоска HP", Keybinds = "Клавиши", SaveConfig = "Сохранить конфиг", LoadConfig = "Загрузить конфиг",
-		BindPanelTitle = "Клавиши (тап — назначить)", PressKey = "Нажми клавишу...", ClearBind = "Сбросить"
+		BindPanelTitle = "Клавиши (тап — назначить)", PressKey = "Нажми клавишу...", ClearBind = "Сбросить",
+		AITaskPH = "Задача: фарм / бей / иди за ником / убегай...",
+		AI_Idle = "Напиши задачу выше или жду цель...", AI_Chase = "Иду к цели: ", AI_Path = "Обход стен: ", AI_Dodge = "Уворот от атаки!", AI_Attack = "Атакую: ",
+		AI_Follow = "Следую за: ", AI_Flee = "Убегаю от: ", AI_Collect = "Собираю: ", AI_NoObj = "Ищу объекты на карте..."
 	},
 	en = {
 		Combat = "Combat", Move = "Move", Render = "Render", Player = "Player", Misc = "Misc",
-		SilentAim = "Silent Aim", TriggerBot = "Trigger Bot", Fling = "Fling", WallCheck = "Wall", TeamCheck = "Team",
+		FLAI = "FLAI Bot", SilentAim = "Silent Aim", TriggerBot = "Trigger Bot", Fling = "Fling", WallCheck = "Wall", TeamCheck = "Team",
 		HitBox = "HitBox", BoxSize = "Size", Speed = "Speed", HighJump = "Jump", Flight = "Flight",
 		Noclip = "Noclip", SpiderClimb = "Spider", InfJump = "InfJump", ZeroGravity = "ZeroG", BunnyHop = "BunnyHop",
 		FOVRing = "FOV", ESP = "ESP", Crosshair = "Crosshair", CrosshairStyle = "Style", StatsHUD = "Stats",
@@ -121,7 +125,10 @@ local Tr = {
 		ShowVulnResults = "Results", Unload = "Unload", Search = "Search...", Send = "Send", Msg = "Message...",
 		ScanTitle = "Entrypoints (tap to copy)",
 		HealthBar = "Health Bar", Keybinds = "Keybinds", SaveConfig = "Save Config", LoadConfig = "Load Config",
-		BindPanelTitle = "Keybinds (tap to assign)", PressKey = "Press a key...", ClearBind = "Reset"
+		BindPanelTitle = "Keybinds (tap to assign)", PressKey = "Press a key...", ClearBind = "Reset",
+		AITaskPH = "Task: farm / attack / follow name / flee...",
+		AI_Idle = "Enter task above or scanning...", AI_Chase = "Pursuing: ", AI_Path = "Pathfinding: ", AI_Dodge = "Evading threat!", AI_Attack = "Engaging: ",
+		AI_Follow = "Following: ", AI_Flee = "Fleeing from: ", AI_Collect = "Collecting: ", AI_NoObj = "Searching items..."
 	}
 }
 local Lang = "ru"
@@ -143,7 +150,8 @@ local OrigL = {
 }
 
 local S = {
-	Open = false, Pin = false, HitBox = false, BoxSize = 6, SilentAim = false, Trig = false,
+	Open = false, Pin = false, FLAI = false, AIRange = 140,
+	HitBox = false, BoxSize = 6, SilentAim = false, Trig = false,
 	Wall = true, Team = true, FOV = false, FOVR = 110, Speed = false, WS = 30, HJ = false, JP = 75,
 	BH = false, Noclip = false, Fly = false, FlyS = 55, Spider = false, InfJ = false, ZG = false,
 	ESP = false, FB = false, Tracers = false, CH = false, CHM = 1, Stats = false, NoFog = false,
@@ -261,6 +269,431 @@ local function Drag(fr, hd, cb, pin)
 			dr = false; di = nil; mv = false
 		end
 	end))
+end
+
+-- === FLAI TASK HUD (пишешь задачу -> бот её выполняет) ===
+local AIHud = New("Frame", {
+	Size = UDim2.new(0, 310, 0, 84),
+	Position = UDim2.new(0.5, -155, 0, 12),
+	BackgroundColor3 = Th.Panel,
+	BackgroundTransparency = 0.06,
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 45
+}, SG)
+New("UICorner", {CornerRadius = UDim.new(0, 12)}, AIHud)
+local AIStroke = New("UIStroke", {Color = Th.Cyan, Thickness = 1.4, Transparency = 0.25}, AIHud)
+New("UIGradient", {
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 36, 52)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 19, 28))
+	}),
+	Rotation = 90
+}, AIHud)
+Drag(AIHud, AIHud, nil, false)
+
+local AIDot = New("Frame", {
+	Size = UDim2.new(0, 8, 0, 8),
+	Position = UDim2.new(0, 12, 0, 11),
+	BackgroundColor3 = Th.Cyan,
+	BorderSizePixel = 0,
+	ZIndex = 46
+}, AIHud)
+New("UICorner", {CornerRadius = UDim.new(1, 0)}, AIDot)
+
+local AITitle = New("TextLabel", {
+	Size = UDim2.new(1, -90, 0, 18),
+	Position = UDim2.new(0, 26, 0, 6),
+	BackgroundTransparency = 1,
+	Text = "✦ FLAI",
+	TextColor3 = Th.Cyan,
+	Font = Enum.Font.GothamBold,
+	TextSize = 12,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 46
+}, AIHud)
+
+local AIBadge = New("TextLabel", {
+	Size = UDim2.new(0, 56, 0, 16),
+	Position = UDim2.new(1, -66, 0, 7),
+	BackgroundColor3 = Color3.fromRGB(80, 220, 100),
+	BackgroundTransparency = 0.2,
+	Text = "COMBAT",
+	TextColor3 = Color3.new(1, 1, 1),
+	Font = Enum.Font.GothamBold,
+	TextSize = 9,
+	ZIndex = 46
+}, AIHud)
+New("UICorner", {CornerRadius = UDim.new(0, 5)}, AIBadge)
+
+local AITaskBox = New("TextBox", {
+	Size = UDim2.new(1, -54, 0, 26),
+	Position = UDim2.new(0, 10, 0, 28),
+	BackgroundColor3 = Th.Row,
+	BackgroundTransparency = 0.25,
+	Text = "",
+	PlaceholderText = T("AITaskPH"),
+	TextColor3 = Th.Txt,
+	PlaceholderColor3 = Th.Sub,
+	Font = Enum.Font.GothamMedium,
+	TextSize = 10,
+	ClearTextOnFocus = false,
+	ZIndex = 46
+}, AIHud)
+New("UICorner", {CornerRadius = UDim.new(0, 6)}, AITaskBox)
+New("UIStroke", {Color = Th.Br, Transparency = 0.5, Thickness = 1}, AITaskBox)
+
+local AIRunBtn = New("TextButton", {
+	Size = UDim2.new(0, 32, 0, 26),
+	Position = UDim2.new(1, -40, 0, 28),
+	BackgroundColor3 = Th.Cyan,
+	BackgroundTransparency = 0.15,
+	BorderSizePixel = 0,
+	Text = "▶",
+	TextColor3 = Color3.fromRGB(10, 12, 18),
+	Font = Enum.Font.GothamBold,
+	TextSize = 12,
+	ZIndex = 46
+}, AIHud)
+New("UICorner", {CornerRadius = UDim.new(0, 6)}, AIRunBtn)
+
+local AIStatus = New("TextLabel", {
+	Size = UDim2.new(1, -20, 0, 16),
+	Position = UDim2.new(0, 10, 0, 60),
+	BackgroundTransparency = 1,
+	Text = T("AI_Idle"),
+	TextColor3 = Th.Txt,
+	Font = Enum.Font.GothamMedium,
+	TextSize = 10,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextTruncate = Enum.TextTruncate.AtEnd,
+	ZIndex = 46
+}, AIHud)
+
+local aiWaypoints, aiWpIdx, aiLastPath, aiDodgeCd, aiAtkCd, aiScanItemT = {}, 1, 0, 0, 0, 0
+local aiLastText = ""
+local aiCachedObj = nil
+local AIPlan = {mode = "combat", targetName = "", itemFilter = "", raw = ""}
+
+local function SetAIStatus(txt, badgeTxt, col)
+	local c = col or Th.Cyan
+	if aiLastText ~= txt then
+		aiLastText = txt
+		AIStatus.Text = txt
+	end
+	if badgeTxt and AIBadge.Text ~= badgeTxt then
+		AIBadge.Text = badgeTxt
+	end
+	AIBadge.BackgroundColor3 = c
+	AIDot.BackgroundColor3 = c
+end
+
+local function ParseAITask(rawText)
+	local raw = tostring(rawText or "")
+	local clean = string.match(raw, "^%s*(.-)%s*$") or ""
+	local low = string.lower(clean)
+	aiWaypoints = {}
+	aiWpIdx = 1
+	aiCachedObj = nil
+	aiScanItemT = 0
+
+	if clean == "" then
+		AIPlan = {mode = "combat", targetName = "", itemFilter = "", raw = ""}
+		Notify("FLAI: Режим боя", Th.Cyan)
+		return
+	end
+
+	-- 1. Убегать / уворачиваться
+	if string.find(low, "убег", 1, true) or string.find(low, "беги", 1, true) or string.find(low, "уворот", 1, true) or string.find(low, "flee", 1, true) or string.find(low, "dodge", 1, true) or string.find(low, "run", 1, true) then
+		AIPlan = {mode = "flee", targetName = "", itemFilter = "", raw = clean}
+		Notify("FLAI: Убегаю и уворачиваюсь", Color3.fromRGB(255, 160, 60))
+		return
+	end
+
+	-- 2. Следовать за игроком ("иди за Вася", "follow Nick", "за ник")
+	local followSub = string.match(low, "иди за%s+(.+)") or string.match(low, "следуй за%s+(.+)") or string.match(low, "follow%s+(.+)") or string.match(low, "за%s+(.+)")
+	if followSub and #followSub >= 2 then
+		AIPlan = {mode = "follow", targetName = followSub, itemFilter = "", raw = clean}
+		Notify("FLAI: Иду за " .. followSub, Th.Cyan)
+		return
+	end
+
+	-- 3. Фарм / сбор предметов ("фарм", "собирай монеты", "найди сундук", "collect coin")
+	if string.find(low, "фарм", 1, true) or string.find(low, "собир", 1, true) or string.find(low, "монет", 1, true) or string.find(low, "сундук", 1, true) or string.find(low, "предмет", 1, true) or string.find(low, "farm", 1, true) or string.find(low, "collect", 1, true) or string.find(low, "coin", 1, true) or string.find(low, "chest", 1, true) then
+		local filter = string.match(low, "монет") and "coin"
+			or (string.match(low, "сундук") and "chest")
+			or (string.match(low, "звезд") and "star")
+			or (string.match(low, "кристал") and "gem")
+			or (string.match(low, "coin") and "coin")
+			or (string.match(low, "chest") and "chest")
+			or ""
+		AIPlan = {mode = "collect", targetName = "", itemFilter = filter, raw = clean}
+		Notify("FLAI: Сбор / фарм (" .. (filter ~= "" and filter or "всё") .. ")", Color3.fromRGB(80, 220, 100))
+		return
+	end
+
+	-- 4. Атака конкретного игрока ("бей Ник", "атакуй Ник", "убей Ник", "kill Nick")
+	local atkSub = string.match(low, "бей%s+(.+)") or string.match(low, "убей%s+(.+)") or string.match(low, "атакуй%s+(.+)") or string.match(low, "kill%s+(.+)") or string.match(low, "attack%s+(.+)")
+	if atkSub and #atkSub >= 2 and not string.find(atkSub, "игрок", 1, true) and not string.find(atkSub, "всех", 1, true) then
+		AIPlan = {mode = "combat", targetName = atkSub, itemFilter = "", raw = clean}
+		Notify("FLAI: Цель — " .. atkSub, Color3.fromRGB(255, 95, 95))
+		return
+	end
+
+	-- 5. По умолчанию — боевой режим
+	AIPlan = {mode = "combat", targetName = "", itemFilter = "", raw = clean}
+	Notify("FLAI: Задача принята", Th.Cyan)
+end
+
+AIRunBtn.MouseButton1Click:Connect(function()
+	ParseAITask(AITaskBox.Text)
+end)
+AITaskBox.FocusLost:Connect(function(enterPressed)
+	if enterPressed or AITaskBox.Text ~= "" then
+		ParseAITask(AITaskBox.Text)
+	end
+end)
+
+local function SetFLAI(on)
+	S.FLAI = on
+	aiWaypoints = {}
+	aiWpIdx = 1
+	aiLastText = ""
+	if on then
+		AIStatus.Text = T("AI_Idle")
+		AIBadge.Text = string.upper(AIPlan.mode)
+		AIBadge.BackgroundColor3 = Color3.fromRGB(80, 220, 100)
+		AIDot.BackgroundColor3 = Th.Cyan
+		AIHud.Visible = true
+		AIHud.Position = UDim2.new(0.5, -155, 0, -90)
+		TS:Create(AIHud, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Position = UDim2.new(0.5, -155, 0, 12)
+		}):Play()
+	else
+		local tw = TS:Create(AIHud, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Position = UDim2.new(0.5, -155, 0, -90)
+		})
+		tw:Play()
+		tw.Completed:Connect(function()
+			if not S.FLAI then AIHud.Visible = false end
+		end)
+	end
+end
+
+local function MoveWithPath(ch, hr, hm, targetPos, labelPrefix, badgeTxt, col)
+	local dist = (targetPos - hr.Position).Magnitude
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.FilterDescendantsInstances = {ch}
+	local hit = workspace:Raycast(hr.Position, targetPos - hr.Position, rp)
+	local hasLOS = (not hit) or ((hit.Position - targetPos).Magnitude < 4.5)
+
+	if hasLOS then
+		aiWaypoints = {}
+		hm:MoveTo(targetPos)
+		SetAIStatus(labelPrefix .. " [" .. math.floor(dist) .. "m]", badgeTxt, col)
+	else
+		if tick() - aiLastPath > 0.75 or #aiWaypoints == 0 then
+			aiLastPath = tick()
+			local ok, path = pcall(function()
+				local p = PFS:CreatePath({AgentRadius = 2, AgentHeight = 5, AgentCanJump = true})
+				p:ComputeAsync(hr.Position, targetPos)
+				return p
+			end)
+			if ok and path and path.Status == Enum.PathStatus.Success then
+				aiWaypoints = path:GetWaypoints()
+				aiWpIdx = 2
+			else
+				aiWaypoints = {}
+				hm:MoveTo(targetPos)
+			end
+		end
+
+		if #aiWaypoints > 0 and aiWpIdx <= #aiWaypoints then
+			local wp = aiWaypoints[aiWpIdx]
+			if wp.Action == Enum.PathWaypointAction.Jump and hm.FloorMaterial ~= Enum.Material.Air then
+				hm:ChangeState(Enum.HumanoidStateType.Jumping)
+			end
+			hm:MoveTo(wp.Position)
+			if (Vector3.new(wp.Position.X, hr.Position.Y, wp.Position.Z) - hr.Position).Magnitude < 3.5 then
+				aiWpIdx = aiWpIdx + 1
+			end
+			SetAIStatus(T("AI_Path") .. math.floor(dist) .. "m", "PATH", Color3.fromRGB(160, 130, 255))
+		else
+			hm:MoveTo(targetPos)
+			SetAIStatus(labelPrefix .. " [" .. math.floor(dist) .. "m]", badgeTxt, col)
+		end
+	end
+end
+
+local function FindAITarget(hr, nameSub, ignoreTeam)
+	local bestPl, bestHr, bestDist = nil, nil, S.AIRange
+	local hasFilter = (nameSub ~= nil and nameSub ~= "")
+	for _, pl in ipairs(Players:GetPlayers()) do
+		if pl ~= LP and (ignoreTeam or not (S.Team and LP.Team and pl.Team == LP.Team)) then
+			local nameMatch = true
+			if hasFilter then
+				local pn = string.lower(pl.Name)
+				local dn = string.lower(pl.DisplayName)
+				nameMatch = (string.find(pn, nameSub, 1, true) ~= nil) or (string.find(dn, nameSub, 1, true) ~= nil)
+			end
+			if nameMatch then
+				local ch = pl.Character
+				local thr = ch and ch:FindFirstChild("HumanoidRootPart")
+				local thm = ch and ch:FindFirstChildOfClass("Humanoid")
+				if thr and thm and thm.Health > 0 then
+					local d = (thr.Position - hr.Position).Magnitude
+					if d < bestDist then
+						bestDist = d
+						bestPl = pl
+						bestHr = thr
+					end
+				end
+			end
+		end
+	end
+	return bestPl, bestHr, bestDist
+end
+
+local function FindCollectible(hr, filter)
+	local bestPart, bestDist = nil, S.AIRange
+	local ok, ds = pcall(function() return workspace:GetDescendants() end)
+	if not ok or not ds then return nil end
+	local count = 0
+	for _, obj in ipairs(ds) do
+		count = count + 1
+		if count > 4000 then break end
+		if obj:IsA("BasePart") and obj.Parent and not Players:GetPlayerFromCharacter(obj.Parent) then
+			local hasTouch = obj:FindFirstChildOfClass("TouchTransmitter") ~= nil
+			local hasPrompt = obj:FindFirstChildOfClass("ProximityPrompt") ~= nil
+			local hasClick = obj:FindFirstChildOfClass("ClickDetector") ~= nil
+			local ln = string.lower(obj.Name .. " " .. obj.Parent.Name)
+			local kwMatch = (filter ~= "" and string.find(ln, filter, 1, true) ~= nil)
+				or (filter == "" and (hasTouch or hasPrompt or hasClick) and (string.find(ln, "coin", 1, true) or string.find(ln, "cash", 1, true) or string.find(ln, "gem", 1, true) or string.find(ln, "orb", 1, true) or string.find(ln, "chest", 1, true) or string.find(ln, "drop", 1, true) or string.find(ln, "star", 1, true) or string.find(ln, "item", 1, true)))
+			if kwMatch then
+				local d = (obj.Position - hr.Position).Magnitude
+				if d < bestDist then
+					bestDist = d
+					bestPart = obj
+				end
+			end
+		end
+	end
+	return bestPart
+end
+
+local function UpdateFLAI(dt)
+	if not S.FLAI then return end
+	local ch = LP.Character
+	local hr = ch and ch:FindFirstChild("HumanoidRootPart")
+	local hm = ch and ch:FindFirstChildOfClass("Humanoid")
+	if not hr or not hm or hm.Health <= 0 then
+		SetAIStatus(T("AI_Idle"), "WAIT", Th.Sub)
+		return
+	end
+
+	aiDodgeCd = math.max(aiDodgeCd - dt, 0)
+	aiAtkCd = math.max(aiAtkCd - dt, 0)
+
+	-- РЕЖИМ 1: СБОР / ФАРМ
+	if AIPlan.mode == "collect" then
+		if not aiCachedObj or not aiCachedObj.Parent or (tick() - aiScanItemT > 1.5) then
+			aiScanItemT = tick()
+			aiCachedObj = FindCollectible(hr, AIPlan.itemFilter)
+		end
+		if aiCachedObj and aiCachedObj.Parent then
+			local d = (aiCachedObj.Position - hr.Position).Magnitude
+			MoveWithPath(ch, hr, hm, aiCachedObj.Position, T("AI_Collect") .. aiCachedObj.Name, "FARM", Color3.fromRGB(80, 220, 100))
+			if d <= 9 then
+				local pp = aiCachedObj:FindFirstChildOfClass("ProximityPrompt")
+				if pp and typeof(fireproximityprompt) == "function" then pcall(fireproximityprompt, pp) end
+				local cd = aiCachedObj:FindFirstChildOfClass("ClickDetector")
+				if cd and typeof(fireclickdetector) == "function" then pcall(fireclickdetector, cd) end
+			end
+		else
+			SetAIStatus(T("AI_NoObj"), "SCAN", Th.Cyan)
+		end
+		return
+	end
+
+	-- РЕЖИМ 2: СЛЕДОВАТЬ ЗА ИГРОКОМ
+	if AIPlan.mode == "follow" then
+		local tPl, tHr, dist = FindAITarget(hr, AIPlan.targetName, true)
+		if tPl and tHr then
+			if dist > 6 then
+				MoveWithPath(ch, hr, hm, tHr.Position, T("AI_Follow") .. tPl.Name, "FOLLOW", Th.Cyan)
+			else
+				hm:MoveTo(hr.Position)
+				SetAIStatus(T("AI_Follow") .. tPl.Name .. " (рядом)", "NEAR", Color3.fromRGB(80, 220, 100))
+			end
+		else
+			SetAIStatus(T("AI_Idle"), "SEARCH", Th.Sub)
+		end
+		return
+	end
+
+	-- РЕЖИМ 3: УБЕГАТЬ И УВОРАЧИВАТЬСЯ
+	if AIPlan.mode == "flee" then
+		local tPl, tHr, dist = FindAITarget(hr, "", false)
+		if tPl and tHr and dist < 45 then
+			local away = (hr.Position - tHr.Position)
+			away = Vector3.new(away.X, 0, away.Z)
+			if away.Magnitude < 0.1 then away = hr.CFrame.LookVector end
+			hm:MoveTo(hr.Position + away.Unit * 22)
+			if dist < 14 and aiDodgeCd <= 0 and hm.FloorMaterial ~= Enum.Material.Air then
+				aiDodgeCd = 1.0
+				hm:ChangeState(Enum.HumanoidStateType.Jumping)
+			end
+			SetAIStatus(T("AI_Flee") .. tPl.Name .. " [" .. math.floor(dist) .. "m]", "FLEE", Color3.fromRGB(255, 160, 60))
+		else
+			SetAIStatus(T("AI_Idle"), "SAFE", Color3.fromRGB(80, 220, 100))
+		end
+		return
+	end
+
+	-- РЕЖИМ 4: БОЙ + ОБХОД СТЕН + УВОРОТ
+	local tPl, tHr, dist = FindAITarget(hr, AIPlan.targetName, false)
+	if not tPl or not tHr then
+		aiWaypoints = {}
+		SetAIStatus(T("AI_Idle"), "SCAN", Th.Cyan)
+		return
+	end
+
+	local relVel = (tHr.AssemblyLinearVelocity - hr.AssemblyLinearVelocity)
+	if dist < 11 and relVel.Magnitude > 26 and aiDodgeCd <= 0 then
+		aiDodgeCd = 1.15
+		local side = (math.random(1, 2) == 1) and hr.CFrame.RightVector or -hr.CFrame.RightVector
+		hm:MoveTo(hr.Position + side * 12)
+		if hm.FloorMaterial ~= Enum.Material.Air then
+			hm:ChangeState(Enum.HumanoidStateType.Jumping)
+		end
+		SetAIStatus(T("AI_Dodge"), "DODGE", Color3.fromRGB(255, 160, 60))
+		return
+	end
+
+	if dist > 4.2 then
+		MoveWithPath(ch, hr, hm, tHr.Position, T("AI_Chase") .. tPl.Name, "CHASE", Th.Cyan)
+	else
+		hm:MoveTo(hr.Position)
+		SetAIStatus(T("AI_Attack") .. tPl.Name, "COMBAT", Color3.fromRGB(255, 95, 95))
+	end
+
+	if dist <= 16 then
+		local lookPos = Vector3.new(tHr.Position.X, hr.Position.Y, tHr.Position.Z)
+		hr.CFrame = hr.CFrame:Lerp(CFrame.lookAt(hr.Position, lookPos), 0.25)
+		if dist <= 8 and aiAtkCd <= 0 then
+			aiAtkCd = 0.28
+			local tool = ch:FindFirstChildOfClass("Tool")
+			if tool then
+				pcall(function() tool:Activate() end)
+			elseif Cam then
+				pcall(function()
+					VU:CaptureController()
+					VU:ClickButton1(Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2))
+				end)
+			end
+		end
+	end
 end
 
 -- SCAN PANEL
@@ -631,6 +1064,7 @@ local function AddL(cd)
 		SB.PlaceholderText = T("Search")
 		STitle.Text = T("ScanTitle")
 		BTitle.Text = T("BindPanelTitle")
+		AITaskBox.PlaceholderText = T("AITaskPH")
 		if DelayBox then DelayBox.PlaceholderText = T("SpamDelay") end
 	end)
 	LBs[cd] = b
@@ -754,7 +1188,7 @@ STog.MouseButton1Click:Connect(function()
 	STog.BackgroundColor3 = S.Spam and Th.Act or Th.Row
 end)
 
--- BIGHEAD (исправлено: работает и при наличии SpecialMesh/MeshPart, и при респавне)
+-- BIGHEAD
 local bhOrigScales = {}
 local function ClBigHead()
 	pcall(function()
@@ -1009,7 +1443,7 @@ end
 
 Track(Players.PlayerRemoving:Connect(function(p)
 	ClESP(p)
-	if trS[p] then pcall(function() l:Remove() end); trS[p] = nil end
+	if trS[p] then pcall(function() trS[p]:Remove() end); trS[p] = nil end
 end))
 
 local function BestT()
@@ -1076,6 +1510,7 @@ local function AppTh(i)
 	if not p then return end
 	Th.Cyan = p.c
 	iS.Color = p.c; CI.TextColor3 = p.c
+	AIStroke.Color = p.c; AITitle.TextColor3 = p.c; AIDot.BackgroundColor3 = p.c; AIRunBtn.BackgroundColor3 = p.c
 	CH.BackgroundColor3 = p.c; ChH.BackgroundColor3 = p.c; ChV.BackgroundColor3 = p.c; ChSt.Color = p.c
 	FSt.Color = p.c; WM.TextColor3 = p.c; WMSt.Color = p.c
 	for _, l in pairs(trS) do pcall(function() l.Color = p.c end) end
@@ -1088,6 +1523,7 @@ local AddR = Col("Render", "👁")
 local AddP = Col("Player", "👤")
 local AddX = Col("Misc", "⚙")
 
+AddC("FLAI", true, false, function(v) SetFLAI(v) end, {L = "Range", Mn = 30, Mx = 300, S = 10, D = S.AIRange, C = function(v) S.AIRange = v end})
 AddC("SilentAim", true, false, function(v) S.SilentAim = v end)
 AddC("TriggerBot", true, false, function(v) S.Trig = v end)
 AddC("Fling", false, false, function() FlingNear() end)
@@ -1184,9 +1620,9 @@ AddX("CopyPos", false, false, function(l)
 	end
 end)
 AddX("Unload", false, false, function()
-	S.Open = false; S.Fly = false; S.Spam = false; S.Noclip = false
+	S.Open = false; S.FLAI = false; S.Fly = false; S.Spam = false; S.Noclip = false
 	S.HitBox = false; S.ESP = false; S.Tracers = false; S.HealthBar = false; S.BigHead = false
-	SetFly(false); ClBigHead(); ClSp(); ClNoclip(); ClHeads(); ClTr(); SetSp(false)
+	SetFLAI(false); SetFly(false); ClBigHead(); ClSp(); ClNoclip(); ClHeads(); ClTr(); SetSp(false)
 	for p in pairs(eS) do ClESP(p) end
 	pcall(function()
 		workspace.Gravity = OrigL.Gravity
@@ -1386,6 +1822,7 @@ Track(RS.RenderStepped:Connect(function(dt)
 				it.D.Position = UDim2.new(0.5, math.cos(it.A) * it.Rx, 0.5, math.sin(it.A) * it.Ry)
 			end
 		end
+		if S.FLAI then UpdateFLAI(dt) end
 		if S.Stats then STB.Text = "FPS: " .. math.floor(1 / math.max(dt, 0.0001)) .. " | Ping: " .. math.floor(LP:GetNetworkPing() * 1000) .. "ms" end
 		if S.WM then WM.Text = "  ✦ FL Glass | " .. LP.Name .. " | " .. os.date("%H:%M:%S") end
 		eA = eA + dt; if eA >= 0.12 then eA = 0; UpESP() end

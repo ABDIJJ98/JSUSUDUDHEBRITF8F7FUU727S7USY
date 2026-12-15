@@ -1,4 +1,4 @@
--- FL Glass HUB v2.8 // Classic Multi-Column Glass + Wings + Autonomous FLAI
+-- FL Glass HUB v3.0 // Emote Stand Cards + WallCheck Fix + Head/HitBox Fix + Calm Old "Tu-Tu-Tu" Music
 local Players = game:GetService("Players")
 local RS = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -106,11 +106,11 @@ local Tr = {
 		FOVRing = "Круг FOV", ESP = "ESP", Crosshair = "Прицел", CrosshairStyle = "Стиль", StatsHUD = "Стата",
 		Watermark = "Водяной", Tracers = "Трассеры", FullBright = "Яркость", NoFog = "Без тумана", BigHead = "Голова",
 		AntiAFK = "Анти АФК", AntiFling = "Анти Флинг", AntiVoid = "Анти пустота", AutoRespawn = "Авто респавн", SpinBot = "Спин",
-		TPForward = "ТП Вперёд", TPUp = "ТП Вверх", TPNearest = "ТП Ближний", SaveSpot = "Сохранить", LoadSpot = "Загрузить",
+		Emote = "Эмоции", OldMusic = "Олд Ту-Ту", TPForward = "ТП Вперёд", TPUp = "ТП Вверх", TPNearest = "ТП Ближний", SaveSpot = "Сохранить", LoadSpot = "Загрузить",
 		Respawn = "Респавн", Rejoin = "Рестарт", ServerHop = "Сервер", CopyPos = "Копир.поз.", AutoClicker = "Авто клик",
 		Theme = "Тема", PinMenu = "Закрепить", Chat = "Чат", ChatSpam = "Спам", SpamDelay = "Интервал (сек)", VulnScanner = "Сканер точек",
 		ShowVulnResults = "Показать", Unload = "Выгрузить", Search = "Поиск...", Send = "Отправить", Msg = "Сообщение...",
-		ScanTitle = "Точки входа (тап — копировать)",
+		ScanTitle = "Точки входа (тап — копировать)", EmoteTitle = "Стойки эмоций (FREE / VIP)", StopEmote = "Стоп эмоция",
 		HealthBar = "Полоска HP", Keybinds = "Клавиши", SaveConfig = "Сохранить конфиг", LoadConfig = "Загрузить конфиг",
 		BindPanelTitle = "Клавиши (тап — назначить)", PressKey = "Нажми клавишу...", ClearBind = "Сбросить",
 		AITaskPH = "Задача (или пусто = Авто ИИ)...",
@@ -126,11 +126,11 @@ local Tr = {
 		FOVRing = "FOV", ESP = "ESP", Crosshair = "Crosshair", CrosshairStyle = "Style", StatsHUD = "Stats",
 		Watermark = "Watermark", Tracers = "Tracers", FullBright = "Bright", NoFog = "NoFog", BigHead = "BigHead",
 		AntiAFK = "AntiAFK", AntiFling = "AntiFling", AntiVoid = "AntiVoid", AutoRespawn = "AutoRespawn", SpinBot = "SpinBot",
-		TPForward = "TP Fwd", TPUp = "TP Up", TPNearest = "TP Near", SaveSpot = "Save", LoadSpot = "Load",
+		Emote = "Emotes", OldMusic = "Old Tu-Tu", TPForward = "TP Fwd", TPUp = "TP Up", TPNearest = "TP Near", SaveSpot = "Save", LoadSpot = "Load",
 		Respawn = "Respawn", Rejoin = "Rejoin", ServerHop = "Hop", CopyPos = "CopyPos", AutoClicker = "AutoClick",
 		Theme = "Theme", PinMenu = "Pin", Chat = "Chat", ChatSpam = "Spam", SpamDelay = "Delay (sec)", VulnScanner = "PointScan",
 		ShowVulnResults = "Results", Unload = "Unload", Search = "Search...", Send = "Send", Msg = "Message...",
-		ScanTitle = "Entrypoints (tap to copy)",
+		ScanTitle = "Entrypoints (tap to copy)", EmoteTitle = "Emote Stands (FREE / VIP)", StopEmote = "Stop Emote",
 		HealthBar = "Health Bar", Keybinds = "Keybinds", SaveConfig = "Save Config", LoadConfig = "Load Config",
 		BindPanelTitle = "Keybinds (tap to assign)", PressKey = "Press a key...", ClearBind = "Reset",
 		AITaskPH = "Task (or empty = Auto AI)...",
@@ -160,13 +160,13 @@ local OrigL = {
 local S = {
 	Open = false, Pin = false, FLAI = false, AIRange = 140,
 	HitBox = false, BoxSize = 6, SilentAim = false, Trig = false,
-	Wall = true, Team = true, FOV = false, FOVR = 110, Speed = false, WS = 30, HJ = false, JP = 75,
+	Wall = false, Team = true, FOV = false, FOVR = 110, Speed = false, WS = 30, HJ = false, JP = 75,
 	BH = false, Noclip = false, Fly = false, FlyS = 55, Wings = false, WingSpan = 10, Spider = false, InfJ = false, ZG = false,
 	ESP = false, FB = false, Tracers = false, CH = false, CHM = 1, Stats = false, NoFog = false,
 	WM = false, AntiFling = false, BigHead = false, AntiVoid = false, AutoClick = false,
 	Spam = false, SpamMsg = "FL Glass", SpamD = 2, AutoResp = false, Vuln = false,
 	Spin = false, SpinS = 28, LastSafe = nil, SavedCF = nil, AFK = true,
-	HealthBar = false,
+	HealthBar = false, OldMusic = false, MusicVol = 0.14, ActiveEmote = nil, EmoteLoop = false
 }
 local St = {TWS = 16, CWS = 16, BH = {sp = 16, max = 55, ac = 1.8, dc = 4, cd = 0, lt = 0}}
 
@@ -186,7 +186,7 @@ local function Drag(fr, hd, cb, pin)
 		end
 	end))
 	Track(UIS.InputChanged:Connect(function(i)
-		if dr and i == di and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+		if dr and i == di and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType.Touch) then
 			local d = Vector2.new(i.Position.X, i.Position.Y) - ds
 			if d.Magnitude > 7 then mv = true end
 			if mv and fr.Parent then
@@ -206,6 +206,312 @@ local function Drag(fr, hd, cb, pin)
 		end
 	end))
 end
+
+-- === CALM OLD-SCHOOL "TU-TU-TU" MELODY PLAYER ===
+-- Спокойный тихий паттерн в духе старых добрых мелодий: "ту-ту-ту-ту... ту-ту..."
+local TuTuNotes = {
+	{f = 523.25, d = 0.16}, {f = 659.25, d = 0.16}, {f = 783.99, d = 0.16}, {f = 659.25, d = 0.18},
+	{f = 587.33, d = 0.16}, {f = 698.46, d = 0.16}, {f = 880.00, d = 0.16}, {f = 698.46, d = 0.20},
+	{f = 523.25, d = 0.16}, {f = 659.25, d = 0.16}, {f = 783.99, d = 0.16}, {f = 987.77, d = 0.22},
+	{f = 783.99, d = 0.16}, {f = 659.25, d = 0.16}, {f = 587.33, d = 0.16}, {f = 523.25, d = 0.30},
+}
+local musicThread = nil
+local musicParent = nil
+
+local function StopOldMusic()
+	S.OldMusic = false
+	musicThread = nil
+	if musicParent and musicParent.Parent then
+		pcall(function() musicParent:Destroy() end)
+	end
+	musicParent = nil
+end
+
+local function PlaySoftNote(freq, dur, vol)
+	pcall(function()
+		local host = musicParent or New("Folder", {Name = "FL_TuTuAudio"}, SG)
+		musicParent = host
+		-- Мягкий «ту-ту» тон через Sound + PitchShiftSoundEffect
+		local s = New("Sound", {
+			SoundId = "rbxasset://sounds/electronicpingshort.wav",
+			Volume = math.clamp(vol or S.MusicVol, 0.01, 0.35),
+			PlaybackSpeed = math.clamp(freq / 1200, 0.35, 2.2),
+			RollOffMaxDistance = 0
+		}, host)
+		local pitch = New("PitchShiftSoundEffect", {
+			Octave = math.clamp(math.log(freq / 440, 2) + 1, 0.5, 2.0)
+		}, s)
+		s:Play()
+		task.delay(math.max(dur, 0.12) + 0.15, function()
+			pcall(function()
+				if pitch then pitch:Destroy() end
+				if s then s:Destroy() end
+			end)
+		end)
+	end)
+end
+
+local function SetOldMusic(on)
+	S.OldMusic = on
+	if not on then
+		StopOldMusic()
+		return
+	end
+	if musicThread then return end
+	musicThread = task.spawn(function()
+		local idx = 1
+		while S.OldMusic do
+			local note = TuTuNotes[idx]
+			PlaySoftNote(note.f, note.d, S.MusicVol)
+			idx = (idx % #TuTuNotes) + 1
+			local waitT = note.d + 0.09
+			local el = 0
+			while S.OldMusic and el < waitT do
+				local st = math.min(0.05, waitT - el)
+				task.wait(st)
+				el = el + st
+			end
+		end
+		musicThread = nil
+	end)
+end
+
+-- === CHAT & FREE/VIP EMOTE STANDS ===
+local function SendChatRaw(m)
+	if not m or m == "" then return false end
+	local okAny = false
+	pcall(function()
+		local tcRoot = TCS and TCS:FindFirstChild("TextChannels")
+		if tcRoot then
+			for _, ch in ipairs(tcRoot:GetChildren()) do
+				if ch:IsA("TextChannel") then
+					local okS = pcall(function() ch:SendAsync(m) end)
+					if okS then okAny = true end
+				end
+			end
+		end
+	end)
+	pcall(function()
+		local ev = RepS:FindFirstChild("DefaultChatSystemChatEvents")
+		local req = ev and ev:FindFirstChild("SayMessageRequest")
+		if req then req:FireServer(m, "All"); okAny = true end
+	end)
+	return okAny
+end
+
+local function SendC(m)
+	if not m or m == "" then return end
+	SendChatRaw(m)
+end
+
+local SpRun = false
+local function SetSp(on)
+	S.Spam = on
+	if on and not SpRun then
+		SpRun = true
+		task.spawn(function()
+			while S.Spam do
+				SendC(S.SpamMsg)
+				local delaySec = math.clamp(tonumber(S.SpamD) or 2, 0.25, 3600)
+				local elapsed = 0
+				while S.Spam and elapsed < delaySec do
+					local step = math.min(0.1, delaySec - elapsed)
+					task.wait(step)
+					elapsed = elapsed + step
+				end
+			end
+			SpRun = false
+		end)
+	end
+end
+
+-- Стойки эмоций: бесплатные + "платные" (VIP/Paid) с визуальными стойками/иконками по смыслу
+local EmoteStands = {
+	{id = "zombie", ru = "Зомби-походка", en = "Zombie Walk", tier = "VIP", art = "🧟‍♂️", bar = Color3.fromRGB(120, 215, 110), cmd = "zombie"},
+	{id = "dance", ru = "Танец 1", en = "Dance 1", tier = "FREE", art = "🕺", bar = Color3.fromRGB(72, 229, 255), cmd = "dance"},
+	{id = "dance2", ru = "Танец 2", en = "Dance 2", tier = "VIP", art = "💃", bar = Color3.fromRGB(255, 105, 180), cmd = "dance2"},
+	{id = "dance3", ru = "Танец 3", en = "Dance 3", tier = "VIP", art = "🪩", bar = Color3.fromRGB(185, 120, 255), cmd = "dance3"},
+	{id = "wave", ru = "Приветствие", en = "Wave", tier = "FREE", art = "👋", bar = Color3.fromRGB(90, 200, 255), cmd = "wave"},
+	{id = "point", ru = "Указать", en = "Point", tier = "FREE", art = "👉", bar = Color3.fromRGB(255, 195, 70), cmd = "point"},
+	{id = "cheer", ru = "Радость", en = "Cheer", tier = "FREE", art = "🙌", bar = Color3.fromRGB(80, 220, 115), cmd = "cheer"},
+	{id = "laugh", ru = "Смех", en = "Laugh", tier = "FREE", art = "😂", bar = Color3.fromRGB(255, 220, 90), cmd = "laugh"},
+	{id = "stadium", ru = "Стадион", en = "Stadium", tier = "VIP", art = "🏟️", bar = Color3.fromRGB(255, 140, 60), cmd = "stadium"},
+	{id = "tilt", ru = "Наклон", en = "Tilt", tier = "VIP", art = "😵‍💫", bar = Color3.fromRGB(130, 165, 255), cmd = "tilt"},
+	{id = "shrug", ru = "Пожать плечами", en = "Shrug", tier = "VIP", art = "🤷", bar = Color3.fromRGB(215, 130, 255), cmd = "shrug"},
+	{id = "salute", ru = "Честь", en = "Salute", tier = "VIP", art = "🫡", bar = Color3.fromRGB(100, 235, 195), cmd = "salute"},
+}
+
+local emoteLoopThread = nil
+
+local function ApplySingleEmote(stand)
+	if not stand then return end
+	local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+	if hm then
+		pcall(function() hm:PlayEmote(stand.cmd) end)
+		-- Для зомби-походки дополнительно подмешиваем лёгкую зомби-стойку движения на клиенте
+		if stand.id == "zombie" then
+			pcall(function()
+				hm.WalkSpeed = math.max(hm.WalkSpeed, 14)
+			end)
+		end
+	end
+	SendChatRaw("/e " .. stand.cmd)
+end
+
+local function ActivateEmoteStand(stand)
+	if not stand then return end
+	S.ActiveEmote = stand
+	S.EmoteLoop = true
+	ApplySingleEmote(stand)
+	local title = (Lang == "ru") and stand.ru or stand.en
+	Notify(stand.art .. " " .. title .. " [" .. stand.tier .. "]", stand.bar)
+	if not emoteLoopThread then
+		emoteLoopThread = task.spawn(function()
+			while S.EmoteLoop and S.ActiveEmote do
+				task.wait(2.4)
+				if S.EmoteLoop and S.ActiveEmote then
+					ApplySingleEmote(S.ActiveEmote)
+				end
+			end
+			emoteLoopThread = nil
+		end)
+	end
+end
+
+local function StopEmotes()
+	S.EmoteLoop = false
+	S.ActiveEmote = nil
+	emoteLoopThread = nil
+	local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+	if hm then
+		pcall(function()
+			for _, tr in ipairs(hm:GetPlayingAnimationTracks()) do
+				tr:Stop(0.15)
+			end
+		end)
+	end
+end
+
+-- === EMOTE STANDS PANEL ===
+local EPanel = New("Frame", {
+	Size = UDim2.new(0, 356, 0, 336),
+	Position = UDim2.new(0.5, -178, 0.5, -168),
+	BackgroundColor3 = Th.Panel,
+	BackgroundTransparency = 0.03,
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 190
+}, SG)
+New("UICorner", {CornerRadius = UDim.new(0, 14)}, EPanel)
+New("UIStroke", {Color = Th.Cyan, Thickness = 1.4, Transparency = 0.35}, EPanel)
+New("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Th.PanelTop), ColorSequenceKeypoint.new(1, Th.Panel)}), Rotation = 90}, EPanel)
+Drag(EPanel, EPanel, nil, false)
+
+local ETitle = New("TextLabel", {Size = UDim2.new(1, -120, 0, 38), Position = UDim2.new(0, 16, 0, 4), BackgroundTransparency = 1, Text = T("EmoteTitle"), TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 191}, EPanel)
+local EStopBtn = New("TextButton", {Size = UDim2.new(0, 74, 0, 26), Position = UDim2.new(1, -112, 0, 10), BackgroundColor3 = Th.Act, BackgroundTransparency = 0.15, BorderSizePixel = 0, Text = T("StopEmote"), TextColor3 = Th.ActT, Font = Enum.Font.GothamBold, TextSize = 9, ZIndex = 192}, EPanel)
+New("UICorner", {CornerRadius = UDim.new(0, 6)}, EStopBtn)
+EStopBtn.MouseButton1Click:Connect(function()
+	StopEmotes()
+	Notify("Эмоции остановлены", Th.Sub)
+end)
+
+local EClose = New("TextButton", {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -34, 0, 10), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.25, BorderSizePixel = 0, Text = "X", TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 192}, EPanel)
+New("UICorner", {CornerRadius = UDim.new(0, 6)}, EClose)
+EClose.MouseButton1Click:Connect(function() EPanel.Visible = false end)
+
+local EGrid = New("ScrollingFrame", {
+	Size = UDim2.new(1, -20, 1, -50),
+	Position = UDim2.new(0, 10, 0, 44),
+	BackgroundTransparency = 1,
+	ScrollBarThickness = 3,
+	ScrollBarImageColor3 = Th.Cyan,
+	CanvasSize = UDim2.new(0, 0, 0, 0),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	ZIndex = 191
+}, EPanel)
+local ELayout = New("UIGridLayout", {
+	CellSize = UDim2.new(0, 106, 0, 88),
+	CellPadding = UDim2.new(0, 6, 0, 6),
+	SortOrder = Enum.SortOrder.LayoutOrder
+}, EGrid)
+
+local function RebuildEmoteStands()
+	for _, c in ipairs(EGrid:GetChildren()) do
+		if c:IsA("TextButton") then c:Destroy() end
+	end
+	ETitle.Text = T("EmoteTitle")
+	EStopBtn.Text = T("StopEmote")
+	for _, st in ipairs(EmoteStands) do
+		local card = New("TextButton", {
+			Size = UDim2.new(0, 106, 0, 88),
+			BackgroundColor3 = Th.Row,
+			BackgroundTransparency = 0.14,
+			BorderSizePixel = 0,
+			Text = "",
+			ZIndex = 192
+		}, EGrid)
+		New("UICorner", {CornerRadius = UDim.new(0, 10)}, card)
+		New("UIStroke", {Color = st.bar, Thickness = 1.15, Transparency = 0.35}, card)
+
+		-- Стойка-подставка и картинка-иконка эмоции
+		local standBase = New("Frame", {
+			Size = UDim2.new(1, -12, 0, 44),
+			Position = UDim2.new(0, 6, 0, 6),
+			BackgroundColor3 = Th.PanelTop,
+			BackgroundTransparency = 0.15,
+			BorderSizePixel = 0,
+			ZIndex = 193
+		}, card)
+		New("UICorner", {CornerRadius = UDim.new(0, 8)}, standBase)
+		New("Frame", {
+			Size = UDim2.new(0.7, 0, 0, 3),
+			Position = UDim2.new(0.15, 0, 1, -4),
+			BackgroundColor3 = st.bar,
+			BorderSizePixel = 0,
+			ZIndex = 194
+		}, standBase)
+		New("TextLabel", {
+			Size = UDim2.new(1, 0, 1, -4),
+			Position = UDim2.new(0, 0, 0, 0),
+			BackgroundTransparency = 1,
+			Text = st.art,
+			TextSize = 24,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 194
+		}, standBase)
+
+		local tierBadge = New("TextLabel", {
+			Size = UDim2.new(0, 34, 0, 13),
+			Position = UDim2.new(1, -38, 0, 4),
+			BackgroundColor3 = (st.tier == "VIP") and Color3.fromRGB(214, 118, 32) or Th.Ok,
+			BackgroundTransparency = 0.1,
+			Text = st.tier,
+			TextColor3 = Color3.new(1, 1, 1),
+			Font = Enum.Font.GothamBold,
+			TextSize = 8,
+			ZIndex = 195
+		}, card)
+		New("UICorner", {CornerRadius = UDim.new(0, 4)}, tierBadge)
+
+		local nameLbl = New("TextLabel", {
+			Size = UDim2.new(1, -8, 0, 28),
+			Position = UDim2.new(0, 4, 0, 53),
+			BackgroundTransparency = 1,
+			Text = (Lang == "ru") and st.ru or st.en,
+			TextColor3 = Th.Txt,
+			Font = Enum.Font.GothamBold,
+			TextSize = 10,
+			TextWrapped = true,
+			ZIndex = 193
+		}, card)
+
+		card.MouseButton1Click:Connect(function()
+			ActivateEmoteStand(st)
+			nameLbl.TextColor3 = st.bar
+		end)
+	end
+end
+RebuildEmoteStands()
 
 -- === ENTRYPOINT & MODULE SCANNER ===
 local VRes = {}
@@ -300,8 +606,6 @@ local wingVisualFolder = nil
 local function ClearWings()
 	for _, entry in ipairs(wingParts) do
 		pcall(function()
-			if entry.bp and entry.bp.Parent then entry.bp:Destroy() end
-			if entry.bg and entry.bg.Parent then entry.bg:Destroy() end
 			if entry.part and entry.part.Parent then
 				local orig = wingOrigState[entry.part]
 				if orig then
@@ -331,14 +635,14 @@ local function BuildWingsFromMap()
 	local ok, ds = pcall(function() return workspace:GetDescendants() end)
 	if ok and ds then
 		for _, obj in ipairs(ds) do
-			if #candidates >= 24 then break end
+			if #candidates >= 28 then break end
 			if obj:IsA("BasePart") and not obj:IsDescendantOf(ch) and not obj.Anchored then
 				local parentModel = obj:FindFirstAncestorOfClass("Model")
 				local isPlayerChar = parentModel and Players:GetPlayerFromCharacter(parentModel) ~= nil
 				local isTerrainOrBase = (string.lower(obj.Name) == "baseplate" or string.lower(obj.Name) == "terrain")
-				if not isPlayerChar and not isTerrainOrBase and obj.Size.Magnitude < 22 then
+				if not isPlayerChar and not isTerrainOrBase and obj.Size.Magnitude < 20 then
 					local d = (obj.Position - hr.Position).Magnitude
-					if d < 120 then
+					if d < 140 then
 						table.insert(candidates, {part = obj, dist = d})
 					end
 				end
@@ -354,52 +658,39 @@ local function BuildWingsFromMap()
 		local pt = candidates[i].part
 		local side = (i % 2 == 1) and -1 or 1
 		local indexInWing = math.ceil(i / 2)
-
 		wingOrigState[pt] = {
 			Size = pt.Size,
 			CanCollide = pt.CanCollide,
 			Anchored = pt.Anchored,
 			CFrame = pt.CFrame
 		}
-
 		pcall(function()
 			pt.CanCollide = false
 			pt.Massless = true
-			pt.Size = Vector3.new(0.45, 2.2, 0.9)
-			local bp = New("BodyPosition", {
-				Name = "FL_WingBP",
-				MaxForce = Vector3.new(1e5, 1e5, 1e5),
-				P = 18000,
-				D = 600,
-				Position = hr.Position
-			}, pt)
-			local bg = New("BodyGyro", {
-				Name = "FL_WingBG",
-				MaxTorque = Vector3.new(1e5, 1e5, 1e5),
-				P = 12000,
-				D = 400,
-				CFrame = hr.CFrame
-			}, pt)
-			table.insert(wingParts, {part = pt, bp = bp, bg = bg, side = side, idx = indexInWing})
+			pt.Anchored = true
+			pt.Size = Vector3.new(0.45, 2.2, 0.85)
+			table.insert(wingParts, {part = pt, side = side, idx = indexInWing, fromMap = true})
 			attachedCount = attachedCount + 1
 		end)
 	end
 
-	if attachedCount < 6 then
-		wingVisualFolder = New("Folder", {Name = "FL_WingsVisual"}, workspace)
-		for sideIdx, side in ipairs({-1, 1}) do
-			for fIdx = 1, 4 do
-				local feather = New("Part", {
-					Name = "FL_Feather_" .. sideIdx .. "_" .. fIdx,
-					Size = Vector3.new(0.35, 2.0, 0.8),
-					Material = Enum.Material.Neon,
-					Color = Th.Cyan,
-					Transparency = 0.24,
-					CanCollide = false,
-					Anchored = true
-				}, wingVisualFolder)
-				table.insert(wingParts, {part = feather, visual = true, side = side, idx = fIdx})
-			end
+	wingVisualFolder = New("Folder", {Name = "FL_WingsVisual"}, workspace)
+	for sideIdx, side in ipairs({-1, 1}) do
+		local existingOnSide = 0
+		for _, wp in ipairs(wingParts) do
+			if wp.side == side then existingOnSide = existingOnSide + 1 end
+		end
+		for fIdx = existingOnSide + 1, 5 do
+			local feather = New("Part", {
+				Name = "FL_Feather_" .. sideIdx .. "_" .. fIdx,
+				Size = Vector3.new(0.35, 2.1, 0.8),
+				Material = Enum.Material.Neon,
+				Color = Th.Cyan,
+				Transparency = 0.2,
+				CanCollide = false,
+				Anchored = true
+			}, wingVisualFolder)
+			table.insert(wingParts, {part = feather, side = side, idx = fIdx, fromMap = false})
 		end
 	end
 
@@ -415,29 +706,28 @@ local function UpdateWings(_, t)
 	if #wingParts == 0 then BuildWingsFromMap() end
 
 	local speedFactor = math.clamp(hm.MoveDirection.Magnitude, 0, 1)
-	local flapAmp = 0.22 + speedFactor * 0.35 + ((hm.FloorMaterial == Enum.Material.Air) and 0.25 or 0)
-	local flapSpeed = 5.5 + speedFactor * 6.5
+	local inAir = (hm.FloorMaterial == Enum.Material.Air)
+	local flapAmp = 0.25 + speedFactor * 0.35 + (inAir and 0.32 or 0)
+	local flapSpeed = 6.0 + speedFactor * 6.5
 	local span = math.clamp(S.WingSpan or 10, 4, 22) / 10
+	local openAngle = inAir and 0.55 or (0.28 + speedFactor * 0.18)
 
 	for _, entry in ipairs(wingParts) do
 		local pt = entry.part
 		if pt and pt.Parent then
 			local idx = entry.idx or 1
 			local side = entry.side or 1
-			local spreadX = side * (1.2 + idx * 1.15 * span)
-			local offsetZ = 0.85 + idx * 0.25
-			local offsetY = 0.8 + (idx - 1) * 0.45 + math.sin(t * flapSpeed - idx * 0.45) * flapAmp * idx
+			local spreadX = side * (1.1 + idx * 1.15 * span)
+			local offsetZ = 0.9 + idx * 0.22
+			local offsetY = 0.85 + (idx - 1) * 0.42 + math.sin(t * flapSpeed - idx * 0.45) * flapAmp * idx
 			local targetCF = hr.CFrame
 				* CFrame.new(spreadX, offsetY, offsetZ)
-				* CFrame.Angles(0, -side * (0.25 + idx * 0.12), side * (0.35 + math.sin(t * flapSpeed - idx * 0.4) * flapAmp))
-			if entry.visual then
-				pt.CFrame = targetCF
-			else
-				pcall(function()
-					if entry.bp and entry.bp.Parent then entry.bp.Position = targetCF.Position end
-					if entry.bg and entry.bg.Parent then entry.bg.CFrame = targetCF end
-				end)
-			end
+				* CFrame.Angles(0, -side * (0.2 + idx * 0.1), side * (openAngle + math.sin(t * flapSpeed - idx * 0.4) * flapAmp))
+			pcall(function()
+				pt.Anchored = true
+				pt.CanCollide = false
+				pt.CFrame = pt.CFrame:Lerp(targetCF, 0.45)
+			end)
 		end
 	end
 end
@@ -446,7 +736,7 @@ local function SetWings(on)
 	S.Wings = on
 	if on then
 		local count = BuildWingsFromMap()
-		Notify(count > 0 and ("Крылья собраны: " .. count) or "Голо-крылья активны", count > 0 and Th.Ok or Th.Cyan)
+		Notify(count > 0 and ("Крылья: деталей " .. count .. " + перья") or "Крылья раскрыты", Th.Ok)
 	else
 		ClearWings()
 	end
@@ -464,20 +754,12 @@ local AIHud = New("Frame", {
 }, SG)
 New("UICorner", {CornerRadius = UDim.new(0, 12)}, AIHud)
 local AIStroke = New("UIStroke", {Color = Th.Cyan, Thickness = 1.4, Transparency = 0.25}, AIHud)
-New("UIGradient", {
-	Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Th.PanelTop),
-		ColorSequenceKeypoint.new(1, Th.Panel)
-	}),
-	Rotation = 90
-}, AIHud)
+New("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Th.PanelTop), ColorSequenceKeypoint.new(1, Th.Panel)}), Rotation = 90}, AIHud)
 Drag(AIHud, AIHud, nil, false)
 
 local AIDot = New("Frame", {Size = UDim2.new(0, 8, 0, 8), Position = UDim2.new(0, 12, 0, 11), BackgroundColor3 = Th.Cyan, BorderSizePixel = 0, ZIndex = 46}, AIHud)
 New("UICorner", {CornerRadius = UDim.new(1, 0)}, AIDot)
-
 local AITitle = New("TextLabel", {Size = UDim2.new(1, -100, 0, 18), Position = UDim2.new(0, 26, 0, 6), BackgroundTransparency = 1, Text = "✦ FLAI // AUTO AI", TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 46}, AIHud)
-
 local AIBadge = New("TextLabel", {Size = UDim2.new(0, 62, 0, 16), Position = UDim2.new(1, -72, 0, 7), BackgroundColor3 = Th.Ok, BackgroundTransparency = 0.2, Text = "AUTO AI", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 9, ZIndex = 46}, AIHud)
 New("UICorner", {CornerRadius = UDim.new(0, 5)}, AIBadge)
 
@@ -1051,6 +1333,7 @@ local function AddL(cd)
 		for _, c in ipairs(ACols) do c.H.Text = c.G .. "  " .. T(c.K) end
 		SB.PlaceholderText = T("Search"); STitle.Text = T("ScanTitle"); BTitle.Text = T("BindPanelTitle"); AITaskBox.PlaceholderText = T("AITaskPH")
 		if DelayBox then DelayBox.PlaceholderText = T("SpamDelay") end
+		RebuildEmoteStands()
 	end)
 	LBs[cd] = b
 end
@@ -1079,44 +1362,7 @@ local WM = New("TextLabel", {Size = UDim2.new(0, 240, 0, 24), Position = UDim2.n
 New("UICorner", {CornerRadius = UDim.new(0, 6)}, WM)
 local WMSt = New("UIStroke", {Color = Th.Cyan, Transparency = 0.5, Thickness = 1}, WM)
 
--- CHAT
-local function SendC(m)
-	if not m or m == "" then return end
-	local sent = false
-	pcall(function()
-		if TCS and TCS.ChatVersion == Enum.ChatVersion.TextChatService then
-			local ch = TCS:FindFirstChild("TextChannels") and TCS.TextChannels:FindFirstChild("RBXGeneral")
-			if ch then ch:SendAsync(m); sent = true end
-		end
-	end)
-	if not sent then
-		pcall(function()
-			local ev = RepS:FindFirstChild("DefaultChatSystemChatEvents")
-			local req = ev and ev:FindFirstChild("SayMessageRequest")
-			if req then req:FireServer(m, "All") end
-		end)
-	end
-end
-
-local SpRun = false
-local function SetSp(on)
-	S.Spam = on
-	if on and not SpRun then
-		SpRun = true
-		task.spawn(function()
-			while S.Spam do
-				SendC(S.SpamMsg)
-				local delaySec = math.clamp(tonumber(S.SpamD) or 2, 0.2, 3600)
-				local elapsed = 0
-				while S.Spam and elapsed < delaySec do
-					local step = math.min(0.1, delaySec - elapsed); task.wait(step); elapsed = elapsed + step
-				end
-			end
-			SpRun = false
-		end)
-	end
-end
-
+-- CHAT PANEL
 local CP = New("Frame", {Size = UDim2.new(0, 280, 0, 200), Position = UDim2.new(0.5, -140, 0.5, -100), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.03, BorderSizePixel = 0, Visible = false, ZIndex = 150}, SG)
 New("UICorner", {CornerRadius = UDim.new(0, 12)}, CP)
 New("UIStroke", {Color = Th.Cyan, Thickness = 1.4, Transparency = 0.35}, CP)
@@ -1137,7 +1383,7 @@ New("UICorner", {CornerRadius = UDim.new(0, 6)}, DelayBox)
 New("UIStroke", {Color = Th.Br, Transparency = 0.5, Thickness = 1}, DelayBox)
 DelayBox.FocusLost:Connect(function()
 	local num = tonumber(string.gsub(tostring(DelayBox.Text or ""), ",", "."))
-	S.SpamD = num and math.clamp(num, 0.2, 3600) or (S.SpamD or 2)
+	S.SpamD = num and math.clamp(num, 0.25, 3600) or (S.SpamD or 2)
 	DelayBox.Text = tostring(S.SpamD)
 end)
 
@@ -1149,42 +1395,107 @@ local STog = New("TextButton", {Size = UDim2.new(1, -24, 0, 28), Position = UDim
 New("UICorner", {CornerRadius = UDim.new(0, 6)}, STog)
 STog.MouseButton1Click:Connect(function()
 	local num = tonumber(string.gsub(tostring(DelayBox.Text or ""), ",", "."))
-	if num then S.SpamD = math.clamp(num, 0.2, 3600); DelayBox.Text = tostring(S.SpamD) end
+	if num then S.SpamD = math.clamp(num, 0.25, 3600); DelayBox.Text = tostring(S.SpamD) end
 	if CI2.Text ~= "" then S.SpamMsg = CI2.Text end
 	S.Spam = not S.Spam; SetSp(S.Spam)
 	STog.Text = T("ChatSpam") .. ": " .. (S.Spam and "ON" or "OFF")
 	STog.BackgroundColor3 = S.Spam and Th.Act or Th.Row
 end)
 
--- BIGHEAD / FLIGHT / SPIDER / NOCLIP / FLING / ESP / AIM
-local bhOrigScales = {}
-local function ClBigHead()
-	pcall(function()
-		for mesh, origScale in pairs(bhOrigScales) do
-			if mesh and mesh.Parent then mesh.Scale = origScale end
-			bhOrigScales[mesh] = nil
+-- === FIXED HEADS / HITBOXES / FLIGHT / SPIDER / NOCLIP / FLING / ESP / AIM ===
+local sHeads = {}
+local function ClHeads()
+	for h, i in pairs(sHeads) do
+		pcall(function()
+			if h and h.Parent then
+				h.Size = i.S
+				h.Transparency = i.T
+				h.CanCollide = i.C
+				if i.mesh and i.mesh.Parent and i.meshScale then
+					i.mesh.Scale = i.meshScale
+				end
+			end
+		end)
+		sHeads[h] = nil
+	end
+end
+
+local function GetTargetHead(ch)
+	if not ch then return nil end
+	local hd = ch:FindFirstChild("Head")
+	if hd and hd:IsA("BasePart") then return hd end
+	for _, pt in ipairs(ch:GetChildren()) do
+		if pt:IsA("BasePart") and string.find(string.lower(pt.Name), "head", 1, true) then
+			return pt
 		end
-		local hd = LP.Character and LP.Character:FindFirstChild("Head")
-		local customM = hd and hd:FindFirstChild("FL_BH")
-		if customM then customM:Destroy() end
+	end
+	return nil
+end
+
+local function ApplyHeadMod(hd, targetSize, trans, bigHeadMode)
+	if not hd or not hd:IsA("BasePart") then return end
+	if not sHeads[hd] then
+		local sm = hd:FindFirstChildOfClass("SpecialMesh")
+		sHeads[hd] = {
+			S = hd.Size,
+			T = hd.Transparency,
+			C = hd.CanCollide,
+			mesh = sm,
+			meshScale = sm and sm.Scale or nil
+		}
+	end
+	pcall(function()
+		hd.CanCollide = false
+		hd.Transparency = trans
+		hd.Size = Vector3.new(targetSize, targetSize, targetSize)
+		if bigHeadMode then
+			local sm = hd:FindFirstChildOfClass("SpecialMesh")
+			if sm then
+				local ratio = math.clamp(targetSize / 2, 1, 5)
+				sm.Scale = Vector3.new(ratio, ratio, ratio)
+			end
+		end
 	end)
 end
 
-local function ApplyBigHead(on)
-	S.BigHead = on
-	if not on then ClBigHead(); return end
-	pcall(function()
-		local hd = LP.Character and LP.Character:FindFirstChild("Head")
-		if not hd then return end
-		local existingMesh = hd:FindFirstChildOfClass("SpecialMesh")
-		if existingMesh and existingMesh.Name ~= "FL_BH" then
-			if bhOrigScales[existingMesh] == nil then bhOrigScales[existingMesh] = existingMesh.Scale end
-			existingMesh.Scale = Vector3.new(3, 3, 3)
-		else
-			local m = hd:FindFirstChild("FL_BH") or New("SpecialMesh", {Name = "FL_BH"}, hd)
-			m.Scale = Vector3.new(3, 3, 3)
+local function UpdateHeadsAndHitboxes()
+	if not S.HitBox and not S.BigHead then
+		if next(sHeads) ~= nil then ClHeads() end
+		return
+	end
+	local activeHeads = {}
+	for _, pl in ipairs(Players:GetPlayers()) do
+		if pl ~= LP then
+			local isTeammate = (S.Team and LP.Team and pl.Team == LP.Team)
+			if not isTeammate and pl.Character then
+				local hm = pl.Character:FindFirstChildOfClass("Humanoid")
+				if not hm or hm.Health > 0 then
+					local hd = GetTargetHead(pl.Character)
+					if hd then
+						activeHeads[hd] = true
+						local sz = S.HitBox and S.BoxSize or 4.5
+						local tr = S.HitBox and 0.65 or 0.25
+						ApplyHeadMod(hd, sz, tr, S.BigHead)
+					end
+				end
+			end
 		end
-	end)
+	end
+	for hd, info in pairs(sHeads) do
+		if not activeHeads[hd] then
+			pcall(function()
+				if hd and hd.Parent then
+					hd.Size = info.S
+					hd.Transparency = info.T
+					hd.CanCollide = info.C
+					if info.mesh and info.mesh.Parent and info.meshScale then
+						info.mesh.Scale = info.meshScale
+					end
+				end
+			end)
+			sHeads[hd] = nil
+		end
+	end
 end
 
 local FlyC = nil
@@ -1277,11 +1588,6 @@ local function FlingNear()
 	end)
 end
 
-local sHeads = {}
-local function ClHeads()
-	for h, i in pairs(sHeads) do pcall(function() if h and h.Parent then h.Size = i.S; h.Transparency = i.T; h.CanCollide = i.C end end); sHeads[h] = nil end
-end
-
 local eS = {}
 local function ClESP(p)
 	if eS[p] then
@@ -1370,25 +1676,63 @@ Track(Players.PlayerRemoving:Connect(function(p)
 	if trS[p] then pcall(function() trS[p]:Remove() end); trS[p] = nil end
 end))
 
+local function HasClearLineToTarget(targetChar, targetPart)
+	if not S.Wall then return true end
+	if not Cam or not targetChar or not targetPart then return true end
+	local origin = Cam.CFrame.Position
+	local dir = targetPart.Position - origin
+	if dir.Magnitude < 0.25 then return true end
+
+	local ignoreList = {}
+	if LP.Character then table.insert(ignoreList, LP.Character) end
+	if wingVisualFolder then table.insert(ignoreList, wingVisualFolder) end
+
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.FilterDescendantsInstances = ignoreList
+
+	-- Делаем несколько шагов raycast через препятствия, чтобы игнорировать чужие аксессуары/хвосты/эффекты
+	local curOrigin = origin
+	local remaining = dir
+	for _ = 1, 4 do
+		local hit = workspace:Raycast(curOrigin, remaining, rp)
+		if not hit then
+			return true
+		end
+		if hit.Instance and hit.Instance:IsDescendantOf(targetChar) then
+			return true
+		end
+		local part = hit.Instance
+		local isThinProp = part and (part.Transparency >= 0.85 or not part.CanCollide or part.Name == "Handle")
+		if not isThinProp then
+			return false
+		end
+		local advance = (hit.Position - curOrigin).Magnitude + 0.15
+		if advance >= remaining.Magnitude then
+			return true
+		end
+		curOrigin = hit.Position + remaining.Unit * 0.15
+		remaining = targetPart.Position - curOrigin
+	end
+	return false
+end
+
 local function BestT()
 	if not (S.SilentAim or S.Trig) or not Cam then return nil end
 	local ct = Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2)
 	local bh, bd = nil, S.FOVR
 	for _, pl in ipairs(Players:GetPlayers()) do
 		if pl ~= LP then
-			local ch = pl.Character; local hd = ch and ch:FindFirstChild("Head"); local hm = ch and ch:FindFirstChildOfClass("Humanoid")
+			local ch = pl.Character
+			local hd = GetTargetHead(ch) or (ch and ch:FindFirstChild("HumanoidRootPart"))
+			local hm = ch and ch:FindFirstChildOfClass("Humanoid")
 			if hd and hm and hm.Health > 0 and not (S.Team and LP.Team and pl.Team == LP.Team) then
 				local pos, vs = Cam:WorldToViewportPoint(hd.Position)
 				if vs then
 					local d = (Vector2.new(pos.X, pos.Y) - ct).Magnitude
-					if d < bd then
-						local ok = true
-						if S.Wall then
-							local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Exclude; rp.FilterDescendantsInstances = LP.Character and {LP.Character} or {}
-							local h = workspace:Raycast(Cam.CFrame.Position, hd.Position - Cam.CFrame.Position, rp)
-							if h and not h.Instance:IsDescendantOf(ch) then ok = false end
-						end
-						if ok then bd = d; bh = hd end
+					if d < bd and HasClearLineToTarget(ch, hd) then
+						bd = d
+						bh = hd
 					end
 				end
 			end
@@ -1420,10 +1764,12 @@ Track(LP.CharacterAdded:Connect(function()
 	pcall(HookResp)
 	if S.Wings then BuildWingsFromMap() end
 	if S.Fly then SetFly(true) end
-	if S.BigHead then ApplyBigHead(true) end
 	if S.ZG then pcall(function() workspace.Gravity = 38 end) end
 	if S.FB then pcall(function() L.Brightness = 2; L.GlobalShadows = false end) end
 	if S.NoFog then pcall(function() L.FogEnd = 100000 end) end
+	if S.EmoteLoop and S.ActiveEmote then
+		task.delay(0.35, function() ApplySingleEmote(S.ActiveEmote) end)
+	end
 end))
 
 local function AppTh(i)
@@ -1448,10 +1794,10 @@ AddC("FLAI", true, false, function(v) SetFLAI(v) end, {L = "Range", Mn = 30, Mx 
 AddC("SilentAim", true, false, function(v) S.SilentAim = v end)
 AddC("TriggerBot", true, false, function(v) S.Trig = v end)
 AddC("Fling", false, false, function() FlingNear() end)
-AddC("WallCheck", true, true, function(v) S.Wall = v end)
+AddC("WallCheck", true, false, function(v) S.Wall = v end)
 AddC("TeamCheck", true, true, function(v) S.Team = v end)
-AddC("HitBox", true, false, function(v) S.HitBox = v; if not v then ClHeads() end end, {L = "Size", Mn = 2, Mx = 25, S = 1, D = S.BoxSize, C = function(v) S.BoxSize = v end})
-AddC("BoxSize", false, false, function(l) S.BoxSize = (S.BoxSize == 6) and 10 or 6; if l then l.Text = T("BoxSize") .. ": " .. S.BoxSize end end)
+AddC("HitBox", true, false, function(v) S.HitBox = v; UpdateHeadsAndHitboxes() end, {L = "Size", Mn = 2, Mx = 25, S = 1, D = S.BoxSize, C = function(v) S.BoxSize = v; UpdateHeadsAndHitboxes() end})
+AddC("BoxSize", false, false, function(l) S.BoxSize = (S.BoxSize == 6) and 10 or 6; if l then l.Text = T("BoxSize") .. ": " .. S.BoxSize end; UpdateHeadsAndHitboxes() end)
 AddC("FOVRing", true, false, function(v) S.FOV = v; UpFOV() end, {L = "FOV", Mn = 40, Mx = 240, S = 5, D = S.FOVR, C = function(v) S.FOVR = v; UpFOV() end})
 
 AddM("Speed", true, false, function(v) S.Speed = v; if not v then St.TWS = 16 end end, {L = "Speed", Mn = 16, Mx = 200, S = 2, D = S.WS, C = function(v) S.WS = v; St.TWS = v end})
@@ -1481,10 +1827,14 @@ AddR("Crosshair", true, false, function(v) S.CH = v; UpCH() end)
 AddR("CrosshairStyle", false, false, function(l) S.CHM = S.CHM + 1; if S.CHM > 3 then S.CHM = 1 end; local nm = {"Dot", "Cross", "Circle"}; if l then l.Text = T("CrosshairStyle") .. ": " .. nm[S.CHM] end; UpCH() end)
 AddR("StatsHUD", true, false, function(v) S.Stats = v; STB.Visible = v end)
 AddR("Watermark", true, false, function(v) S.WM = v; WM.Visible = v end)
-AddR("BigHead", true, false, function(v) ApplyBigHead(v) end)
+AddR("BigHead", true, false, function(v) S.BigHead = v; UpdateHeadsAndHitboxes() end)
 AddR("FullBright", true, false, function(v) S.FB = v; pcall(function() L.Brightness = v and 2 or OrigL.Brightness; L.GlobalShadows = v and false or OrigL.GlobalShadows end) end)
 AddR("NoFog", true, false, function(v) S.NoFog = v; pcall(function() L.FogEnd = v and 100000 or OrigL.FogEnd end) end)
 
+AddP("Emote", false, false, function()
+	RebuildEmoteStands()
+	EPanel.Visible = not EPanel.Visible
+end)
 AddP("AntiVoid", true, false, function(v) S.AntiVoid = v end)
 AddP("AntiFling", true, false, function(v) S.AntiFling = v end)
 AddP("AutoRespawn", true, false, function(v) S.AutoResp = v; if v then pcall(HookResp) end end)
@@ -1507,6 +1857,7 @@ AddP("SaveSpot", false, false, function(l) local hr = LP.Character and LP.Charac
 AddP("LoadSpot", false, false, function(l) local hr = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart"); if hr and S.SavedCF then hr.CFrame = S.SavedCF; if l then l.Text = "✓" end end end)
 AddP("Respawn", false, false, function() local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm.Health = 0 end end)
 
+AddX("OldMusic", true, false, function(v) SetOldMusic(v) end, {L = "Vol", Mn = 2, Mx = 30, S = 2, D = 14, C = function(v) S.MusicVol = v / 100 end})
 AddX("Chat", false, false, function() CP.Visible = not CP.Visible end)
 AddX("AutoClicker", true, false, function(v) S.AutoClick = v end)
 AddX("VulnScanner", true, false, function(v, setState) S.Vuln = v; if v then RunScan(setState) end end)
@@ -1532,7 +1883,7 @@ end)
 AddX("Unload", false, false, function()
 	S.Open = false; S.FLAI = false; S.Fly = false; S.Wings = false; S.Spam = false; S.Noclip = false
 	S.HitBox = false; S.ESP = false; S.Tracers = false; S.HealthBar = false; S.BigHead = false
-	ClearWings(); SetFLAI(false); SetFly(false); ClBigHead(); ClSp(); ClNoclip(); ClHeads(); ClTr(); SetSp(false)
+	StopOldMusic(); StopEmotes(); ClearWings(); SetFLAI(false); SetFly(false); ClHeads(); ClSp(); ClNoclip(); ClTr(); SetSp(false)
 	for p in pairs(eS) do ClESP(p) end
 	pcall(function()
 		workspace.Gravity = OrigL.Gravity; L.Brightness = OrigL.Brightness; L.GlobalShadows = OrigL.GlobalShadows; L.FogEnd = OrigL.FogEnd
@@ -1608,7 +1959,7 @@ Track(UIS.JumpRequest:Connect(function()
 	if S.InfJ then pcall(function() local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm:ChangeState(Enum.HumanoidStateType.Jumping) end end) end
 end))
 
-local clA = 0
+local clA, headA = 0, 0
 Track(RS.Stepped:Connect(function(_, dt)
 	pcall(function()
 		local ch = LP.Character
@@ -1652,16 +2003,10 @@ Track(RS.Stepped:Connect(function(_, dt)
 			end
 		end
 		if S.Spin and hr then hr.CFrame = hr.CFrame * CFrame.Angles(0, math.rad(S.SpinS), 0) end
-		if S.HitBox then
-			for _, pl in ipairs(Players:GetPlayers()) do
-				if pl ~= LP and not (S.Team and LP.Team and pl.Team == LP.Team) then
-					local hd = pl.Character and pl.Character:FindFirstChild("Head")
-					if hd and hd:IsA("BasePart") then
-						if not sHeads[hd] then sHeads[hd] = {S = hd.Size, T = hd.Transparency, C = hd.CanCollide} end
-						hd.Size = Vector3.new(S.BoxSize, S.BoxSize, S.BoxSize); hd.Transparency = 0.6; hd.CanCollide = false
-					end
-				end
-			end
+		headA = headA + dt
+		if headA >= 0.08 then
+			headA = 0
+			UpdateHeadsAndHitboxes()
 		end
 		if S.AutoClick and Cam then
 			clA = clA + dt
@@ -1704,4 +2049,4 @@ Track(RS.RenderStepped:Connect(function(dt)
 end))
 
 pcall(HookResp)
-Notify("FL HUB v2.8 LOADED", Th.Ok)
+Notify("FL HUB v3.0 LOADED", Th.Ok)

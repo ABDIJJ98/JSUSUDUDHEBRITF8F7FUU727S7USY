@@ -1,4 +1,4 @@
--- FL Glass HUB v3.2 // Real-Parts Only + Radius Slider + PP Shape + No Emote Stands
+-- FL Glass HUB v3.3 // Nil-Safe + Real-Parts Only + Radius + PP Shape
 local Players = game:GetService("Players")
 local RS = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -35,12 +35,21 @@ end
 
 local function GetPar()
 	local p = nil
-	pcall(function() if typeof(gethui) == "function" then p = gethui() end end)
-	if not p then pcall(function() p = LP:FindFirstChildOfClass("PlayerGui") end) end
-	return p or game:GetService("CoreGui")
+	pcall(function()
+		local fn = rawget(_G, "gethui") or gethui
+		if type(fn) == "function" then p = fn() end
+	end)
+	if not p and LP then
+		pcall(function() p = LP:FindFirstChildOfClass("PlayerGui") end)
+	end
+	if not p then
+		pcall(function() p = game:GetService("CoreGui") end)
+	end
+	return p
 end
 
 local GP = GetPar()
+if not GP then return end
 pcall(function() if GP:FindFirstChild("FL_Glass") then GP.FL_Glass:Destroy() end end)
 pcall(function() if GP:FindFirstChild("FL_N") then GP.FL_N:Destroy() end end)
 
@@ -65,9 +74,11 @@ local nS = {}
 local function RepositionToasts()
 	for idx, card in ipairs(nS) do
 		if card and card.Parent then
-			TS:Create(card, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				Position = UDim2.new(0.5, -135, 0, 54 + (idx - 1) * 38)
-			}):Play()
+			pcall(function()
+				TS:Create(card, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+					Position = UDim2.new(0.5, -135, 0, 54 + (idx - 1) * 38)
+				}):Play()
+			end)
 		end
 	end
 end
@@ -85,6 +96,7 @@ local function Notify(t, accent)
 			if sOff then namePart = string.sub(raw, 1, sOff - 1); statePart = "OFF" end
 		end
 		local card = New("Frame", {Size = UDim2.new(0, 270, 0, 32), Position = UDim2.new(0.5, -135, 0, 54 + #nS * 38), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.05, BorderSizePixel = 0, ZIndex = 120}, N)
+		if not card then return end
 		New("UICorner", {CornerRadius = UDim.new(0, 9)}, card)
 		New("UIStroke", {Color = col, Thickness = 1, Transparency = 0.45}, card)
 		New("Frame", {Size = UDim2.new(0, 4, 1, -10), Position = UDim2.new(0, 6, 0, 5), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 121}, card)
@@ -98,7 +110,7 @@ local function Notify(t, accent)
 		RepositionToasts()
 		task.delay(2.2, function()
 			for i, v in ipairs(nS) do if v == card then table.remove(nS, i) break end end
-			if card and card.Parent then card:Destroy() end
+			if card and card.Parent then pcall(function() card:Destroy() end) end
 			RepositionToasts()
 		end)
 	end)
@@ -182,7 +194,42 @@ local Binds = {}
 local Modules = {}
 local BindWait = nil
 
+local function SafeWrite(path, data)
+	local ok, fn = pcall(function() return rawget(_G, "writefile") or writefile end)
+	if ok and type(fn) == "function" then
+		return pcall(fn, path, data)
+	end
+	return false
+end
+
+local function SafeRead(path)
+	local ok, fn = pcall(function() return rawget(_G, "readfile") or readfile end)
+	if ok and type(fn) == "function" then
+		local rOk, res = pcall(fn, path)
+		if rOk then return res end
+	end
+	return nil
+end
+
+local function SafeIsFile(path)
+	local ok, fn = pcall(function() return rawget(_G, "isfile") or isfile end)
+	if ok and type(fn) == "function" then
+		local rOk, res = pcall(fn, path)
+		if rOk and res then return true end
+	end
+	return false
+end
+
+local function SafeClipboard(txt)
+	local ok, fn = pcall(function() return rawget(_G, "setclipboard") or setclipboard end)
+	if ok and type(fn) == "function" then
+		return pcall(fn, tostring(txt or ""))
+	end
+	return false
+end
+
 local function Drag(fr, hd, cb, pin)
+	if not fr then return end
 	hd = hd or fr
 	local dr, di, mv = false, nil, false
 	local ds, sp = Vector2.zero, fr.Position
@@ -451,7 +498,7 @@ end
 
 local function BuildShapeFromMap()
 	ClearWings()
-	local ch = LP.Character
+	local ch = LP and LP.Character
 	local hr = ch and ch:FindFirstChild("HumanoidRootPart")
 	if not ch or not hr then return 0 end
 
@@ -519,7 +566,7 @@ end
 
 local function UpdateWings(_, t)
 	if not S.Wings then return end
-	local ch = LP.Character
+	local ch = LP and LP.Character
 	local hr = ch and ch:FindFirstChild("HumanoidRootPart")
 	local hm = ch and ch:FindFirstChildOfClass("Humanoid")
 	if not hr or not hm or hm.Health <= 0 then return end
@@ -846,9 +893,9 @@ local function UpdateFLAI(dt)
 			MoveWithPath(ch, hr, hm, aiCachedObj.Position, T("AI_Collect") .. aiCachedObj.Name, "AUTO FARM", Th.Ok)
 			if d <= 9 then
 				local pp = aiCachedObj:FindFirstChildOfClass("ProximityPrompt")
-				if pp and typeof(fireproximityprompt) == "function" then pcall(fireproximityprompt, pp) end
+				if pp and type(fireproximityprompt) == "function" then pcall(fireproximityprompt, pp) end
 				local cd = aiCachedObj:FindFirstChildOfClass("ClickDetector")
-				if cd and typeof(fireclickdetector) == "function" then pcall(fireclickdetector, cd) end
+				if cd and type(fireclickdetector) == "function" then pcall(fireclickdetector, cd) end
 			end
 			return
 		end
@@ -922,8 +969,7 @@ local function FillScan()
 		New("TextLabel", {Size = UDim2.new(1, -56, 0, 15), Position = UDim2.new(0, 52, 0, 5), BackgroundTransparency = 1, Text = tostring(f.Type or "?") .. cntStr .. reasonsStr, TextColor3 = c, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 203}, row)
 		New("TextLabel", {Size = UDim2.new(1, -56, 0, 14), Position = UDim2.new(0, 52, 0, 22), BackgroundTransparency = 1, Text = tostring(f.Path or ""), TextColor3 = Th.Sub, Font = Enum.Font.GothamMedium, TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 203}, row)
 		row.MouseButton1Click:Connect(function()
-			if typeof(setclipboard) == "function" then
-				pcall(setclipboard, tostring(f.Path or ""))
+			if SafeClipboard(tostring(f.Path or "")) then
 				Notify("Скопирован путь", Th.Cyan)
 			else
 				Notify("Буфер недоступен", Th.Sub)
@@ -967,7 +1013,7 @@ BClose.MouseButton1Click:Connect(function() BPanel.Visible = false end)
 local BClear = New("TextButton", {Size = UDim2.new(0, 86, 0, 24), Position = UDim2.new(1, -122, 0, 40), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.25, BorderSizePixel = 0, Text = T("ClearBind"), TextColor3 = Th.Sub, Font = Enum.Font.GothamBold, TextSize = 10, ZIndex = 181}, BPanel)
 New("UICorner", {CornerRadius = UDim.new(0, 5)}, BClear)
 BClear.MouseButton1Click:Connect(function()
-	Binds = {}; if typeof(writefile) == "function" then pcall(writefile, "fl_binds.json", "{}") end
+	Binds = {}; SafeWrite("fl_binds.json", "{}")
 	Notify("Клавиши сброшены", Th.Sub)
 end)
 local BList = New("ScrollingFrame", {Size = UDim2.new(1, -20, 1, -76), Position = UDim2.new(0, 10, 0, 68), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = Th.Br, CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 181}, BPanel)
@@ -994,7 +1040,6 @@ local function IsJsonSafe(val) local tv = type(val); return tv == "number" or tv
 
 local function SaveConfig()
 	pcall(function()
-		if typeof(writefile) ~= "function" then Notify("writefile недоступен", Th.Sub); return end
 		local cfg = {Settings = {}, Modules = {}, Binds = {}, Lang = Lang, Theme = ThIdx}
 		for k, v in pairs(S) do if IsJsonSafe(v) then cfg.Settings[k] = v end end
 		for k, mod in pairs(Modules) do
@@ -1004,16 +1049,18 @@ local function SaveConfig()
 			end
 		end
 		for k, bd in pairs(Binds) do if typeof(bd) == "EnumItem" then cfg.Binds[k] = bd.Name end end
-		writefile(CONFIG_PATH, HttpS:JSONEncode(cfg))
-		Notify("Конфиг сохранён", Th.Ok)
+		if SafeWrite(CONFIG_PATH, HttpS:JSONEncode(cfg)) then
+			Notify("Конфиг сохранён", Th.Ok)
+		else
+			Notify("Запись файла недоступна", Th.Sub)
+		end
 	end)
 end
 
 local function LoadConfig()
 	pcall(function()
-		if typeof(readfile) ~= "function" or typeof(isfile) ~= "function" then Notify("readfile недоступен", Th.Sub); return end
-		if not isfile(CONFIG_PATH) then Notify("Конфиг не найден", Th.Sub); return end
-		local raw = readfile(CONFIG_PATH)
+		if not SafeIsFile(CONFIG_PATH) then Notify("Конфиг не найден", Th.Sub); return end
+		local raw = SafeRead(CONFIG_PATH)
 		if type(raw) ~= "string" or raw == "" then Notify("Конфиг пуст", Th.Sub); return end
 		local cfg = HttpS:JSONDecode(raw)
 		if type(cfg) ~= "table" then Notify("Ошибка конфига", Th.Sub); return end
@@ -1231,7 +1278,7 @@ local ChH = New("Frame", {Size = UDim2.new(0, 16, 0, 2), Position = UDim2.new(0.
 local ChV = New("Frame", {Size = UDim2.new(0, 2, 0, 16), Position = UDim2.new(0.5, -1, 0.5, -8), BackgroundColor3 = Th.Cyan, BorderSizePixel = 0, Visible = false, ZIndex = 7}, SG)
 local ChC = New("Frame", {Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(0.5, -12, 0.5, -12), BackgroundTransparency = 1, Visible = false, ZIndex = 7}, SG)
 New("UICorner", {CornerRadius = UDim.new(1, 0)}, ChC)
-local ChSt = New("UIStroke", {Color = Th.Cyan, Thickness = 1.5}, ChC)
+New("UIStroke", {Color = Th.Cyan, Thickness = 1.5}, ChC)
 local function UpCH() local m = S.CHM; CH.Visible = S.CH and m == 1; ChH.Visible = S.CH and m == 2; ChV.Visible = S.CH and m == 2; ChC.Visible = S.CH and m == 3 end
 
 local FOV = New("Frame", {Size = UDim2.new(0, S.FOVR * 2, 0, S.FOVR * 2), Position = UDim2.new(0.5, -S.FOVR, 0.5, -S.FOVR), BackgroundTransparency = 1, Visible = false, ZIndex = 6}, SG)
@@ -1373,6 +1420,7 @@ local function SetFly(on)
 		if hr then local o = hr:FindFirstChild("FL_BV"); if o then o:Destroy() end end
 		if on and hr and hm then
 			local bv = New("BodyVelocity", {Name = "FL_BV", MaxForce = Vector3.new(1e5, 1e5, 1e5), Velocity = Vector3.zero}, hr)
+			if not bv then return end
 			FlyC = RS.RenderStepped:Connect(function()
 				if not S.Fly or not hr or not hr.Parent then
 					if FlyC then FlyC:Disconnect(); FlyC = nil end
@@ -1423,7 +1471,9 @@ local function UpSp(ch, hr, hm)
 			spAO = New("AlignOrientation", {Attachment0 = spA, Mode = Enum.OrientationAlignmentMode.OneAttachment, MaxTorque = 1e7, RigidityEnabled = true}, hr)
 			spL = New("LinearVelocity", {Attachment0 = spA, MaxForce = 1e5}, hr)
 		end
-		hm.AutoRotate = false; spAO.CFrame = CFrame.lookAt(Vector3.zero, cd, wn); spL.VectorVelocity = cd * 28; spW = true
+		if spA and spAO and spL then
+			hm.AutoRotate = false; spAO.CFrame = CFrame.lookAt(Vector3.zero, cd, wn); spL.VectorVelocity = cd * 28; spW = true
+		end
 	elseif spW then ClSp() end
 end
 
@@ -1465,7 +1515,16 @@ local function ClESP(p)
 end
 
 local trS = {}
-local function ClTr() for p, l in pairs(trS) do pcall(function() l:Remove() end); trS[p] = nil end end
+local function ClTr() for p, l in pairs(trS) do pcall(function() if l and l.Remove then l:Remove() end end); trS[p] = nil end end
+
+local function SafeNewLine()
+	local ok, fn = pcall(function() return rawget(_G, "Drawing") and rawget(_G, "Drawing").new or (Drawing and Drawing.new) end)
+	if ok and type(fn) == "function" then
+		local lOk, line = pcall(fn, "Line")
+		if lOk and line then return line end
+	end
+	return nil
+end
 
 local function UpTr()
 	if not Cam then return end
@@ -1475,14 +1534,17 @@ local function UpTr()
 		if pl ~= LP then
 			local ch = pl.Character; local hr = ch and ch:FindFirstChild("HumanoidRootPart"); local hm = ch and ch:FindFirstChildOfClass("Humanoid")
 			if hr and hm and hm.Health > 0 then
-				if not trS[pl] then pcall(function() local l = Drawing.new("Line"); l.Thickness = 1.3; l.Color = Th.Cyan; trS[pl] = l end) end
+				if not trS[pl] then
+					local l = SafeNewLine()
+					if l then pcall(function() l.Thickness = 1.3; l.Color = Th.Cyan end); trS[pl] = l end
+				end
 				local l = trS[pl]
 				if l then
 					local pos, os = Cam:WorldToViewportPoint(hr.Position)
 					if os then pcall(function() l.From = bt; l.To = Vector2.new(pos.X, pos.Y); l.Color = Th.Cyan; l.Visible = true end)
 					else pcall(function() l.Visible = false end) end
 				end
-			elseif trS[pl] then pcall(function() l:Remove() end); trS[pl] = nil end
+			elseif trS[pl] then pcall(function() if trS[pl].Remove then trS[pl]:Remove() end end); trS[pl] = nil end
 		end
 	end
 end
@@ -1501,10 +1563,10 @@ local function UpESP()
 				if not eS[pl].B or eS[pl].B.Adornee ~= hr then
 					if eS[pl].B then eS[pl].B:Destroy() end
 					local bb = New("BillboardGui", {Adornee = hr, Size = UDim2.new(0, 120, 0, 22), StudsOffset = Vector3.new(0, 3, 0), AlwaysOnTop = true}, hr)
-					New("TextLabel", {Name = "T", Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 11}, bb)
+					if bb then New("TextLabel", {Name = "T", Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 11}, bb) end
 					eS[pl].B = bb
 				end
-				local tl = eS[pl].B:FindFirstChild("T")
+				local tl = eS[pl].B and eS[pl].B:FindFirstChild("T")
 				if tl then tl.Text = pl.Name .. " [" .. math.floor((Cam.CFrame.Position - hr.Position).Magnitude) .. "m]" end
 			else ClESP(pl) end
 
@@ -1513,14 +1575,16 @@ local function UpESP()
 				if not eS[pl].HB or eS[pl].HB.Adornee ~= hr then
 					if eS[pl].HB then eS[pl].HB:Destroy() end
 					local hb = New("BillboardGui", {Adornee = hr, Size = UDim2.new(0, 70, 0, 6), StudsOffset = Vector3.new(0, 3.6, 0), AlwaysOnTop = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling}, hr)
-					local bg = New("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(20, 20, 28), BorderSizePixel = 0}, hb)
-					New("UICorner", {CornerRadius = UDim.new(1, 0)}, bg)
-					New("UIStroke", {Color = Color3.fromRGB(10, 10, 14), Thickness = 1}, bg)
-					local fill = New("Frame", {Name = "Fill", Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Th.Ok, BorderSizePixel = 0, ZIndex = 2}, bg)
-					New("UICorner", {CornerRadius = UDim.new(1, 0)}, fill)
+					local bg = hb and New("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(20, 20, 28), BorderSizePixel = 0}, hb)
+					if bg then
+						New("UICorner", {CornerRadius = UDim.new(1, 0)}, bg)
+						New("UIStroke", {Color = Color3.fromRGB(10, 10, 14), Thickness = 1}, bg)
+						local fill = New("Frame", {Name = "Fill", Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Th.Ok, BorderSizePixel = 0, ZIndex = 2}, bg)
+						if fill then New("UICorner", {CornerRadius = UDim.new(1, 0)}, fill) end
+					end
 					eS[pl].HB = hb
 				end
-				local fill = eS[pl].HB:FindFirstChild("Fill", true)
+				local fill = eS[pl].HB and eS[pl].HB:FindFirstChild("Fill", true)
 				if fill then
 					local ratio = math.clamp(hm.Health / math.max(hm.MaxHealth, 1), 0, 1)
 					fill.Size = UDim2.new(ratio, 0, 1, 0)
@@ -1537,7 +1601,7 @@ end
 
 Track(Players.PlayerRemoving:Connect(function(p)
 	ClESP(p)
-	if trS[p] then pcall(function() trS[p]:Remove() end); trS[p] = nil end
+	if trS[p] then pcall(function() if trS[p].Remove then trS[p]:Remove() end end); trS[p] = nil end
 end))
 
 local function HasClearLineToTarget(targetChar, targetPart)
@@ -1597,7 +1661,9 @@ end
 local function IsAimingMobileOrPC()
 	if UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then return true end
 	local vp = Cam and Cam.ViewportSize or Vector2.new(1280, 720)
-	for _, touch in ipairs(UIS:GetTouches()) do
+	local touches = {}
+	pcall(function() touches = UIS:GetTouches() end)
+	for _, touch in ipairs(touches or {}) do
 		if touch.Position.X > vp.X * 0.5 then return true end
 	end
 	return false
@@ -1626,11 +1692,19 @@ local function AppTh(i)
 	ThIdx = i
 	local p = Pal[i]; if not p then return end
 	Th.Cyan = p.c
-	iS.Color = p.c; CI.TextColor3 = p.c
-	AIStroke.Color = p.c; AITitle.TextColor3 = p.c; AIDot.BackgroundColor3 = p.c; AIRunBtn.BackgroundColor3 = p.c
-	CH.BackgroundColor3 = p.c; ChH.BackgroundColor3 = p.c; ChV.BackgroundColor3 = p.c; ChSt.Color = p.c
-	FSt.Color = p.c; WM.TextColor3 = p.c; WMSt.Color = p.c
-	for _, l in pairs(trS) do pcall(function() l.Color = p.c end) end
+	if iS then iS.Color = p.c end
+	if CI then CI.TextColor3 = p.c end
+	if AIStroke then AIStroke.Color = p.c end
+	if AITitle then AITitle.TextColor3 = p.c end
+	if AIDot then AIDot.BackgroundColor3 = p.c end
+	if AIRunBtn then AIRunBtn.BackgroundColor3 = p.c end
+	if CH then CH.BackgroundColor3 = p.c end
+	if ChH then ChH.BackgroundColor3 = p.c end
+	if ChV then ChV.BackgroundColor3 = p.c end
+	if FSt then FSt.Color = p.c end
+	if WM then WM.TextColor3 = p.c end
+	if WMSt then WMSt.Color = p.c end
+	for _, l in pairs(trS) do pcall(function() if l then l.Color = p.c end end) end
 end
 
 local AddC = Col("Combat", "[C]")
@@ -1736,8 +1810,8 @@ AddX("Rejoin", false, false, function() TP:TeleportToPlaceInstance(game.PlaceId,
 AddX("ServerHop", false, false, function() TP:Teleport(game.PlaceId, LP) end)
 AddX("CopyPos", false, false, function(l)
 	local hr = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-	if hr and typeof(setclipboard) == "function" then
-		local p = hr.Position; setclipboard(string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z)); if l then l.Text = "OK" end
+	if hr and SafeClipboard(string.format("%.1f, %.1f, %.1f", hr.Position.X, hr.Position.Y, hr.Position.Z)) then
+		if l then l.Text = "OK" end
 	end
 end)
 AddX("Unload", false, false, function()
@@ -1782,10 +1856,8 @@ Track(UIS.InputBegan:Connect(function(i, p)
 		local key = BindWait; BindWait = nil; RefreshBinds()
 		Notify(T(key) .. " -> " .. (Binds[key] and Binds[key].Name or "-"), Th.Cyan)
 		pcall(function()
-			if typeof(writefile) == "function" then
-				local s = {}; for k, bd in pairs(Binds) do if typeof(bd) == "EnumItem" then s[k] = bd.Name end end
-				writefile("fl_binds.json", HttpS:JSONEncode(s))
-			end
+			local s = {}; for k, bd in pairs(Binds) do if typeof(bd) == "EnumItem" then s[k] = bd.Name end end
+			SafeWrite("fl_binds.json", HttpS:JSONEncode(s))
 		end)
 		return
 	end
@@ -1804,10 +1876,13 @@ Track(UIS.InputBegan:Connect(function(i, p)
 end))
 
 pcall(function()
-	if typeof(readfile) == "function" and typeof(isfile) == "function" and isfile("fl_binds.json") then
-		local s = HttpS:JSONDecode(readfile("fl_binds.json"))
-		if type(s) == "table" then
-			for k, v in pairs(s) do pcall(function() if Enum.KeyCode[v] then Binds[k] = Enum.KeyCode[v] end end) end
+	if SafeIsFile("fl_binds.json") then
+		local raw = SafeRead("fl_binds.json")
+		if type(raw) == "string" and raw ~= "" then
+			local s = HttpS:JSONDecode(raw)
+			if type(s) == "table" then
+				for k, v in pairs(s) do pcall(function() if Enum.KeyCode[v] then Binds[k] = Enum.KeyCode[v] end end) end
+			end
 		end
 	end
 end)
@@ -1907,4 +1982,4 @@ Track(RS.RenderStepped:Connect(function(dt)
 end))
 
 pcall(HookResp)
-Notify("FL HUB v3.2 LOADED", Th.Ok)
+Notify("FL HUB v3.3 LOADED", Th.Ok)

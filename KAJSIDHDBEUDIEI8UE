@@ -101,7 +101,7 @@ local Tr = {
 		AntiAFK = "Анти АФК", AntiFling = "Анти Флинг", AntiVoid = "Анти пустота", AutoRespawn = "Авто респавн", SpinBot = "Спин",
 		TPForward = "ТП Вперёд", TPUp = "ТП Вверх", TPNearest = "ТП Ближний", SaveSpot = "Сохранить", LoadSpot = "Загрузить",
 		Respawn = "Респавн", Rejoin = "Рестарт", ServerHop = "Сервер", CopyPos = "Копир.поз.", AutoClicker = "Авто клик",
-		Theme = "Тема", PinMenu = "Закрепить", Chat = "Чат", ChatSpam = "Спам", VulnScanner = "Сканер точек",
+		Theme = "Тема", PinMenu = "Закрепить", Chat = "Чат", ChatSpam = "Спам", SpamDelay = "Интервал (сек)", VulnScanner = "Сканер точек",
 		ShowVulnResults = "Показать", Unload = "Выгрузить", Search = "Поиск...", Send = "Отправить", Msg = "Сообщение...",
 		ScanTitle = "Точки входа (тап — копировать)",
 		HealthBar = "Полоска HP", Keybinds = "Клавиши", SaveConfig = "Сохранить конфиг", LoadConfig = "Загрузить конфиг",
@@ -117,7 +117,7 @@ local Tr = {
 		AntiAFK = "AntiAFK", AntiFling = "AntiFling", AntiVoid = "AntiVoid", AutoRespawn = "AutoRespawn", SpinBot = "SpinBot",
 		TPForward = "TP Fwd", TPUp = "TP Up", TPNearest = "TP Near", SaveSpot = "Save", LoadSpot = "Load",
 		Respawn = "Respawn", Rejoin = "Rejoin", ServerHop = "Hop", CopyPos = "CopyPos", AutoClicker = "AutoClick",
-		Theme = "Theme", PinMenu = "Pin", Chat = "Chat", ChatSpam = "Spam", VulnScanner = "PointScan",
+		Theme = "Theme", PinMenu = "Pin", Chat = "Chat", ChatSpam = "Spam", SpamDelay = "Delay (sec)", VulnScanner = "PointScan",
 		ShowVulnResults = "Results", Unload = "Unload", Search = "Search...", Send = "Send", Msg = "Message...",
 		ScanTitle = "Entrypoints (tap to copy)",
 		HealthBar = "Health Bar", Keybinds = "Keybinds", SaveConfig = "Save Config", LoadConfig = "Load Config",
@@ -148,7 +148,7 @@ local S = {
 	BH = false, Noclip = false, Fly = false, FlyS = 55, Spider = false, InfJ = false, ZG = false,
 	ESP = false, FB = false, Tracers = false, CH = false, CHM = 1, Stats = false, NoFog = false,
 	WM = false, AntiFling = false, BigHead = false, AntiVoid = false, AutoClick = false,
-	Spam = false, SpamMsg = "FL Glass", SpamD = 1.5, AutoResp = false, Vuln = false,
+	Spam = false, SpamMsg = "FL Glass", SpamD = 2, AutoResp = false, Vuln = false,
 	Spin = false, SpinS = 28, LastSafe = nil, SavedCF = nil, AFK = true,
 	HealthBar = false,
 }
@@ -614,6 +614,7 @@ SB:GetPropertyChangedSignal("Text"):Connect(function()
 end)
 
 -- LANGS
+local DelayBox = nil
 local LR = New("Frame", {Size = UDim2.new(0, 132, 0, 28), Position = UDim2.new(1, -146, 1, -36), BackgroundTransparency = 1, ZIndex = 14}, HS)
 New("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 4)}, LR)
 local LBs = {}
@@ -630,6 +631,7 @@ local function AddL(cd)
 		SB.PlaceholderText = T("Search")
 		STitle.Text = T("ScanTitle")
 		BTitle.Text = T("BindPanelTitle")
+		if DelayBox then DelayBox.PlaceholderText = T("SpamDelay") end
 	end)
 	LBs[cd] = b
 end
@@ -658,7 +660,7 @@ local WM = New("TextLabel", {Size = UDim2.new(0, 240, 0, 24), Position = UDim2.n
 New("UICorner", {CornerRadius = UDim.new(0, 6)}, WM)
 local WMSt = New("UIStroke", {Color = Th.Cyan, Transparency = 0.5, Thickness = 1}, WM)
 
--- CHAT
+-- CHAT (с выбором интервала в секундах)
 local function SendC(m)
 	if not m or m == "" then return end
 	local sent = false
@@ -683,13 +685,22 @@ local function SetSp(on)
 	if on and not SpRun then
 		SpRun = true
 		task.spawn(function()
-			while S.Spam do SendC(S.SpamMsg); task.wait(math.max(S.SpamD, 0.6)) end
+			while S.Spam do
+				SendC(S.SpamMsg)
+				local delaySec = math.clamp(tonumber(S.SpamD) or 2, 0.2, 3600)
+				local elapsed = 0
+				while S.Spam and elapsed < delaySec do
+					local step = math.min(0.1, delaySec - elapsed)
+					task.wait(step)
+					elapsed = elapsed + step
+				end
+			end
 			SpRun = false
 		end)
 	end
 end
 
-local CP = New("Frame", {Size = UDim2.new(0, 280, 0, 162), Position = UDim2.new(0.5, -140, 0.5, -81), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.02, BorderSizePixel = 0, Visible = false, ZIndex = 150}, SG)
+local CP = New("Frame", {Size = UDim2.new(0, 280, 0, 200), Position = UDim2.new(0.5, -140, 0.5, -100), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.02, BorderSizePixel = 0, Visible = false, ZIndex = 150}, SG)
 New("UICorner", {CornerRadius = UDim.new(0, 12)}, CP)
 New("UIStroke", {Color = Th.Cyan, Thickness = 1.5, Transparency = 0.35}, CP)
 New("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Th.PanelTop), ColorSequenceKeypoint.new(1, Th.Panel)}), Rotation = 90}, CP)
@@ -698,22 +709,97 @@ New("TextLabel", {Size = UDim2.new(1, -40, 0, 32), Position = UDim2.new(0, 14, 0
 local CC = New("TextButton", {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -34, 0, 3), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.3, BorderSizePixel = 0, Text = "✕", TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 151}, CP)
 New("UICorner", {CornerRadius = UDim.new(0, 5)}, CC)
 CC.MouseButton1Click:Connect(function() CP.Visible = false end)
-local CI2 = New("TextBox", {Size = UDim2.new(1, -24, 0, 32), Position = UDim2.new(0, 12, 0, 40), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.3, Text = "", PlaceholderText = T("Msg"), TextColor3 = Th.Txt, PlaceholderColor3 = Th.Sub, Font = Enum.Font.GothamMedium, TextSize = 12, ClearTextOnFocus = false, ZIndex = 151}, CP)
+
+local CI2 = New("TextBox", {Size = UDim2.new(1, -24, 0, 32), Position = UDim2.new(0, 12, 0, 38), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.3, Text = "", PlaceholderText = T("Msg"), TextColor3 = Th.Txt, PlaceholderColor3 = Th.Sub, Font = Enum.Font.GothamMedium, TextSize = 12, ClearTextOnFocus = false, ZIndex = 151}, CP)
 New("UICorner", {CornerRadius = UDim.new(0, 6)}, CI2)
 New("UIStroke", {Color = Th.Br, Transparency = 0.5, Thickness = 1}, CI2)
-local CSB = New("TextButton", {Size = UDim2.new(1, -24, 0, 30), Position = UDim2.new(0, 12, 0, 78), BackgroundColor3 = Th.Cyan, BackgroundTransparency = 0.15, BorderSizePixel = 0, Text = T("Send"), TextColor3 = Color3.fromRGB(10, 12, 18), Font = Enum.Font.GothamBold, TextSize = 11, ZIndex = 151}, CP)
+CI2:GetPropertyChangedSignal("Text"):Connect(function()
+	if CI2.Text ~= "" then S.SpamMsg = CI2.Text end
+end)
+
+DelayBox = New("TextBox", {Size = UDim2.new(1, -24, 0, 28), Position = UDim2.new(0, 12, 0, 76), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.3, Text = tostring(S.SpamD or 2), PlaceholderText = T("SpamDelay"), TextColor3 = Th.Cyan, PlaceholderColor3 = Th.Sub, Font = Enum.Font.GothamBold, TextSize = 11, ClearTextOnFocus = false, ZIndex = 151}, CP)
+New("UICorner", {CornerRadius = UDim.new(0, 6)}, DelayBox)
+New("UIStroke", {Color = Th.Br, Transparency = 0.5, Thickness = 1}, DelayBox)
+DelayBox.FocusLost:Connect(function()
+	local raw = string.gsub(tostring(DelayBox.Text or ""), ",", ".")
+	local num = tonumber(raw)
+	if num then
+		num = math.clamp(num, 0.2, 3600)
+		S.SpamD = num
+		DelayBox.Text = tostring(num)
+	else
+		DelayBox.Text = tostring(S.SpamD or 2)
+	end
+end)
+
+local CSB = New("TextButton", {Size = UDim2.new(1, -24, 0, 30), Position = UDim2.new(0, 12, 0, 112), BackgroundColor3 = Th.Cyan, BackgroundTransparency = 0.15, BorderSizePixel = 0, Text = T("Send"), TextColor3 = Color3.fromRGB(10, 12, 18), Font = Enum.Font.GothamBold, TextSize = 11, ZIndex = 151}, CP)
 New("UICorner", {CornerRadius = UDim.new(0, 6)}, CSB)
 CSB.MouseButton1Click:Connect(function()
-	if CI2.Text ~= "" then SendC(CI2.Text); S.SpamMsg = CI2.Text; CI2.Text = "" end
+	if CI2.Text ~= "" then S.SpamMsg = CI2.Text; SendC(CI2.Text); CI2.Text = "" end
 end)
-local STog = New("TextButton", {Size = UDim2.new(1, -24, 0, 28), Position = UDim2.new(0, 12, 0, 114), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.35, BorderSizePixel = 0, Text = T("ChatSpam") .. ": OFF", TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 11, ZIndex = 151}, CP)
+
+local STog = New("TextButton", {Size = UDim2.new(1, -24, 0, 28), Position = UDim2.new(0, 12, 0, 150), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.35, BorderSizePixel = 0, Text = T("ChatSpam") .. ": OFF", TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 11, ZIndex = 151}, CP)
 New("UICorner", {CornerRadius = UDim.new(0, 6)}, STog)
 STog.MouseButton1Click:Connect(function()
+	local raw = string.gsub(tostring(DelayBox.Text or ""), ",", ".")
+	local num = tonumber(raw)
+	if num then
+		S.SpamD = math.clamp(num, 0.2, 3600)
+		DelayBox.Text = tostring(S.SpamD)
+	end
+	if CI2.Text ~= "" then S.SpamMsg = CI2.Text end
 	S.Spam = not S.Spam
 	SetSp(S.Spam)
 	STog.Text = T("ChatSpam") .. ": " .. (S.Spam and "ON" or "OFF")
 	STog.BackgroundColor3 = S.Spam and Th.Act or Th.Row
 end)
+
+-- BIGHEAD (исправлено: работает и при наличии SpecialMesh/MeshPart, и при респавне)
+local bhOrigScales = {}
+local function ClBigHead()
+	pcall(function()
+		for mesh, origScale in pairs(bhOrigScales) do
+			if mesh and mesh.Parent then
+				mesh.Scale = origScale
+			end
+			bhOrigScales[mesh] = nil
+		end
+		local ch = LP.Character
+		local hd = ch and ch:FindFirstChild("Head")
+		if hd then
+			local customM = hd:FindFirstChild("FL_BH")
+			if customM then customM:Destroy() end
+		end
+	end)
+end
+
+local function ApplyBigHead(on)
+	S.BigHead = on
+	if not on then
+		ClBigHead()
+		return
+	end
+	pcall(function()
+		local ch = LP.Character
+		local hd = ch and ch:FindFirstChild("Head")
+		if not hd then return end
+
+		local existingMesh = hd:FindFirstChildOfClass("SpecialMesh")
+		if existingMesh and existingMesh.Name ~= "FL_BH" then
+			if bhOrigScales[existingMesh] == nil then
+				bhOrigScales[existingMesh] = existingMesh.Scale
+			end
+			existingMesh.Scale = Vector3.new(3, 3, 3)
+		else
+			local m = hd:FindFirstChild("FL_BH")
+			if not m then
+				New("SpecialMesh", {Name = "FL_BH", Scale = Vector3.new(3, 3, 3)}, hd)
+			else
+				m.Scale = Vector3.new(3, 3, 3)
+			end
+		end
+	end)
+end
 
 -- FLIGHT
 local FlyC = nil
@@ -923,7 +1009,7 @@ end
 
 Track(Players.PlayerRemoving:Connect(function(p)
 	ClESP(p)
-	if trS[p] then pcall(function() trS[p]:Remove() end); trS[p] = nil end
+	if trS[p] then pcall(function() l:Remove() end); trS[p] = nil end
 end))
 
 local function BestT()
@@ -978,6 +1064,7 @@ Track(LP.CharacterAdded:Connect(function()
 	task.wait(0.6)
 	pcall(HookResp)
 	if S.Fly then SetFly(true) end
+	if S.BigHead then ApplyBigHead(true) end
 	if S.ZG then pcall(function() workspace.Gravity = 38 end) end
 	if S.FB then pcall(function() L.Brightness = 2; L.GlobalShadows = false end) end
 	if S.NoFog then pcall(function() L.FogEnd = 100000 end) end
@@ -1041,13 +1128,7 @@ AddR("CrosshairStyle", false, false, function(l) S.CHM = S.CHM + 1; if S.CHM > 3
 AddR("StatsHUD", true, false, function(v) S.Stats = v; STB.Visible = v end)
 AddR("Watermark", true, false, function(v) S.WM = v; WM.Visible = v end)
 AddR("BigHead", true, false, function(v)
-	S.BigHead = v
-	local ch = LP.Character; local hd = ch and ch:FindFirstChild("Head")
-	if hd then
-		local m = hd:FindFirstChild("FL_BH")
-		if v then if not m then New("SpecialMesh", {Name = "FL_BH", Scale = Vector3.new(3, 3, 3)}, hd) end
-		elseif m then m:Destroy() end
-	end
+	ApplyBigHead(v)
 end)
 AddR("FullBright", true, false, function(v) S.FB = v; pcall(function() L.Brightness = v and 2 or OrigL.Brightness; L.GlobalShadows = v and false or OrigL.GlobalShadows end) end)
 AddR("NoFog", true, false, function(v) S.NoFog = v; pcall(function() L.FogEnd = v and 100000 or OrigL.FogEnd end) end)
@@ -1104,8 +1185,8 @@ AddX("CopyPos", false, false, function(l)
 end)
 AddX("Unload", false, false, function()
 	S.Open = false; S.Fly = false; S.Spam = false; S.Noclip = false
-	S.HitBox = false; S.ESP = false; S.Tracers = false; S.HealthBar = false
-	SetFly(false); ClSp(); ClNoclip(); ClHeads(); ClTr(); SetSp(false)
+	S.HitBox = false; S.ESP = false; S.Tracers = false; S.HealthBar = false; S.BigHead = false
+	SetFly(false); ClBigHead(); ClSp(); ClNoclip(); ClHeads(); ClTr(); SetSp(false)
 	for p in pairs(eS) do ClESP(p) end
 	pcall(function()
 		workspace.Gravity = OrigL.Gravity
@@ -1330,4 +1411,3 @@ end))
 
 pcall(HookResp)
 Notify("FL HUB v2.4 LOADED", Color3.fromRGB(80, 220, 100))
- 

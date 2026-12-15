@@ -1,4 +1,4 @@
--- FL Glass HUB v3.2 // Wings/Dome/Wall/VRHand/PPCannon Builder + Emote Stands + WallCheck Fix + Head/HitBox Fix + Old Tu-Tu Music
+-- FL Glass HUB v3.3 // Safe Delta Init + Wings/Dome/Wall/VRHand/PPCannon + Emote Stands + Old Tu-Tu Music
 local Players = game:GetService("Players")
 local RS = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -20,20 +20,33 @@ local function Track(c)
 end
 
 local function New(c, p, par)
-	local o = Instance.new(c)
-	if p then for k, v in pairs(p) do o[k] = v end end
-	if par then o.Parent = par end
+	local ok, o = pcall(function() return Instance.new(c) end)
+	if not ok or not o then return nil end
+	if p then
+		for k, v in pairs(p) do
+			pcall(function() o[k] = v end)
+		end
+	end
+	if par then
+		pcall(function() o.Parent = par end)
+	end
 	return o
 end
 
 local function GetPar()
 	local p = nil
-	pcall(function() if typeof(gethui) == "function" then p = gethui() end end)
-	if not p then pcall(function() p = LP:FindFirstChildOfClass("PlayerGui") end) end
-	return p or game:GetService("CoreGui")
+	if LP then
+		pcall(function() p = LP:FindFirstChildOfClass("PlayerGui") end)
+	end
+	if not p then
+		pcall(function() p = game:GetService("CoreGui") end)
+	end
+	return p
 end
 
 local GP = GetPar()
+if not GP then return end
+
 pcall(function() if GP:FindFirstChild("FL_Glass") then GP.FL_Glass:Destroy() end end)
 pcall(function() if GP:FindFirstChild("FL_N") then GP.FL_N:Destroy() end end)
 
@@ -237,15 +250,12 @@ local function PlaySoftNote(freq, dur, vol)
 			PlaybackSpeed = math.clamp(freq / 1200, 0.35, 2.2),
 			RollOffMaxDistance = 0
 		}, host)
-		local pitch = New("PitchShiftSoundEffect", {
+		New("PitchShiftSoundEffect", {
 			Octave = math.clamp(math.log(freq / 440, 2) + 1, 0.5, 2.0)
 		}, s)
 		s:Play()
 		task.delay(math.max(dur, 0.12) + 0.15, function()
-			pcall(function()
-				if pitch then pitch:Destroy() end
-				if s then s:Destroy() end
-			end)
+			pcall(function() if s then s:Destroy() end end)
 		end)
 	end)
 end
@@ -730,7 +740,6 @@ local function UpdateWings(_, t)
 			local targetCF = hr.CFrame
 
 			if shape == 1 then
-				-- Крылья: расправлены в стороны за спиной
 				local flapAmp = 0.24 + speedFactor * 0.34 + (inAir and 0.32 or 0)
 				local flapSpeed = 6.0 + speedFactor * 6.5
 				local openAngle = inAir and 0.55 or (0.28 + speedFactor * 0.18)
@@ -741,7 +750,6 @@ local function UpdateWings(_, t)
 					* CFrame.new(spreadX, offsetY, offsetZ)
 					* CFrame.Angles(0, -side * (0.2 + idx * 0.1), side * (openAngle + math.sin(t * flapSpeed - idx * 0.4) * flapAmp))
 			elseif shape == 2 then
-				-- Щит-купол вокруг персонажа
 				local total = math.max(#wingParts, 1)
 				local frac = (i - 1) / total
 				local ring = (i <= 10) and 1 or 2
@@ -754,7 +762,6 @@ local function UpdateWings(_, t)
 				local worldPos = hr.Position + Vector3.new(rx, ry, rz)
 				targetCF = CFrame.lookAt(worldPos, hr.Position + Vector3.new(0, 1, 0))
 			elseif shape == 3 then
-				-- Стена из небольших блоков впереди персонажа
 				local cols = 5
 				local colIdx = ((i - 1) % cols) - 2
 				local rowIdx = math.floor((i - 1) / cols) - 1
@@ -764,7 +771,6 @@ local function UpdateWings(_, t)
 				local posY = 0.5 + rowIdx * stepY
 				targetCF = hr.CFrame * CFrame.new(colIdx * stepX, posY, distZ)
 			elseif shape == 4 then
-				-- Большая VR-рука: ладонь + 4 сегментированных пальца с естественным сгибом
 				local palmCenter = hr.CFrame * CFrame.new(0, 1.3 + math.sin(t * 2.5) * 0.2, -3.4 - span * 1.1) * CFrame.Angles(math.rad(-75), math.rad(180), 0)
 				if i <= 4 then
 					local px = ((i - 1) % 2 - 0.5) * 1.55
@@ -772,8 +778,8 @@ local function UpdateWings(_, t)
 					targetCF = palmCenter * CFrame.new(px, 0, pz)
 				else
 					local fIdx = i - 4
-					local fingerNum = ((fIdx - 1) % 4) + 1 -- 1..4 пальца
-					local segNum = math.floor((fIdx - 1) / 4) -- 0 = основание, 1 = кончик
+					local fingerNum = ((fIdx - 1) % 4) + 1
+					local segNum = math.floor((fIdx - 1) / 4)
 					local fx = (fingerNum - 2.5) * 0.92
 					local curlAngle = math.rad(22 + segNum * 28 + math.sin(t * 3.5 - fingerNum * 0.5) * 14)
 					local baseDistZ = -1.75 - segNum * 1.35
@@ -781,7 +787,6 @@ local function UpdateWings(_, t)
 					targetCF = palmCenter * CFrame.new(fx, dropY, baseDistZ) * CFrame.Angles(curlAngle, 0, 0)
 				end
 			elseif shape == 5 then
-				-- ПП / Пушка: два шара-основания и вытянутый вперёд ствол с плавным движением
 				local thrust = math.sin(t * 4.5) * 0.55 * span
 				local swayYaw = math.sin(t * 2.2) * 0.14
 				local gunOrigin = hr.CFrame * CFrame.new(0, -0.35, -0.8) * CFrame.Angles(0, swayYaw, 0)
@@ -1281,7 +1286,7 @@ local function Col(k, g)
 	local h = New("TextLabel", {Size = UDim2.new(1, -16, 0, 28), Position = UDim2.new(0, 8, 0, 4), BackgroundTransparency = 1, Text = g .. "  " .. T(k), TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13}, c)
 	table.insert(ACols, {K = k, H = h, G = g})
 
-	local ln = New("Frame", {Size = UDim2.new(1, -16, 0, 1), Position = UDim2.new(0, 8, 0, 32), BackgroundColor3 = Th.Cyan, BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 13}, c)
+	New("Frame", {Size = UDim2.new(1, -16, 0, 1), Position = UDim2.new(0, 8, 0, 32), BackgroundColor3 = Th.Cyan, BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 13}, c)
 
 	local sc = New("ScrollingFrame", {Size = UDim2.new(1, -10, 1, -38), Position = UDim2.new(0, 5, 0, 38), BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Th.Cyan, CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 13}, c)
 	New("UIListLayout", {Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder}, sc)
@@ -2099,5 +2104,4 @@ Track(RS.RenderStepped:Connect(function(dt)
 	end)
 end))
 
-pcall(HookResp)
-Notify("FL HUB v3.2 LOADED", Th.Ok)
+pcall(

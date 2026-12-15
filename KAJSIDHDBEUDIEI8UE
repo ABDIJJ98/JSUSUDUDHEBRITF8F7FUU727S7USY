@@ -454,7 +454,6 @@ local function ScanObj()
 	return rem, scr
 end
 
--- 7 построек: добавлены [6] Кольцо и [7] Башня
 local ShapeNames = {
 	[1] = {ru = "Крылья", en = "Wings"},
 	[2] = {ru = "Щит-купол", en = "Dome Shield"},
@@ -649,14 +648,12 @@ local function UpdateWings(_, t)
 					targetCF = base * CFrame.new(0, 0.1, segZ)
 				end
 			elseif shape == 6 then
-				-- Постройка 6: Кольцо вокруг игрока
 				local total = math.max(#wingParts, 1)
 				local ang = ((i - 1) / total) * math.pi * 2 + t * 0.8
 				local radius = radOffset + span * 1.2
 				local pos = hr.Position + Vector3.new(math.cos(ang) * radius, 0.4, math.sin(ang) * radius)
 				targetCF = CFrame.lookAt(pos, Vector3.new(hr.Position.X, pos.Y, hr.Position.Z))
 			elseif shape == 7 then
-				-- Постройка 7: Башня рядом с игроком
 				local total = math.max(#wingParts, 1)
 				local frac = (i - 1) / total
 				local ang = frac * math.pi * 6 + t * 0.35
@@ -777,7 +774,6 @@ AIRunBtn.MouseButton1Click:Connect(function() ParseAITask(AITaskBox.Text) end)
 AIAutoBtn.MouseButton1Click:Connect(SetAutoBrain)
 AITaskBox.FocusLost:Connect(function(enterPressed) if enterPressed then ParseAITask(AITaskBox.Text) end end)
 
--- Без анимации выезда: мгновенное переключение Visible и Position
 local function SetFLAI(on)
 	S.FLAI = on; aiWaypoints = {}; aiWpIdx = 1; aiLastText = ""
 	if on then
@@ -1830,7 +1826,6 @@ AddX("Unload", false, false, function()
 	if N then pcall(function() N:Destroy() end) end
 end)
 
--- Без анимации масштаба и блюра: мгновенное открытие/закрытие
 local function Toggle()
 	S.Open = not S.Open
 	HSc.Scale = FitS()
@@ -1882,7 +1877,7 @@ end)
 
 Track(LP.Idled:Connect(function() if S.AFK then pcall(function() VU:CaptureController(); VU:ClickButton2(Vector2.zero) end) end end))
 Track(UIS.JumpRequest:Connect(function()
-	if S.InfJ then pcall(function() local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm:ChangeState(Enum.HumanoidStateType.Jumping) end) end) end
+	if S.InfJ then pcall(function() local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm:ChangeState(Enum.HumanoidStateType.Jumping) end end) end
 end))
 
 local clA, headA = 0, 0
@@ -1902,71 +1897,4 @@ Track(RS.Stepped:Connect(function(_, dt)
 					hm.WalkSpeed = hm.WalkSpeed + (bh.sp - hm.WalkSpeed) * 0.35
 					bh.cd = 0.28 + math.random() * 0.08; bh.lt = tick()
 				elseif not mv or (tick() - bh.lt > 1.5) then
-					bh.sp = math.max(bh.sp - bh.dc * dt, 16)
-					hm.WalkSpeed = hm.WalkSpeed + (bh.sp - hm.WalkSpeed) * 0.1
-				end
-			else
-				local df = St.TWS - St.CWS
-				if math.abs(df) > 0.1 then St.CWS = St.CWS + df * math.min(dt * 4, 1); hm.WalkSpeed = St.CWS
-				elseif math.abs(hm.WalkSpeed - St.TWS) > 0.5 then hm.WalkSpeed = St.TWS end
-			end
-			if S.HJ then hm.UseJumpPower = true; hm.JumpPower = S.JP elseif hm.JumpPower > 50 then hm.JumpPower = 50 end
-		end
-		if hr and hm then UpSp(ch, hr, hm) end
-		if S.Noclip and ch then
-			for _, pt in ipairs(ch:GetDescendants()) do
-				if pt:IsA("BasePart") then if ncParts[pt] == nil then ncParts[pt] = pt.CanCollide end; pt.CanCollide = false end
-			end
-		end
-		if S.AntiVoid and hr then
-			if hr.Position.Y > -30 then S.LastSafe = hr.CFrame elseif hr.Position.Y < -50 and S.LastSafe then hr.CFrame = S.LastSafe end
-		end
-		if S.AntiFling and ch then
-			for _, pt in ipairs(ch:GetDescendants()) do
-				if pt:IsA("BasePart") and pt.AssemblyLinearVelocity.Magnitude > 150 then
-					pt.AssemblyLinearVelocity = Vector3.zero; pt.AssemblyAngularVelocity = Vector3.zero
-				end
-			end
-		end
-		if S.Spin and hr then hr.CFrame = hr.CFrame * CFrame.Angles(0, math.rad(S.SpinS), 0) end
-		headA = headA + dt
-		if headA >= 0.08 then
-			headA = 0
-			UpdateHeadsAndHitboxes()
-		end
-		if S.AutoClick and Cam then
-			clA = clA + dt
-			if clA >= 0.1 then clA = 0; pcall(function() VU:CaptureController(); VU:ClickButton1(Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2)) end) end
-		end
-	end)
-end))
-
-local eA, trA, tCd, wClock = 0, 0, 0, 0
-Track(RS.RenderStepped:Connect(function(dt)
-	pcall(function()
-		Cam = workspace.CurrentCamera
-		wClock = wClock + dt
-		if S.Wings then UpdateWings(dt, wClock) end
-		if S.FLAI then UpdateFLAI(dt) end
-		if S.Stats then STB.Text = "FPS: " .. math.floor(1 / math.max(dt, 0.0001)) .. " | Ping: " .. math.floor(LP:GetNetworkPing() * 1000) .. "ms" end
-		if S.WM then WM.Text = "  FL Glass | " .. LP.Name .. " | " .. os.date("%H:%M:%S") end
-		eA = eA + dt; if eA >= 0.12 then eA = 0; UpESP() end
-		trA = trA + dt; if trA >= 0.05 then trA = 0; pcall(UpTr) end
-		local bh = BestT()
-		if bh and Cam then
-			if S.SilentAim and IsAimingMobileOrPC() then
-				Cam.CFrame = Cam.CFrame:Lerp(CFrame.new(Cam.CFrame.Position, bh.Position), 0.35)
-			end
-			tCd = math.max(tCd - dt, 0)
-			if S.Trig and tCd <= 0 then
-				local pos = Cam:WorldToViewportPoint(bh.Position)
-				if (Vector2.new(pos.X, pos.Y) - Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2)).Magnitude <= 30 then
-					tCd = 0.18; VU:CaptureController(); VU:ClickButton1(Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2))
-				end
-			end
-		end
-	end)
-end))
-
-pcall(HookResp)
-Notify("FL HUB v3.5 LOADED", Th.Ok)
+					bh.sp = math.max(bh.sp - bh.dc * dt, 16

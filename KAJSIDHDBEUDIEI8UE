@@ -1,8 +1,7 @@
--- FL Glass HUB v3.4 // Clean Entry + Nil-Safe + Real Parts + Radius + PP
+-- FL Glass HUB v3.5 // No Tween Animations + 7 Shapes + Nil-Safe
 local Players = game:GetService("Players")
 local RS = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
-local TS = game:GetService("TweenService")
 local TP = game:GetService("TeleportService")
 local L = game:GetService("Lighting")
 local VU = game:GetService("VirtualUser")
@@ -75,9 +74,7 @@ local function RepositionToasts()
 	for idx, card in ipairs(nS) do
 		if card and card.Parent then
 			pcall(function()
-				TS:Create(card, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-					Position = UDim2.new(0.5, -135, 0, 54 + (idx - 1) * 38)
-				}):Play()
+				card.Position = UDim2.new(0.5, -135, 0, 54 + (idx - 1) * 38)
 			end)
 		end
 	end
@@ -457,12 +454,15 @@ local function ScanObj()
 	return rem, scr
 end
 
+-- 7 построек: добавлены [6] Кольцо и [7] Башня
 local ShapeNames = {
 	[1] = {ru = "Крылья", en = "Wings"},
 	[2] = {ru = "Щит-купол", en = "Dome Shield"},
 	[3] = {ru = "Стена", en = "Wall"},
 	[4] = {ru = "Рука сзади", en = "Back Hand"},
 	[5] = {ru = "PP", en = "PP"},
+	[6] = {ru = "Кольцо", en = "Ring"},
+	[7] = {ru = "Башня", en = "Tower"},
 }
 
 local function GetShapeLabel(idx)
@@ -501,7 +501,7 @@ local function BuildShapeFromMap()
 	if not ch or not hr then return 0 end
 
 	local shape = S.WingShape or 1
-	local targetSlots = (shape == 2) and 18 or ((shape == 3) and 15 or ((shape == 4) and 12 or ((shape == 5) and 6 or 10)))
+	local targetSlots = (shape == 2) and 18 or ((shape == 3) and 15 or ((shape == 4) and 12 or ((shape == 5) and 6 or ((shape == 6) and 14 or ((shape == 7) and 12 or 10)))))
 	local maxPartMagnitude = (shape == 3) and 11 or 22
 
 	local candidates = {}
@@ -540,7 +540,7 @@ local function BuildShapeFromMap()
 			CFrame = pt.CFrame
 		}
 		pcall(function()
-			pt.CanCollide = (shape == 2 or shape == 3)
+			pt.CanCollide = (shape == 2 or shape == 3 or shape == 6 or shape == 7)
 			pt.Massless = true
 			pt.Anchored = true
 			if shape == 1 then
@@ -553,6 +553,10 @@ local function BuildShapeFromMap()
 				pt.Size = Vector3.new(1.1, 2.0, 1.1)
 			elseif shape == 5 then
 				pt.Size = (i <= 2) and Vector3.new(1.3, 1.3, 1.3) or Vector3.new(1.3, 1.3, 3.8)
+			elseif shape == 6 then
+				pt.Size = Vector3.new(1.8, 1.4, 0.6)
+			elseif shape == 7 then
+				pt.Size = Vector3.new(2.0, 1.4, 2.0)
 			end
 			table.insert(wingParts, {part = pt, slot = i, side = side, idx = idxInGroup})
 			attachedCount = attachedCount + 1
@@ -644,6 +648,22 @@ local function UpdateWings(_, t)
 					local segZ = -(1.4 + (i - 3) * 1.65 * math.max(span, 0.7))
 					targetCF = base * CFrame.new(0, 0.1, segZ)
 				end
+			elseif shape == 6 then
+				-- Постройка 6: Кольцо вокруг игрока
+				local total = math.max(#wingParts, 1)
+				local ang = ((i - 1) / total) * math.pi * 2 + t * 0.8
+				local radius = radOffset + span * 1.2
+				local pos = hr.Position + Vector3.new(math.cos(ang) * radius, 0.4, math.sin(ang) * radius)
+				targetCF = CFrame.lookAt(pos, Vector3.new(hr.Position.X, pos.Y, hr.Position.Z))
+			elseif shape == 7 then
+				-- Постройка 7: Башня рядом с игроком
+				local total = math.max(#wingParts, 1)
+				local frac = (i - 1) / total
+				local ang = frac * math.pi * 6 + t * 0.35
+				local radius = math.max(2.5, radOffset * 0.65)
+				local heightY = -1.5 + (i - 1) * (1.45 * math.max(span, 0.65))
+				local pos = hr.Position + Vector3.new(math.cos(ang) * radius, heightY, math.sin(ang) * radius)
+				targetCF = CFrame.new(pos)
 			end
 
 			pcall(function()
@@ -757,15 +777,15 @@ AIRunBtn.MouseButton1Click:Connect(function() ParseAITask(AITaskBox.Text) end)
 AIAutoBtn.MouseButton1Click:Connect(SetAutoBrain)
 AITaskBox.FocusLost:Connect(function(enterPressed) if enterPressed then ParseAITask(AITaskBox.Text) end end)
 
+-- Без анимации выезда: мгновенное переключение Visible и Position
 local function SetFLAI(on)
 	S.FLAI = on; aiWaypoints = {}; aiWpIdx = 1; aiLastText = ""
 	if on then
 		AIStatus.Text = T("AI_Idle"); AIBadge.Text = string.upper(AIPlan.mode); AIBadge.BackgroundColor3 = Th.Ok; AIDot.BackgroundColor3 = Th.Cyan
-		AIHud.Visible = true; AIHud.Position = UDim2.new(0.5, -163, 0, -92)
-		TS:Create(AIHud, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, -163, 0, 12)}):Play()
+		AIHud.Position = UDim2.new(0.5, -163, 0, 12)
+		AIHud.Visible = true
 	else
-		local tw = TS:Create(AIHud, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = UDim2.new(0.5, -163, 0, -92)})
-		tw:Play(); tw.Completed:Connect(function() if not S.FLAI then AIHud.Visible = false end end)
+		AIHud.Visible = false
 	end
 end
 
@@ -1092,7 +1112,7 @@ local iS = New("UIStroke", {Color = Th.Cyan, Thickness = 1.8, Transparency = 0.2
 New("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 42, 58)), ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 18, 28))}), Rotation = 90}, CI)
 
 local HS = New("Frame", {Size = UDim2.new(0, 760, 0, 340), Position = UDim2.new(0.5, -380, 0.5, -160), BackgroundTransparency = 1, Visible = false, ZIndex = 10}, SG)
-local HSc = New("UIScale", {Scale = 0.86}, HS)
+local HSc = New("UIScale", {Scale = 1}, HS)
 local function FitS()
 	local vp = Cam and Cam.ViewportSize or Vector2.new(1280, 720)
 	return math.clamp(math.min((vp.X - 24) / 760, (vp.Y - 48) / 340, 1), 0.42, 1)
@@ -1102,14 +1122,6 @@ if Cam then
 	Track(Cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 		if S.Open then HSc.Scale = FitS() end
 	end))
-end
-
-local Dt = New("Folder", {Name = "Dots"}, HS)
-local OrD = {}
-for i = 1, 16 do
-	local d = New("Frame", {Size = UDim2.new(0, math.random(5, 11), 0, math.random(5, 11)), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = (i % 2 == 0) and Th.Cyan or Th.Ice, BackgroundTransparency = 0.52, BorderSizePixel = 0, ZIndex = 8}, Dt)
-	New("UICorner", {CornerRadius = UDim.new(1, 0)}, d)
-	table.insert(OrD, {D = d, A = (i / 16) * math.pi * 2, Sp = (0.55 + math.random() * 0.75) * ((i % 2 == 0) and 1 or -1), Rx = 355 + math.random(-20, 24), Ry = 155 + math.random(-15, 20)})
 end
 
 local CR = New("Frame", {Size = UDim2.new(1, 0, 1, -44), BackgroundTransparency = 1, ZIndex = 12}, HS)
@@ -1150,7 +1162,7 @@ local function Col(k, g)
 		local lb = New("TextLabel", {Size = UDim2.new(1, -26, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1, Text = T(key), TextColor3 = act and Th.ActT or Th.Txt, Font = Enum.Font.GothamMedium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 15}, r)
 		local ar = New("TextLabel", {Size = UDim2.new(0, 18, 1, 0), Position = UDim2.new(1, -20, 0, 0), BackgroundTransparency = 1, Text = tog and (act and "+" or ">") or "->", TextColor3 = act and Th.ActT or Th.Sub, Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 15}, r)
 
-		local sb, stw = nil, nil
+		local sb = nil
 		if #slList > 0 then
 			sb = New("Frame", {Size = UDim2.new(1, 0, 0, sbH), Position = UDim2.new(0, 0, 0, 28), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 14}, ct)
 			New("UICorner", {CornerRadius = UDim.new(0, 7)}, sb)
@@ -1169,7 +1181,7 @@ local function Col(k, g)
 					local stp = itemSl.S or 1; local sn = math.floor((rv / stp) + 0.5) * stp
 					if itemSl.Dc then local m = 10 ^ itemSl.Dc; sn = math.floor(sn * m + 0.5) / m else sn = math.floor(sn + 0.5) end
 					sn = math.clamp(sn, itemSl.Mn, itemSl.Mx)
-					TS:Create(fl, TweenInfo.new(0.08), {Size = UDim2.new((sn - itemSl.Mn) / math.max(itemSl.Mx - itemSl.Mn, 0.0001), 0, 1, 0)}):Play()
+					fl.Size = UDim2.new((sn - itemSl.Mn) / math.max(itemSl.Mx - itemSl.Mn, 0.0001), 0, 1, 0)
 					sL.Text = (itemSl.L or "V") .. ": " .. tostring(sn)
 					if itemSl.C then pcall(itemSl.C, sn) end
 				end
@@ -1179,34 +1191,26 @@ local function Col(k, g)
 			end
 		end
 
-		local function Ref(anim)
+		local function Ref()
 			local tgtBg = act and Th.Act or Th.Row
 			local tgtTr = act and 0.08 or 0.25
 			local tgtTxt = act and Th.ActT or Th.Txt
 			local tgtArr = act and Th.ActT or Th.Sub
-			if anim then
-				TS:Create(r, TweenInfo.new(0.16, Enum.EasingStyle.Quad), {BackgroundColor3 = tgtBg, BackgroundTransparency = tgtTr}):Play()
-				TS:Create(lb, TweenInfo.new(0.16, Enum.EasingStyle.Quad), {TextColor3 = tgtTxt}):Play()
-				TS:Create(ar, TweenInfo.new(0.16, Enum.EasingStyle.Quad), {TextColor3 = tgtArr}):Play()
-			else
-				r.BackgroundColor3 = tgtBg; r.BackgroundTransparency = tgtTr
-				lb.TextColor3 = tgtTxt; ar.TextColor3 = tgtArr
-			end
+			r.BackgroundColor3 = tgtBg; r.BackgroundTransparency = tgtTr
+			lb.TextColor3 = tgtTxt; ar.TextColor3 = tgtArr
 			if tog then ar.Text = act and "+" or ">" end
 			if sb then
-				local th = act and (28 + sbH + 2) or 28
-				if stw then stw:Cancel() end
-				stw = TS:Create(ct, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(1, 0, 0, th)}); stw:Play()
+				ct.Size = UDim2.new(1, 0, 0, act and (28 + sbH + 2) or 28)
 			end
 		end
 
-		local function SetState(val) act = val; Ref(true) end
+		local function SetState(val) act = val; Ref() end
 
 		r.MouseEnter:Connect(function()
-			if not act then TS:Create(r, TweenInfo.new(0.14), {BackgroundColor3 = Th.RowHover, BackgroundTransparency = 0.18}):Play() end
+			if not act then r.BackgroundColor3 = Th.RowHover; r.BackgroundTransparency = 0.18 end
 		end)
 		r.MouseLeave:Connect(function()
-			if not act then TS:Create(r, TweenInfo.new(0.14), {BackgroundColor3 = Th.Row, BackgroundTransparency = 0.25}):Play() end
+			if not act then r.BackgroundColor3 = Th.Row; r.BackgroundTransparency = 0.25 end
 		end)
 
 		if act and sb then ct.Size = UDim2.new(1, 0, 0, 28 + sbH + 2) end
@@ -1215,7 +1219,7 @@ local function Col(k, g)
 			if db then return end
 			db = true; task.delay(0.08, function() db = false end)
 			if tog then
-				act = not act; Ref(true)
+				act = not act; Ref()
 				pcall(cb, act, SetState)
 				pcall(Notify, T(key) .. (act and ": ON" or ": OFF"), act and Th.Cyan or Th.Sub)
 			else
@@ -1226,7 +1230,7 @@ local function Col(k, g)
 		if tog then
 			Modules[key] = {
 				get = function() return act end,
-				set = function(val) if act ~= val then act = val; Ref(true); pcall(cb, act, SetState) end end
+				set = function(val) if act ~= val then act = val; Ref(); pcall(cb, act, SetState) end end
 			}
 		end
 
@@ -1255,7 +1259,8 @@ local function AddL(cd)
 	b.MouseButton1Click:Connect(function()
 		Lang = cd
 		for c, bt in pairs(LBs) do
-			TS:Create(bt, TweenInfo.new(0.15), {BackgroundColor3 = (c == cd) and Th.Act or Th.Row, TextColor3 = (c == cd) and Th.ActT or Th.Sub}):Play()
+			bt.BackgroundColor3 = (c == cd) and Th.Act or Th.Row
+			bt.TextColor3 = (c == cd) and Th.ActT or Th.Sub
 		end
 		for _, it in ipairs(AItems) do if it.L then it.L.Text = T(it.K) end end
 		for _, c in ipairs(ACols) do c.H.Text = c.G .. "  " .. T(c.K) end
@@ -1725,7 +1730,7 @@ AddM("Wings", true, false, function(v) SetWings(v) end, {
 })
 AddM("WingShape", false, false, function(l)
 	S.WingShape = (S.WingShape or 1) + 1
-	if S.WingShape > 5 then S.WingShape = 1 end
+	if S.WingShape > 7 then S.WingShape = 1 end
 	local label = GetShapeLabel(S.WingShape)
 	if l then l.Text = T("WingShape") .. ": " .. label end
 	if S.Wings then
@@ -1825,18 +1830,12 @@ AddX("Unload", false, false, function()
 	if N then pcall(function() N:Destroy() end) end
 end)
 
+-- Без анимации масштаба и блюра: мгновенное открытие/закрытие
 local function Toggle()
 	S.Open = not S.Open
-	local t = FitS()
-	if S.Open then
-		HS.Visible = true; HSc.Scale = t * 0.86
-		TS:Create(HSc, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = t}):Play()
-		TS:Create(Blur, TweenInfo.new(0.28), {Size = 14}):Play()
-	else
-		local tw = TS:Create(HSc, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = t * 0.86})
-		tw:Play(); tw.Completed:Connect(function() if not S.Open then HS.Visible = false end end)
-		TS:Create(Blur, TweenInfo.new(0.28), {Size = 0}):Play()
-	end
+	HSc.Scale = FitS()
+	Blur.Size = S.Open and 14 or 0
+	HS.Visible = S.Open
 end
 Drag(CI, CI, Toggle, false)
 Drag(HS, HS, nil, true)
@@ -1883,9 +1882,8 @@ end)
 
 Track(LP.Idled:Connect(function() if S.AFK then pcall(function() VU:CaptureController(); VU:ClickButton2(Vector2.zero) end) end end))
 Track(UIS.JumpRequest:Connect(function()
-	if S.InfJ then pcall(function() local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm:ChangeState(Enum.HumanoidStateType.Jumping) end) end)
+	if S.InfJ then pcall(function() local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm:ChangeState(Enum.HumanoidStateType.Jumping) end) end) end
 end))
-
 
 local clA, headA = 0, 0
 Track(RS.Stepped:Connect(function(_, dt)
@@ -1948,12 +1946,6 @@ Track(RS.RenderStepped:Connect(function(dt)
 	pcall(function()
 		Cam = workspace.CurrentCamera
 		wClock = wClock + dt
-		if HS.Visible then
-			for _, it in ipairs(OrD) do
-				it.A = it.A + it.Sp * dt
-				it.D.Position = UDim2.new(0.5, math.cos(it.A) * it.Rx, 0.5, math.sin(it.A) * it.Ry)
-			end
-		end
 		if S.Wings then UpdateWings(dt, wClock) end
 		if S.FLAI then UpdateFLAI(dt) end
 		if S.Stats then STB.Text = "FPS: " .. math.floor(1 / math.max(dt, 0.0001)) .. " | Ping: " .. math.floor(LP:GetNetworkPing() * 1000) .. "ms" end
@@ -1977,4 +1969,4 @@ Track(RS.RenderStepped:Connect(function(dt)
 end))
 
 pcall(HookResp)
-Notify("FL HUB v3.4 LOADED", Th.Ok)
+Notify("FL HUB v3.5 LOADED", Th.Ok)

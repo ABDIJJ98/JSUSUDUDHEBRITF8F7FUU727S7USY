@@ -1,4 +1,4 @@
--- FL Glass HUB v3.3 // Nil-Safe + Real-Parts Only + Radius + PP Shape
+-- FL Glass HUB v3.4 // Clean Entry + Nil-Safe + Real Parts + Radius + PP
 local Players = game:GetService("Players")
 local RS = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -373,7 +373,6 @@ local function SetSp(on)
 	end
 end
 
--- === ENTRYPOINT & MODULE SCANNER ===
 local VRes = {}
 local IgnoredRoots = {"RobloxReplicatedStorage","CoreGui","CorePackages","BubbleChat","Chat","RBXSystem","HDAdminHDClient","NexusVRCharacterModel"}
 
@@ -458,7 +457,6 @@ local function ScanObj()
 	return rem, scr
 end
 
--- === REAL MAP PARTS ONLY (NO FAKE VISUAL BLOCKS + RADIUS + PP SHAPE) ===
 local ShapeNames = {
 	[1] = {ru = "Крылья", en = "Wings"},
 	[2] = {ru = "Щит-купол", en = "Dome Shield"},
@@ -670,7 +668,6 @@ local function SetWings(on)
 	end
 end
 
--- === FLAI AUTONOMOUS BRAIN + TASK HUD ===
 local AIHud = New("Frame", {
 	Size = UDim2.new(0, 326, 0, 86),
 	Position = UDim2.new(0.5, -163, 0, 12),
@@ -938,7 +935,6 @@ local function UpdateFLAI(dt)
 	RunCombatStep(ch, hr, hm, tPl, tHr, dist)
 end
 
--- === SCAN PANEL & KEYBINDS PANEL ===
 local SPanel = New("Frame", {Size = UDim2.new(0, 360, 0, 340), Position = UDim2.new(0.5, -180, 0.5, -150), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.03, BorderSizePixel = 0, Visible = false, ZIndex = 200}, SG)
 New("UICorner", {CornerRadius = UDim.new(0, 14)}, SPanel)
 New("UIStroke", {Color = Th.Cyan, Thickness = 1.4, Transparency = 0.35}, SPanel)
@@ -1034,7 +1030,6 @@ local function RefreshBinds()
 	end
 end
 
--- === CONFIG SAVE/LOAD ===
 local CONFIG_PATH = "fl_glass_config.json"
 local function IsJsonSafe(val) local tv = type(val); return tv == "number" or tv == "boolean" or tv == "string" end
 
@@ -1081,7 +1076,6 @@ local function LoadConfig()
 	end)
 end
 
--- === CLASSIC MULTI-COLUMN GLASS WINDOW ===
 local CI = New("TextButton", {
 	Size = UDim2.new(0, 54, 0, 54),
 	Position = UDim2.new(0, 18, 0.24, 0),
@@ -1982,4 +1976,4 @@ Track(RS.RenderStepped:Connect(function(dt)
 end))
 
 pcall(HookResp)
-Notify("FL HUB v3.3 LOADED", Th.Ok)
+Notify("FL HUB v3.4 LOADED", Th.Ok)

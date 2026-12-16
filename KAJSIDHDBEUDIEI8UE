@@ -1,4 +1,4 @@
--- FL Glass HUB v3.3 // Super Ring Parts + WallCheck Fix + Head/HitBox Fix + Old Tu-Tu Music
+-- FL Glass HUB v3.3 // Super Ring Parts + WallCheck Fix + Head/HitBox Fix + Old Tu-Tu Music + Shape/Coconut Builder
 local Players = game:GetService("Players")
 local RS = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -102,7 +102,8 @@ local Tr = {
 		Combat = "Бой", Move = "Движение", Render = "Визуал", Player = "Игрок", Misc = "Прочее",
 		FLAI = "FLAI Бот", SilentAim = "Тихий прицел", TriggerBot = "Авто выстрел", Fling = "Флинг", WallCheck = "Стены", TeamCheck = "Свои",
 		HitBox = "Хитбокс", BoxSize = "Размер", Speed = "Скорость", HighJump = "Прыжок", Flight = "Полёт",
-		Ring = "Super Ring", RingMode = "Режим", Noclip = "Noclip", SpiderClimb = "Спайдер", InfJump = "Беск.прыжок", ZeroGravity = "Без гравитации", BunnyHop = "Банни хоп",
+		Ring = "Super Ring", RingMode = "Режим", ShapeBuilder = "Фигуры / Кокос", ShapeMode = "Форма", ShapeFilter = "Цель", LaunchShape = "Бросить фигуру",
+		Noclip = "Noclip", SpiderClimb = "Спайдер", InfJump = "Беск.прыжок", ZeroGravity = "Без гравитации", BunnyHop = "Банни хоп",
 		FOVRing = "Круг FOV", ESP = "ESP", Crosshair = "Прицел", CrosshairStyle = "Стиль", StatsHUD = "Стата",
 		Watermark = "Водяной", Tracers = "Трассеры", FullBright = "Яркость", NoFog = "Без тумана", BigHead = "Голова",
 		AntiAFK = "Анти АФК", AntiFling = "Анти Флинг", AntiVoid = "Анти пустота", AutoRespawn = "Авто респавн", SpinBot = "Спин",
@@ -122,7 +123,8 @@ local Tr = {
 		Combat = "Combat", Move = "Move", Render = "Render", Player = "Player", Misc = "Misc",
 		FLAI = "FLAI Bot", SilentAim = "Silent Aim", TriggerBot = "Trigger Bot", Fling = "Fling", WallCheck = "Wall", TeamCheck = "Team",
 		HitBox = "HitBox", BoxSize = "Size", Speed = "Speed", HighJump = "Jump", Flight = "Flight",
-		Ring = "Super Ring", RingMode = "Mode", Noclip = "Noclip", SpiderClimb = "Spider", InfJump = "InfJump", ZeroGravity = "ZeroG", BunnyHop = "BunnyHop",
+		Ring = "Super Ring", RingMode = "Mode", ShapeBuilder = "Shape / Coconut", ShapeMode = "Shape", ShapeFilter = "Filter", LaunchShape = "Launch Shape",
+		Noclip = "Noclip", SpiderClimb = "Spider", InfJump = "InfJump", ZeroGravity = "ZeroG", BunnyHop = "BunnyHop",
 		FOVRing = "FOV", ESP = "ESP", Crosshair = "Crosshair", CrosshairStyle = "Style", StatsHUD = "Stats",
 		Watermark = "Watermark", Tracers = "Tracers", FullBright = "Bright", NoFog = "NoFog", BigHead = "BigHead",
 		AntiAFK = "AntiAFK", AntiFling = "AntiFling", AntiVoid = "AntiVoid", AutoRespawn = "AutoRespawn", SpinBot = "SpinBot",
@@ -163,6 +165,7 @@ local S = {
 	Wall = false, Team = true, FOV = false, FOVR = 110, Speed = false, WS = 30, HJ = false, JP = 75,
 	BH = false, Noclip = false, Fly = false, FlyS = 55,
 	Ring = false, RingRadius = 24, RingSpeed = 6, RingPull = 55, RingMode = 1,
+	ShapeOn = false, ShapeMode = 1, ShapeFilter = 1, ShapeScale = 1.2, ShapeDist = 12, ShapeForce = 200,
 	Spider = false, InfJ = false, ZG = false,
 	ESP = false, FB = false, Tracers = false, CH = false, CHM = 1, Stats = false, NoFog = false,
 	WM = false, AntiFling = false, BigHead = false, AntiVoid = false, AutoClick = false,
@@ -604,6 +607,248 @@ local function SetRing(on)
 	else
 		ClearRing()
 	end
+end
+
+-- === SHAPE / COCONUT BUILDER (PHYSICAL ALIGNPOSITION + LAUNCH) ===
+local ShapeModes = {
+	[1] = "Tower",
+	[2] = "Sphere",
+	[3] = "Ring",
+	[4] = "Arrow",
+}
+local ShapeFilters = {
+	[1] = "Coconut",
+	[2] = "AllSmall",
+}
+
+local function GetShapeModeName(idx)
+	return ShapeModes[idx] or ShapeModes[1]
+end
+
+local function GetShapeFilterName(idx)
+	return ShapeFilters[idx] or ShapeFilters[1]
+end
+
+local shapeItems = {}
+local shapeTracked = {}
+local shapeAnchorPart = nil
+local shapeAnchorAtt = nil
+local shapeScanAccum = 0
+
+local function CleanupShapeItem(entry)
+	if not entry then return end
+	if entry.part then shapeTracked[entry.part] = nil end
+	pcall(function() if entry.alignPos then entry.alignPos:Destroy() end end)
+	pcall(function() if entry.partAtt then entry.partAtt:Destroy() end end)
+	pcall(function()
+		if entry.part and entry.part.Parent and entry.origCollide ~= nil then
+			entry.part.CanCollide = entry.origCollide
+		end
+	end)
+end
+
+local function ClearShape()
+	for _, entry in ipairs(shapeItems) do
+		CleanupShapeItem(entry)
+	end
+	table.clear(shapeItems)
+	table.clear(shapeTracked)
+	if shapeAnchorPart and shapeAnchorPart.Parent then
+		pcall(function() shapeAnchorPart:Destroy() end)
+	end
+	shapeAnchorPart = nil
+	shapeAnchorAtt = nil
+end
+
+local function EnsureShapeAnchor(hr)
+	if not shapeAnchorPart or not shapeAnchorPart.Parent then
+		shapeAnchorPart = New("Part", {
+			Name = "FL_ShapeAnchor",
+			Size = Vector3.new(1, 1, 1),
+			Transparency = 1,
+			CanCollide = false,
+			CanTouch = false,
+			CanQuery = false,
+			Anchored = true,
+			Massless = true
+		}, workspace)
+		shapeAnchorAtt = New("Attachment", {Name = "FL_ShapeCenter"}, shapeAnchorPart)
+	end
+	if hr and shapeAnchorPart then
+		local dist = math.clamp(S.ShapeDist or 12, 5, 30)
+		shapeAnchorPart.CFrame = hr.CFrame * CFrame.new(0, 2, -dist)
+	end
+	return shapeAnchorAtt
+end
+
+local function IsValidShapePart(obj, ch)
+	if not obj or not obj:IsA("BasePart") or not obj.Parent then return false end
+	if obj.Anchored then return false end
+	if ch and obj:IsDescendantOf(ch) then return false end
+	local parentModel = obj:FindFirstAncestorOfClass("Model")
+	if parentModel and Players:GetPlayerFromCharacter(parentModel) ~= nil then return false end
+	if obj:FindFirstChildOfClass("WeldConstraint") or obj:FindFirstChildOfClass("Motor6D") then return false end
+	if obj.Size.Magnitude > 14 then return false end
+
+	if GetShapeFilterName(S.ShapeFilter) == "Coconut" then
+		local n = string.lower(obj.Name)
+		local p = string.lower(obj.Parent and obj.Parent.Name or "")
+		return (string.find(n, "coconut", 1, true) ~= nil)
+			or (string.find(p, "coconut", 1, true) ~= nil)
+			or (string.find(n, "fruit", 1, true) ~= nil)
+			or (string.find(n, "ball", 1, true) ~= nil)
+	end
+	return true
+end
+
+local function AttachShapePart(pt, centerAtt)
+	if shapeTracked[pt] or #shapeItems >= 45 then return end
+	local origCollide = pt.CanCollide
+	local partAtt = New("Attachment", {Name = "FL_ShapePartAtt"}, pt)
+	local alignPos = New("AlignPosition", {
+		Name = "FL_ShapeAlign",
+		Attachment0 = partAtt,
+		Attachment1 = centerAtt,
+		Mode = Enum.PositionAlignmentMode.TwoAttachment,
+		MaxForce = math.huge,
+		MaxVelocity = 280,
+		Responsiveness = 50
+	}, pt)
+	pcall(function() pt.CanCollide = false end)
+	local entry = {
+		part = pt,
+		partAtt = partAtt,
+		alignPos = alignPos,
+		origCollide = origCollide
+	}
+	shapeTracked[pt] = entry
+	table.insert(shapeItems, entry)
+end
+
+local function CollectShapeParts(force)
+	local ch = LP.Character
+	local hr = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not ch or not hr then return end
+	local centerAtt = EnsureShapeAnchor(hr)
+	local maxDist = force and 140 or 110
+
+	local ok, ds = pcall(function() return workspace:GetDescendants() end)
+	if not ok or not ds then return end
+	local checked = 0
+	for _, obj in ipairs(ds) do
+		checked = checked + 1
+		if checked > 2200 or #shapeItems >= 45 then break end
+		if not shapeTracked[obj] and IsValidShapePart(obj, ch) then
+			if (obj.Position - hr.Position).Magnitude <= maxDist then
+				AttachShapePart(obj, centerAtt)
+			end
+		end
+	end
+end
+
+local function GetShapePointOffset(idx, total)
+	local sc = math.clamp(S.ShapeScale or 1.2, 0.5, 2.5)
+	local mode = GetShapeModeName(S.ShapeMode)
+	if mode == "Tower" then
+		if idx <= 6 then
+			local a = (idx / 6) * math.pi * 2
+			return Vector3.new(-2.2 * sc + math.cos(a) * 1.3 * sc, math.sin(a) * 1.3 * sc, 0)
+		elseif idx <= 12 then
+			local a = ((idx - 6) / 6) * math.pi * 2
+			return Vector3.new(2.2 * sc + math.cos(a) * 1.3 * sc, math.sin(a) * 1.3 * sc, 0)
+		else
+			local remIdx = idx - 12
+			local layer = math.floor(remIdx / 3)
+			local a = (remIdx % 3) * ((math.pi * 2) / 3) + (layer * 0.4)
+			return Vector3.new(math.cos(a) * 0.9 * sc, layer * 1.1 * sc, math.sin(a) * 0.9 * sc)
+		end
+	elseif mode == "Sphere" then
+		local phi = math.acos(1 - 2 * (idx - 0.5) / math.max(total, 1))
+		local theta = math.pi * (1 + 5 ^ 0.5) * idx
+		local r = 3.5 * sc
+		return Vector3.new(r * math.cos(theta) * math.sin(phi), r * math.cos(phi), r * math.sin(theta) * math.sin(phi))
+	elseif mode == "Ring" then
+		local a = (idx / math.max(total, 1)) * math.pi * 2
+		local r = 4.5 * sc
+		return Vector3.new(math.cos(a) * r, math.sin(a) * r, 0)
+	else
+		local row = math.floor((idx - 1) / 2)
+		local side = (idx % 2 == 0) and 1 or -1
+		return Vector3.new(side * row * 0.6 * sc, 0, -row * 1.1 * sc)
+	end
+end
+
+local function UpdateShapeBuilder(dt)
+	if not S.ShapeOn then return end
+	local ch = LP.Character
+	local hr = ch and ch:FindFirstChild("HumanoidRootPart")
+	local hm = ch and ch:FindFirstChildOfClass("Humanoid")
+	if not hr or not hm or hm.Health <= 0 then return end
+
+	shapeScanAccum = shapeScanAccum + dt
+	if shapeScanAccum >= 0.65 or #shapeItems == 0 then
+		shapeScanAccum = 0
+		CollectShapeParts(false)
+	end
+
+	local centerAtt = EnsureShapeAnchor(hr)
+	local total = math.max(#shapeItems, 1)
+	local validIdx = 0
+
+	for i = #shapeItems, 1, -1 do
+		local entry = shapeItems[i]
+		local pt = entry.part
+		if not pt or not pt.Parent or pt.Anchored then
+			CleanupShapeItem(entry)
+			table.remove(shapeItems, i)
+		else
+			validIdx = validIdx + 1
+			local off = GetShapePointOffset(validIdx, total)
+			pcall(function()
+				if entry.alignPos then
+					entry.alignPos.Attachment1 = centerAtt
+				end
+				if entry.partAtt then
+					entry.partAtt.Position = off
+				end
+			end)
+		end
+	end
+end
+
+local function SetShapeBuilder(on)
+	S.ShapeOn = on
+	if on then
+		shapeScanAccum = 0
+		CollectShapeParts(true)
+		Notify(T("ShapeBuilder") .. " [" .. GetShapeModeName(S.ShapeMode) .. "]: " .. #shapeItems, Th.Ok)
+	else
+		ClearShape()
+	end
+end
+
+local function LaunchShapeBuilder()
+	local snapshot = {}
+	for _, entry in ipairs(shapeItems) do
+		if entry.part and entry.part.Parent then
+			table.insert(snapshot, entry.part)
+		end
+	end
+	SetShapeBuilder(false)
+	if Modules["ShapeBuilder"] and Modules["ShapeBuilder"].set then
+		pcall(Modules["ShapeBuilder"].set, false)
+	end
+	local dir = (Cam and Cam.CFrame.LookVector) or Vector3.new(0, 0, -1)
+	local force = math.clamp(S.ShapeForce or 200, 50, 350)
+	for _, pt in ipairs(snapshot) do
+		if pt and pt.Parent and not pt.Anchored then
+			pcall(function()
+				pt.CanCollide = true
+				pt.AssemblyLinearVelocity = dir * force + Vector3.new(0, 26, 0)
+			end)
+		end
+	end
+	Notify(T("LaunchShape") .. ": " .. #snapshot, Th.Cyan)
 end
 
 -- === FLAI AUTONOMOUS BRAIN + TASK HUD ===
@@ -1558,6 +1803,7 @@ local function HasClearLineToTarget(targetChar, targetPart)
 	local ignoreList = {}
 	if LP.Character then table.insert(ignoreList, LP.Character) end
 	if ringAnchorPart then table.insert(ignoreList, ringAnchorPart) end
+	if shapeAnchorPart then table.insert(ignoreList, shapeAnchorPart) end
 
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Exclude
@@ -1622,11 +1868,13 @@ end
 
 Track(LP.CharacterAdded:Connect(function()
 	ClearRing()
+	ClearShape()
 	StopFly()
 	StopFling()
 	task.wait(0.6)
 	pcall(HookResp)
 	if S.Ring then SetRing(true) end
+	if S.ShapeOn then SetShapeBuilder(true) end
 	if S.Fly then SetFly(true) end
 	if S.ZG then pcall(function() workspace.Gravity = 38 end) end
 	if S.FB then pcall(function() L.Brightness = 2; L.GlobalShadows = false end) end
@@ -1675,6 +1923,26 @@ AddM("RingMode", false, false, function(l)
 	if l then l.Text = T("RingMode") .. ": " .. mName end
 	Notify("Ring Mode: " .. mName, Th.Cyan)
 end)
+AddM("ShapeBuilder", true, false, function(v) SetShapeBuilder(v) end, {
+	{L = "Scale", Mn = 0.6, Mx = 2.4, S = 0.1, Dc = 1, D = S.ShapeScale, C = function(v) S.ShapeScale = v end},
+	{L = "Dist", Mn = 6, Mx = 26, S = 1, D = S.ShapeDist, C = function(v) S.ShapeDist = v end},
+	{L = "Force", Mn = 80, Mx = 320, S = 10, D = S.ShapeForce, C = function(v) S.ShapeForce = v end},
+})
+AddM("ShapeMode", false, false, function(l)
+	S.ShapeMode = (S.ShapeMode or 1) + 1
+	if S.ShapeMode > #ShapeModes then S.ShapeMode = 1 end
+	local mName = GetShapeModeName(S.ShapeMode)
+	if l then l.Text = T("ShapeMode") .. ": " .. mName end
+	Notify(T("ShapeMode") .. ": " .. mName, Th.Cyan)
+end)
+AddM("ShapeFilter", false, false, function(l)
+	S.ShapeFilter = (S.ShapeFilter or 1) + 1
+	if S.ShapeFilter > #ShapeFilters then S.ShapeFilter = 1 end
+	local fName = GetShapeFilterName(S.ShapeFilter)
+	if l then l.Text = T("ShapeFilter") .. ": " .. fName end
+	Notify(T("ShapeFilter") .. ": " .. fName, Th.Cyan)
+end)
+AddM("LaunchShape", false, false, function() LaunchShapeBuilder() end)
 AddM("BunnyHop", true, false, function(v)
 	S.BH = v
 	if not v then
@@ -1749,9 +2017,9 @@ AddX("CopyPos", false, false, function(l)
 	end
 end)
 AddX("Unload", false, false, function()
-	S.Open = false; S.FLAI = false; S.Fly = false; S.Ring = false; S.Spam = false; S.Noclip = false
+	S.Open = false; S.FLAI = false; S.Fly = false; S.Ring = false; S.ShapeOn = false; S.Spam = false; S.Noclip = false
 	S.HitBox = false; S.ESP = false; S.Tracers = false; S.HealthBar = false; S.BigHead = false
-	StopOldMusic(); StopFly(); StopFling(); ClearRing(); SetFLAI(false); ClHeads(); ClSp(); ClNoclip(); ClTr(); SetSp(false)
+	StopOldMusic(); StopFly(); StopFling(); ClearRing(); ClearShape(); SetFLAI(false); ClHeads(); ClSp(); ClNoclip(); ClTr(); SetSp(false)
 	for p in pairs(eS) do ClESP(p) end
 	pcall(function()
 		workspace.Gravity = OrigL.Gravity; L.Brightness = OrigL.Brightness; L.GlobalShadows = OrigL.GlobalShadows; L.FogEnd = OrigL.FogEnd
@@ -1895,6 +2163,7 @@ Track(RS.RenderStepped:Connect(function(dt)
 			end
 		end
 		if S.Ring then UpdateRing(dt, rClock) end
+		if S.ShapeOn then UpdateShapeBuilder(dt) end
 		if S.FLAI then UpdateFLAI(dt) end
 		if S.Stats then STB.Text = "FPS: " .. math.floor(1 / math.max(dt, 0.0001)) .. " | Ping: " .. math.floor(LP:GetNetworkPing() * 1000) .. "ms" end
 		if S.WM then WM.Text = "  ✦ FL Glass | " .. LP.Name .. " | " .. os.date("%H:%M:%S") end

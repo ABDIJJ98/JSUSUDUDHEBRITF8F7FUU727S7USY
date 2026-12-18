@@ -1,4 +1,4 @@
--- FL Glass HUB v3.3 // Super Ring Parts + WallCheck Fix + Head/HitBox Fix + Old Tu-Tu Music
+-- FL Glass HUB v3.5 // Clean Music Tab (3 Calm Tracks) + Super Ring + Shape/Coconut Builder
 local Players = game:GetService("Players")
 local RS = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -6,10 +6,7 @@ local TS = game:GetService("TweenService")
 local TP = game:GetService("TeleportService")
 local L = game:GetService("Lighting")
 local VU = game:GetService("VirtualUser")
-local RepS = game:GetService("ReplicatedStorage")
-local TCS = game:GetService("TextChatService")
 local HttpS = game:GetService("HttpService")
-local PFS = game:GetService("PathfindingService")
 local LP = Players.LocalPlayer
 local Cam = workspace.CurrentCamera
 
@@ -48,7 +45,6 @@ local Th = {
 	Sub = Color3.fromRGB(148, 163, 184),
 	Br = Color3.fromRGB(66, 76, 96),
 	Cyan = Color3.fromRGB(72, 229, 255),
-	Ice = Color3.fromRGB(238, 248, 255),
 	Ok = Color3.fromRGB(80, 220, 115),
 }
 
@@ -80,8 +76,7 @@ local function Notify(t, accent)
 		local card = New("Frame", {Size = UDim2.new(0, 270, 0, 32), Position = UDim2.new(0.5, -135, 0, 54 + #nS * 38), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.05, BorderSizePixel = 0, ZIndex = 120}, N)
 		New("UICorner", {CornerRadius = UDim.new(0, 9)}, card)
 		New("UIStroke", {Color = col, Thickness = 1, Transparency = 0.45}, card)
-		New("Frame", {Size = UDim2.new(0, 4, 1, -10), Position = UDim2.new(0, 6, 0, 5), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 121}, card)
-		New("TextLabel", {Size = UDim2.new(1, statePart and -64 or -22, 1, 0), Position = UDim2.new(0, 16, 0, 0), BackgroundTransparency = 1, Text = namePart, TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 121}, card)
+		New("TextLabel", {Size = UDim2.new(1, statePart and -64 or -22, 1, 0), Position = UDim2.new(0, 14, 0, 0), BackgroundTransparency = 1, Text = namePart, TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 121}, card)
 		if statePart then
 			local badgeCol = (statePart == "ON") and Th.Ok or Color3.fromRGB(115, 125, 145)
 			local badge = New("TextLabel", {Size = UDim2.new(0, 38, 0, 18), Position = UDim2.new(1, -45, 0.5, -9), BackgroundColor3 = badgeCol, BackgroundTransparency = 0.15, Text = statePart, TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 9, ZIndex = 121}, card)
@@ -99,78 +94,54 @@ end
 
 local Tr = {
 	ru = {
-		Combat = "Бой", Move = "Движение", Render = "Визуал", Player = "Игрок", Misc = "Прочее",
-		FLAI = "FLAI Бот", SilentAim = "Тихий прицел", TriggerBot = "Авто выстрел", Fling = "Флинг", WallCheck = "Стены", TeamCheck = "Свои",
-		HitBox = "Хитбокс", BoxSize = "Размер", Speed = "Скорость", HighJump = "Прыжок", Flight = "Полёт",
-		Ring = "Super Ring", RingMode = "Режим", Noclip = "Noclip", SpiderClimb = "Спайдер", InfJump = "Беск.прыжок", ZeroGravity = "Без гравитации", BunnyHop = "Банни хоп",
-		FOVRing = "Круг FOV", ESP = "ESP", Crosshair = "Прицел", CrosshairStyle = "Стиль", StatsHUD = "Стата",
-		Watermark = "Водяной", Tracers = "Трассеры", FullBright = "Яркость", NoFog = "Без тумана", BigHead = "Голова",
-		AntiAFK = "Анти АФК", AntiFling = "Анти Флинг", AntiVoid = "Анти пустота", AutoRespawn = "Авто респавн", SpinBot = "Спин",
-		OldMusic = "Олд Ту-Ту", TPForward = "ТП Вперёд", TPUp = "ТП Вверх", TPNearest = "ТП Ближний", SaveSpot = "Сохранить", LoadSpot = "Загрузить",
-		Respawn = "Респавн", Rejoin = "Рестарт", ServerHop = "Сервер", CopyPos = "Копир.поз.", AutoClicker = "Авто клик",
-		Theme = "Тема", PinMenu = "Закрепить", Chat = "Чат", ChatSpam = "Спам", SpamDelay = "Интервал (сек)", VulnScanner = "Сканер точек",
-		ShowVulnResults = "Показать", Unload = "Выгрузить", Search = "Поиск...", Send = "Отправить", Msg = "Сообщение...",
-		ScanTitle = "Точки входа (тап — копировать)",
-		HealthBar = "Полоска HP", Keybinds = "Клавиши", SaveConfig = "Сохранить конфиг", LoadConfig = "Загрузить конфиг",
-		BindPanelTitle = "Клавиши (тап — назначить)", PressKey = "Нажми клавишу...", ClearBind = "Сбросить",
-		AITaskPH = "Задача (или пусто = Авто ИИ)...",
-		AI_Idle = "Анализ обстановки...", AI_Chase = "Иду к цели: ", AI_Path = "Обход стен: ", AI_Dodge = "Уворот от атаки!", AI_Attack = "Атакую: ",
-		AI_Follow = "Следую за: ", AI_Flee = "Отступаю от: ", AI_Collect = "Собираю: ", AI_NoObj = "Ищу объекты на карте...",
-		AI_Patrol = "Патрулирую зону...", AI_Hold = "Удерживаю позицию...", AI_LowHP = "Мало HP! Отступаю от: "
+		Combat = "Бой", Move = "Движение", Render = "Визуал", Player = "Игрок", Music = "Музыка", Misc = "Прочее",
+		SilentAim = "Тихий прицел", TriggerBot = "Авто выстрел", WallCheck = "Стены", TeamCheck = "Свои",
+		HitBox = "Хитбокс", Speed = "Скорость", HighJump = "Прыжок",
+		Ring = "Super Ring", RingMode = "Режим", ShapeBuilder = "Фигуры / Кокос", ShapeMode = "Форма", ShapeFilter = "Цель", LaunchShape = "Бросить фигуру",
+		Noclip = "Noclip", InfJump = "Беск.прыжок",
+		ESP = "ESP", FullBright = "Яркость", NoFog = "Без тумана",
+		AntiAFK = "Анти АФК", AntiFling = "Анти Флинг", AntiVoid = "Анти пустота", AutoRespawn = "Авто респавн",
+		TPForward = "ТП Вперёд", Respawn = "Респавн",
+		MusicPlay = "Плеер", Track1 = "1. Lo-fi Chill", Track2 = "2. Ambient Elec", Track3 = "3. Smooth Vibes",
+		VulnScanner = "Сканер точек", ShowVulnResults = "Показать", Keybinds = "Клавиши",
+		SaveConfig = "Сохранить", LoadConfig = "Загрузить", Rejoin = "Рестарт", Unload = "Выгрузить",
+		ScanTitle = "Точки входа", BindPanelTitle = "Клавиши", PressKey = "Нажми клавишу..."
 	},
 	en = {
-		Combat = "Combat", Move = "Move", Render = "Render", Player = "Player", Misc = "Misc",
-		FLAI = "FLAI Bot", SilentAim = "Silent Aim", TriggerBot = "Trigger Bot", Fling = "Fling", WallCheck = "Wall", TeamCheck = "Team",
-		HitBox = "HitBox", BoxSize = "Size", Speed = "Speed", HighJump = "Jump", Flight = "Flight",
-		Ring = "Super Ring", RingMode = "Mode", Noclip = "Noclip", SpiderClimb = "Spider", InfJump = "InfJump", ZeroGravity = "ZeroG", BunnyHop = "BunnyHop",
-		FOVRing = "FOV", ESP = "ESP", Crosshair = "Crosshair", CrosshairStyle = "Style", StatsHUD = "Stats",
-		Watermark = "Watermark", Tracers = "Tracers", FullBright = "Bright", NoFog = "NoFog", BigHead = "BigHead",
-		AntiAFK = "AntiAFK", AntiFling = "AntiFling", AntiVoid = "AntiVoid", AutoRespawn = "AutoRespawn", SpinBot = "SpinBot",
-		OldMusic = "Old Tu-Tu", TPForward = "TP Fwd", TPUp = "TP Up", TPNearest = "TP Near", SaveSpot = "Save", LoadSpot = "Load",
-		Respawn = "Respawn", Rejoin = "Rejoin", ServerHop = "Hop", CopyPos = "CopyPos", AutoClicker = "AutoClick",
-		Theme = "Theme", PinMenu = "Pin", Chat = "Chat", ChatSpam = "Spam", SpamDelay = "Delay (sec)", VulnScanner = "PointScan",
-		ShowVulnResults = "Results", Unload = "Unload", Search = "Search...", Send = "Send", Msg = "Message...",
-		ScanTitle = "Entrypoints (tap to copy)",
-		HealthBar = "Health Bar", Keybinds = "Keybinds", SaveConfig = "Save Config", LoadConfig = "Load Config",
-		BindPanelTitle = "Keybinds (tap to assign)", PressKey = "Press a key...", ClearBind = "Reset",
-		AITaskPH = "Task (or empty = Auto AI)...",
-		AI_Idle = "Analyzing surroundings...", AI_Chase = "Pursuing: ", AI_Path = "Pathfinding: ", AI_Dodge = "Evading threat!", AI_Attack = "Engaging: ",
-		AI_Follow = "Following: ", AI_Flee = "Retreating from: ", AI_Collect = "Collecting: ", AI_NoObj = "Searching items...",
-		AI_Patrol = "Patrolling area...", AI_Hold = "Holding position...", AI_LowHP = "Low HP! Retreating from: "
+		Combat = "Combat", Move = "Move", Render = "Render", Player = "Player", Music = "Music", Misc = "Misc",
+		SilentAim = "Silent Aim", TriggerBot = "Trigger Bot", WallCheck = "Wall", TeamCheck = "Team",
+		HitBox = "HitBox", Speed = "Speed", HighJump = "Jump",
+		Ring = "Super Ring", RingMode = "Mode", ShapeBuilder = "Shape / Coconut", ShapeMode = "Shape", ShapeFilter = "Filter", LaunchShape = "Launch Shape",
+		Noclip = "Noclip", InfJump = "InfJump",
+		ESP = "ESP", FullBright = "Bright", NoFog = "NoFog",
+		AntiAFK = "AntiAFK", AntiFling = "AntiFling", AntiVoid = "AntiVoid", AutoRespawn = "AutoRespawn",
+		TPForward = "TP Fwd", Respawn = "Respawn",
+		MusicPlay = "Player", Track1 = "1. Lo-fi Chill", Track2 = "2. Ambient Elec", Track3 = "3. Smooth Vibes",
+		VulnScanner = "PointScan", ShowVulnResults = "Results", Keybinds = "Keybinds",
+		SaveConfig = "Save", LoadConfig = "Load", Rejoin = "Rejoin", Unload = "Unload",
+		ScanTitle = "Entrypoints", BindPanelTitle = "Keybinds", PressKey = "Press a key..."
 	}
 }
 local Lang = "ru"
 local function T(k) return (Tr[Lang] or Tr.en)[k] or k end
 
-local Pal = {
-	{n = "Cyan", c = Color3.fromRGB(72, 229, 255)},
-	{n = "Pink", c = Color3.fromRGB(255, 105, 180)},
-	{n = "Green", c = Color3.fromRGB(80, 220, 115)},
-	{n = "Orange", c = Color3.fromRGB(255, 160, 60)}
-}
-local ThIdx = 1
-
 local SG = New("ScreenGui", {Name = "FL_Glass", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling}, GP)
 local Blur = New("BlurEffect", {Size = 0}, L)
-
-local OrigL = {
-	Brightness = L.Brightness, GlobalShadows = L.GlobalShadows, FogEnd = L.FogEnd, Gravity = workspace.Gravity
-}
+local OrigL = {Brightness = L.Brightness, GlobalShadows = L.GlobalShadows, FogEnd = L.FogEnd, Gravity = workspace.Gravity}
 
 local S = {
-	Open = false, Pin = false, FLAI = false, AIRange = 140,
+	Open = false, Pin = false,
 	HitBox = false, BoxSize = 6, SilentAim = false, Trig = false,
-	Wall = false, Team = true, FOV = false, FOVR = 110, Speed = false, WS = 30, HJ = false, JP = 75,
-	BH = false, Noclip = false, Fly = false, FlyS = 55,
+	Wall = false, Team = true, Speed = false, WS = 30, HJ = false, JP = 75,
+	Noclip = false, InfJ = false,
 	Ring = false, RingRadius = 24, RingSpeed = 6, RingPull = 55, RingMode = 1,
-	Spider = false, InfJ = false, ZG = false,
-	ESP = false, FB = false, Tracers = false, CH = false, CHM = 1, Stats = false, NoFog = false,
-	WM = false, AntiFling = false, BigHead = false, AntiVoid = false, AutoClick = false,
-	Spam = false, SpamMsg = "FL Glass", SpamD = 2, AutoResp = false, Vuln = false,
-	Spin = false, SpinS = 28, LastSafe = nil, SavedCF = nil, AFK = true,
-	HealthBar = false, OldMusic = false, MusicVol = 0.14
+	ShapeOn = false, ShapeMode = 1, ShapeFilter = 1, ShapeScale = 1.2, ShapeDist = 12, ShapeForce = 200,
+	ESP = false, FB = false, NoFog = false,
+	AntiFling = false, AntiVoid = false, AutoResp = false, Vuln = false,
+	LastSafe = nil, AFK = true,
+	MusicOn = false, MusicIdx = 1, MusicVol = 0.25
 }
-local St = {TWS = 16, CWS = 16, BH = {sp = 16, max = 55, ac = 1.8, dc = 4, cd = 0, lt = 0}}
+local St = {TWS = 16}
 
 local Binds = {}
 local Modules = {}
@@ -188,11 +159,12 @@ local function Drag(fr, hd, cb, pin)
 		end
 	end))
 	Track(UIS.InputChanged:Connect(function(i)
-		if dr and i == di and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+		if dr and i == di and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType.Touch) then
 			local d = Vector2.new(i.Position.X, i.Position.Y) - ds
 			if d.Magnitude > 7 then mv = true end
 			if mv and fr.Parent then
-				local vp = Cam and Cam.ViewportSize or Vector2.new(1280, 720)
+				local c = workspace.CurrentCamera
+				local vp = c and c.ViewportSize or Vector2.new(1280, 720)
 				local nx = sp.X.Offset + d.X
 				local ny = sp.Y.Offset + d.Y
 				if sp.X.Scale == 0 then nx = math.clamp(nx, 4, math.max(4, vp.X - fr.AbsoluteSize.X - 4)) end
@@ -209,219 +181,41 @@ local function Drag(fr, hd, cb, pin)
 	end))
 end
 
--- === CALM OLD-SCHOOL "TU-TU-TU" MELODY PLAYER ===
-local TuTuNotes = {
-	{f = 523.25, d = 0.16}, {f = 659.25, d = 0.16}, {f = 783.99, d = 0.16}, {f = 659.25, d = 0.18},
-	{f = 587.33, d = 0.16}, {f = 698.46, d = 0.16}, {f = 880.00, d = 0.16}, {f = 698.46, d = 0.20},
-	{f = 523.25, d = 0.16}, {f = 659.25, d = 0.16}, {f = 783.99, d = 0.16}, {f = 987.77, d = 0.22},
-	{f = 783.99, d = 0.16}, {f = 659.25, d = 0.16}, {f = 587.33, d = 0.16}, {f = 523.25, d = 0.30},
+-- === MUSIC TAB (3 CALM TRACKS) ===
+local MusicTracks = {
+	{key = "Track1", id = "rbxassetid://9043887091"},
+	{key = "Track2", id = "rbxassetid://1839824117"},
+	{key = "Track3", id = "rbxassetid://9044565954"},
 }
-local musicThread = nil
-local musicParent = nil
+local musicSound = New("Sound", {Name = "FL_CalmMusic", Looped = true, Volume = S.MusicVol, SoundId = MusicTracks[1].id}, SG)
 
-local function StopOldMusic()
-	S.OldMusic = false
-	musicThread = nil
-	if musicParent and musicParent.Parent then
-		pcall(function() musicParent:Destroy() end)
-	end
-	musicParent = nil
-end
-
-local function PlaySoftNote(freq, dur, vol)
+local function ApplyMusic()
 	pcall(function()
-		local host = musicParent or New("Folder", {Name = "FL_TuTuAudio"}, SG)
-		musicParent = host
-		local s = New("Sound", {
-			SoundId = "rbxasset://sounds/electronicpingshort.wav",
-			Volume = math.clamp(vol or S.MusicVol, 0.01, 0.35),
-			PlaybackSpeed = math.clamp(freq / 1200, 0.35, 2.2),
-			RollOffMaxDistance = 0
-		}, host)
-		local pitch = New("PitchShiftSoundEffect", {
-			Octave = math.clamp(math.log(freq / 440, 2) + 1, 0.5, 2.0)
-		}, s)
-		s:Play()
-		task.delay(math.max(dur, 0.12) + 0.15, function()
-			pcall(function()
-				if pitch then pitch:Destroy() end
-				if s then s:Destroy() end
-			end)
-		end)
+		if not musicSound or not musicSound.Parent then return end
+		local tr = MusicTracks[S.MusicIdx] or MusicTracks[1]
+		musicSound.SoundId = tr.id
+		musicSound.Volume = math.clamp(S.MusicVol or 0.25, 0.02, 1)
+		if S.MusicOn then musicSound:Play() else musicSound:Stop() end
 	end)
 end
 
-local function SetOldMusic(on)
-	S.OldMusic = on
-	if not on then StopOldMusic(); return end
-	if musicThread then return end
-	musicThread = task.spawn(function()
-		local idx = 1
-		while S.OldMusic do
-			local note = TuTuNotes[idx]
-			PlaySoftNote(note.f, note.d, S.MusicVol)
-			idx = (idx % #TuTuNotes) + 1
-			local waitT = note.d + 0.09
-			local el = 0
-			while S.OldMusic and el < waitT do
-				local st = math.min(0.05, waitT - el)
-				task.wait(st)
-				el = el + st
-			end
-		end
-		musicThread = nil
-	end)
+local function SelectMusicTrack(idx)
+	S.MusicIdx = math.clamp(idx, 1, #MusicTracks)
+	ApplyMusic()
+	Notify(T("Music") .. ": " .. T(MusicTracks[S.MusicIdx].key), Th.Cyan)
 end
 
--- === CHAT ===
-local function SendChatRaw(m)
-	if not m or m == "" then return false end
-	local okAny = false
-	pcall(function()
-		local tcRoot = TCS and TCS:FindFirstChild("TextChannels")
-		if tcRoot then
-			for _, ch in ipairs(tcRoot:GetChildren()) do
-				if ch:IsA("TextChannel") then
-					local okS = pcall(function() ch:SendAsync(m) end)
-					if okS then okAny = true end
-				end
-			end
-		end
-	end)
-	pcall(function()
-		local ev = RepS:FindFirstChild("DefaultChatSystemChatEvents")
-		local req = ev and ev:FindFirstChild("SayMessageRequest")
-		if req then req:FireServer(m, "All"); okAny = true end
-	end)
-	return okAny
+local function StopMusic()
+	S.MusicOn = false
+	pcall(function() if musicSound then musicSound:Stop() end end)
 end
 
-local function SendC(m)
-	if not m or m == "" then return end
-	SendChatRaw(m)
-end
+-- === SUPER RING PARTS ===
+local RingModes = { [1] = "Orbit", [2] = "Vortex", [3] = "Shield" }
+local function GetRingModeName(idx) return RingModes[idx] or RingModes[1] end
 
-local SpRun = false
-local function SetSp(on)
-	S.Spam = on
-	if on and not SpRun then
-		SpRun = true
-		task.spawn(function()
-			while S.Spam do
-				SendC(S.SpamMsg)
-				local delaySec = math.clamp(tonumber(S.SpamD) or 2, 0.25, 3600)
-				local elapsed = 0
-				while S.Spam and elapsed < delaySec do
-					local step = math.min(0.1, delaySec - elapsed)
-					task.wait(step)
-					elapsed = elapsed + step
-				end
-			end
-			SpRun = false
-		end)
-	end
-end
-
--- === ENTRYPOINT & MODULE SCANNER ===
-local VRes = {}
-local IgnoredRoots = {"RobloxReplicatedStorage","CoreGui","CorePackages","BubbleChat","Chat","RBXSystem","HDAdminHDClient","NexusVRCharacterModel"}
-
-local function IsNoisePath(fullName)
-	for _, root in ipairs(IgnoredRoots) do
-		if string.find(fullName, root, 1, true) == 1 or string.find(fullName, "." .. root, 1, true) then return true end
-	end
-	return false
-end
-
-local function AnName(o)
-	local ln = string.lower(o.Name)
-	local sc, rs = 0, {}
-	for _, p in ipairs({{"admin",5},{"command",5},{"execute",5},{"backdoor",5},{"exploit",5},{"give",3},{"kick",3},{"ban",3},{"money",3},{"cash",3},{"hook",3},{"debug",3},{"coin",2},{"gold",2},{"spawn",2},{"damage",2},{"teleport",2},{"sell",2},{"buy",2},{"item",1},{"health",1},{"drop",1},{"tp",1}}) do
-		if string.find(ln, p[1], 1, true) then sc = sc + p[2]; table.insert(rs, p[1]) end
-	end
-	if sc > 0 and o:IsDescendantOf(workspace) then sc = sc + 1; table.insert(rs, "ws") end
-	return sc, rs
-end
-
-local function ChkEnv()
-	local f = {}
-	for _, n in ipairs({"_G", "shared"}) do
-		local ok, tb = pcall(function() return n == "_G" and _G or shared end)
-		if ok and type(tb) == "table" then
-			local c = 0
-			for k in pairs(tb) do
-				c = c + 1; if c > 20 then break end
-				local kl = string.lower(tostring(k))
-				local sc, rs = 0, {}
-				for _, p in ipairs({"admin","give","money","hook","remote","kick","backdoor"}) do
-					if string.find(kl, p, 1, true) then sc = sc + 3; table.insert(rs, p) end
-				end
-				if sc >= 3 then table.insert(f, {Type = "ENV", Path = n .. "." .. tostring(k), Score = sc, Reasons = rs, Count = 1}) end
-			end
-		end
-	end
-	return f
-end
-
-local function ScanObj()
-	local rem, scr = {}, {}
-	local ok, ds = pcall(function() return game:GetDescendants() end)
-	if not ok or not ds then return rem, scr end
-	local seen = {}
-	for _, o in ipairs(ds) do
-		local full = ""
-		pcall(function() full = o:GetFullName() end)
-		if full ~= "" and not IsNoisePath(full) then
-			local okR, isR = pcall(function() return o:IsA("RemoteEvent") or o:IsA("RemoteFunction") or o:IsA("BindableEvent") or o:IsA("ClickDetector") or o:IsA("ProximityPrompt") end)
-			if okR and isR then
-				local sc, rs = AnName(o)
-				if sc >= 2 then
-					local sig = o.Name .. "|" .. o.ClassName
-					if not seen[sig] then
-						seen[sig] = true
-						table.insert(rem, {Path = full, Score = sc, Reasons = rs, Type = o.ClassName, Count = 1})
-					else
-						for _, item in ipairs(rem) do
-							if item.Path == full or (item.Type == o.ClassName and string.sub(item.Path, -(#o.Name + 1)) == "." .. o.Name) then
-								item.Count = (item.Count or 1) + 1
-								break
-							end
-						end
-					end
-				end
-			end
-			local okM, isM = pcall(function() return o:IsA("ModuleScript") end)
-			if okM and isM then
-				local okS, src = pcall(function() return o.Source end)
-				if okS and type(src) == "string" and #src > 0 then
-					local ls = string.lower(src); local sc, rs = 0, {}
-					if string.find(ls, "loadstring", 1, true) then sc = sc + 3; table.insert(rs, "loadstring") end
-					if string.find(ls, "getfenv", 1, true) then sc = sc + 2; table.insert(rs, "getfenv") end
-					if string.find(ls, "httpget", 1, true) then sc = sc + 3; table.insert(rs, "httpget") end
-					if #src > 50000 then sc = sc + 1; table.insert(rs, "huge") end
-					if sc >= 3 then table.insert(scr, {Type = "MOD", Path = full, Score = sc, Reasons = rs, Count = 1}) end
-				end
-			end
-		end
-	end
-	return rem, scr
-end
-
--- === SUPER RING PARTS (UNANCHORED PHYSICS ORBIT + ALIGNPOSITION) ===
-local RingModes = {
-	[1] = "Orbit",
-	[2] = "Vortex",
-	[3] = "Shield",
-}
-
-local function GetRingModeName(idx)
-	return RingModes[idx] or RingModes[1]
-end
-
-local ringItems = {}
-local ringTracked = {}
-local ringAnchorPart = nil
-local ringAnchorAtt = nil
+local ringItems, ringTracked = {}, {}
+local ringAnchorPart, ringAnchorAtt = nil, nil
 local ringScanAccum = 0
 
 local function CleanupRingItem(entry)
@@ -429,167 +223,88 @@ local function CleanupRingItem(entry)
 	if entry.part then ringTracked[entry.part] = nil end
 	pcall(function() if entry.alignPos then entry.alignPos:Destroy() end end)
 	pcall(function() if entry.partAtt then entry.partAtt:Destroy() end end)
-	pcall(function()
-		if entry.part and entry.part.Parent and entry.origCollide ~= nil then
-			entry.part.CanCollide = entry.origCollide
-		end
-	end)
+	pcall(function() if entry.part and entry.part.Parent and entry.origCollide ~= nil then entry.part.CanCollide = entry.origCollide end end)
 end
 
 local function ClearRing()
-	for _, entry in ipairs(ringItems) do
-		CleanupRingItem(entry)
-	end
-	table.clear(ringItems)
-	table.clear(ringTracked)
-	if ringAnchorPart and ringAnchorPart.Parent then
-		pcall(function() ringAnchorPart:Destroy() end)
-	end
-	ringAnchorPart = nil
-	ringAnchorAtt = nil
+	for _, entry in ipairs(ringItems) do CleanupRingItem(entry) end
+	table.clear(ringItems); table.clear(ringTracked)
+	if ringAnchorPart and ringAnchorPart.Parent then pcall(function() ringAnchorPart:Destroy() end) end
+	ringAnchorPart, ringAnchorAtt = nil, nil
 end
 
 local function EnsureRingAnchor(hr)
 	if not ringAnchorPart or not ringAnchorPart.Parent then
-		ringAnchorPart = New("Part", {
-			Name = "FL_RingAnchor",
-			Size = Vector3.new(1, 1, 1),
-			Transparency = 1,
-			CanCollide = false,
-			CanTouch = false,
-			CanQuery = false,
-			Anchored = true,
-			Massless = true
-		}, workspace)
+		ringAnchorPart = New("Part", {Name = "FL_RingAnchor", Size = Vector3.new(1,1,1), Transparency = 1, CanCollide = false, CanTouch = false, CanQuery = false, Anchored = true, Massless = true}, workspace)
 		ringAnchorAtt = New("Attachment", {Name = "FL_RingCenter"}, ringAnchorPart)
 	end
-	if hr and ringAnchorPart then
-		ringAnchorPart.CFrame = CFrame.new(hr.Position)
-	end
+	if hr and ringAnchorPart then ringAnchorPart.CFrame = CFrame.new(hr.Position) end
 	return ringAnchorAtt
 end
 
 local function IsValidRingPart(obj, ch)
-	if not obj or not obj:IsA("BasePart") or not obj.Parent then return false end
-	if obj.Anchored then return false end
+	if not obj or not obj:IsA("BasePart") or not obj.Parent or obj.Anchored then return false end
 	if ch and obj:IsDescendantOf(ch) then return false end
 	local parentModel = obj:FindFirstAncestorOfClass("Model")
 	if parentModel and Players:GetPlayerFromCharacter(parentModel) ~= nil then return false end
 	if obj:FindFirstChildOfClass("WeldConstraint") or obj:FindFirstChildOfClass("Motor6D") then return false end
-	if obj.Size.Magnitude > 35 then return false end
-	return true
+	return obj.Size.Magnitude <= 35
 end
 
 local function AttachRingPart(pt, centerAtt)
 	if ringTracked[pt] or #ringItems >= 45 then return end
 	local origCollide = pt.CanCollide
 	local partAtt = New("Attachment", {Name = "FL_RingPartAtt"}, pt)
-	local alignPos = New("AlignPosition", {
-		Name = "FL_RingAlign",
-		Attachment0 = partAtt,
-		Attachment1 = centerAtt,
-		Mode = Enum.PositionAlignmentMode.TwoAttachment,
-		MaxForce = math.huge,
-		MaxVelocity = math.huge,
-		Responsiveness = math.clamp(S.RingPull or 55, 10, 200)
-	}, pt)
-	pcall(function()
-		pt.CanCollide = false
-	end)
-	local entry = {
-		part = pt,
-		partAtt = partAtt,
-		alignPos = alignPos,
-		origCollide = origCollide
-	}
-	ringTracked[pt] = entry
-	table.insert(ringItems, entry)
+	local alignPos = New("AlignPosition", {Name = "FL_RingAlign", Attachment0 = partAtt, Attachment1 = centerAtt, Mode = Enum.PositionAlignmentMode.TwoAttachment, MaxForce = 1e6, MaxVelocity = 250, Responsiveness = math.clamp(S.RingPull or 55, 10, 200)}, pt)
+	pcall(function() pt.CanCollide = false end)
+	local entry = {part = pt, partAtt = partAtt, alignPos = alignPos, origCollide = origCollide}
+	ringTracked[pt] = entry; table.insert(ringItems, entry)
 end
 
 local function CollectRingParts(force)
-	local ch = LP.Character
-	local hr = ch and ch:FindFirstChild("HumanoidRootPart")
+	local ch = LP.Character; local hr = ch and ch:FindFirstChild("HumanoidRootPart")
 	if not ch or not hr then return end
 	local centerAtt = EnsureRingAnchor(hr)
 	local maxDist = math.max((S.RingRadius or 24) * 2.5, 45)
-	if force then
-		maxDist = math.max(maxDist, 80)
-	end
-
+	if force then maxDist = math.max(maxDist, 80) end
 	local ok, ds = pcall(function() return workspace:GetDescendants() end)
 	if not ok or not ds then return end
 	local checked = 0
 	for _, obj in ipairs(ds) do
-		checked = checked + 1
-		if checked > 2200 or #ringItems >= 45 then break end
-		if not ringTracked[obj] and IsValidRingPart(obj, ch) then
-			if (obj.Position - hr.Position).Magnitude <= maxDist then
-				AttachRingPart(obj, centerAtt)
-			end
+		checked = checked + 1; if checked > 2200 or #ringItems >= 45 then break end
+		if not ringTracked[obj] and IsValidRingPart(obj, ch) and (obj.Position - hr.Position).Magnitude <= maxDist then
+			AttachRingPart(obj, centerAtt)
 		end
 	end
 end
 
 local function UpdateRing(dt, t)
 	if not S.Ring then return end
-	local ch = LP.Character
-	local hr = ch and ch:FindFirstChild("HumanoidRootPart")
-	local hm = ch and ch:FindFirstChildOfClass("Humanoid")
+	local ch = LP.Character; local hr = ch and ch:FindFirstChild("HumanoidRootPart"); local hm = ch and ch:FindFirstChildOfClass("Humanoid")
 	if not hr or not hm or hm.Health <= 0 then return end
-
 	ringScanAccum = ringScanAccum + dt
-	if ringScanAccum >= 1.2 or #ringItems == 0 then
-		ringScanAccum = 0
-		CollectRingParts(false)
-	end
-
+	if ringScanAccum >= 1.2 or #ringItems == 0 then ringScanAccum = 0; CollectRingParts(false) end
 	local centerAtt = EnsureRingAnchor(hr)
 	local mode = S.RingMode or 1
 	local baseRadius = math.clamp(S.RingRadius or 24, 6, 90)
-	if mode == 3 then
-		baseRadius = math.clamp(baseRadius * 0.45, 5, 32)
-	end
+	if mode == 3 then baseRadius = math.clamp(baseRadius * 0.45, 5, 32) end
 	local speed = math.clamp(S.RingSpeed or 6, 0.5, 30)
 	local pull = math.clamp(S.RingPull or 55, 10, 200)
-
 	local validIdx = 0
 	for i = #ringItems, 1, -1 do
-		local entry = ringItems[i]
-		local pt = entry.part
-		if not pt or not pt.Parent or pt.Anchored then
-			CleanupRingItem(entry)
-			table.remove(ringItems, i)
+		local entry = ringItems[i]; local pt = entry.part
+		if not pt or not pt.Parent or pt.Anchored then CleanupRingItem(entry); table.remove(ringItems, i)
 		else
 			validIdx = validIdx + 1
 			local total = math.max(#ringItems, 1)
 			local angle = (validIdx / total) * math.pi * 2 + t * speed * 0.65
-			local r = baseRadius
-			local yOff = 1.5
-
-			if mode == 2 then
-				local wave = (validIdx - 1) / math.max(total - 1, 1)
-				r = math.max(4, baseRadius * (0.35 + wave * 0.75))
-				yOff = -2 + wave * 9 + math.sin(t * 3 + validIdx) * 1.2
-			elseif mode == 3 then
-				local tier = (validIdx % 2 == 0) and 2.6 or -0.4
-				yOff = tier + math.cos(t * 2.5 + validIdx) * 0.6
-			else
-				yOff = 1.2 + math.sin(t * 2.2 + validIdx * 0.7) * 1.8
-			end
-
-			local offset = Vector3.new(math.cos(angle) * r, yOff, math.sin(angle) * r)
+			local r, yOff = baseRadius, 1.5
+			if mode == 2 then local w = (validIdx - 1) / math.max(total - 1, 1); r = math.max(4, baseRadius * (0.35 + w * 0.75)); yOff = -2 + w * 9 + math.sin(t * 3 + validIdx) * 1.2
+			elseif mode == 3 then yOff = ((validIdx % 2 == 0) and 2.6 or -0.4) + math.cos(t * 2.5 + validIdx) * 0.6
+			else yOff = 1.2 + math.sin(t * 2.2 + validIdx * 0.7) * 1.8 end
 			pcall(function()
-				if entry.alignPos then
-					entry.alignPos.Attachment1 = centerAtt
-					entry.alignPos.Responsiveness = pull
-				end
-				if entry.partAtt then
-					entry.partAtt.Position = offset
-				end
-				if pt.AssemblyLinearVelocity.Magnitude < pull * 2.2 then
-					local tangent = Vector3.new(-math.sin(angle), 0, math.cos(angle)) * (speed * 2.5)
-					pt.AssemblyLinearVelocity = pt.AssemblyLinearVelocity:Lerp(tangent, 0.2)
-				end
+				if entry.alignPos then entry.alignPos.Attachment1 = centerAtt; entry.alignPos.Responsiveness = pull end
+				if entry.partAtt then entry.partAtt.Position = Vector3.new(math.cos(angle) * r, yOff, math.sin(angle) * r) end
 			end)
 		end
 	end
@@ -597,467 +312,253 @@ end
 
 local function SetRing(on)
 	S.Ring = on
-	if on then
-		ringScanAccum = 0
-		CollectRingParts(true)
-		Notify("Super Ring [" .. GetRingModeName(S.RingMode) .. "]: деталей " .. #ringItems, Th.Ok)
-	else
-		ClearRing()
-	end
+	if on then ringScanAccum = 0; CollectRingParts(true); Notify("Super Ring [" .. GetRingModeName(S.RingMode) .. "]: " .. #ringItems, Th.Ok)
+	else ClearRing() end
 end
 
--- === FLAI AUTONOMOUS BRAIN + TASK HUD ===
-local AIHud = New("Frame", {
-	Size = UDim2.new(0, 326, 0, 86),
-	Position = UDim2.new(0.5, -163, 0, 12),
-	BackgroundColor3 = Th.Panel,
-	BackgroundTransparency = 0.05,
-	BorderSizePixel = 0,
-	Visible = false,
-	ZIndex = 45
-}, SG)
-New("UICorner", {CornerRadius = UDim.new(0, 12)}, AIHud)
-local AIStroke = New("UIStroke", {Color = Th.Cyan, Thickness = 1.4, Transparency = 0.25}, AIHud)
-New("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Th.PanelTop), ColorSequenceKeypoint.new(1, Th.Panel)}), Rotation = 90}, AIHud)
-Drag(AIHud, AIHud, nil, false)
+-- === SHAPE / COCONUT BUILDER ===
+local ShapeModes = { [1] = "Tower", [2] = "Sphere", [3] = "Ring", [4] = "Arrow" }
+local ShapeFilters = { [1] = "Coconut", [2] = "AllSmall" }
+local function GetShapeModeName(idx) return ShapeModes[idx] or ShapeModes[1] end
+local function GetShapeFilterName(idx) return ShapeFilters[idx] or ShapeFilters[1] end
 
-local AIDot = New("Frame", {Size = UDim2.new(0, 8, 0, 8), Position = UDim2.new(0, 12, 0, 11), BackgroundColor3 = Th.Cyan, BorderSizePixel = 0, ZIndex = 46}, AIHud)
-New("UICorner", {CornerRadius = UDim.new(1, 0)}, AIDot)
-local AITitle = New("TextLabel", {Size = UDim2.new(1, -100, 0, 18), Position = UDim2.new(0, 26, 0, 6), BackgroundTransparency = 1, Text = "✦ FLAI // AUTO AI", TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 46}, AIHud)
-local AIBadge = New("TextLabel", {Size = UDim2.new(0, 62, 0, 16), Position = UDim2.new(1, -72, 0, 7), BackgroundColor3 = Th.Ok, BackgroundTransparency = 0.2, Text = "AUTO AI", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 9, ZIndex = 46}, AIHud)
-New("UICorner", {CornerRadius = UDim.new(0, 5)}, AIBadge)
+local shapeItems, shapeTracked = {}, {}
+local shapeAnchorPart, shapeAnchorAtt = nil, nil
+local shapeScanAccum = 0
 
-local AITaskBox = New("TextBox", {Size = UDim2.new(1, -92, 0, 26), Position = UDim2.new(0, 10, 0, 28), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.2, Text = "", PlaceholderText = T("AITaskPH"), TextColor3 = Th.Txt, PlaceholderColor3 = Th.Sub, Font = Enum.Font.GothamMedium, TextSize = 10, ClearTextOnFocus = false, ZIndex = 46}, AIHud)
-New("UICorner", {CornerRadius = UDim.new(0, 6)}, AITaskBox)
-New("UIStroke", {Color = Th.Br, Transparency = 0.5, Thickness = 1}, AITaskBox)
-
-local AIRunBtn = New("TextButton", {Size = UDim2.new(0, 32, 0, 26), Position = UDim2.new(1, -78, 0, 28), BackgroundColor3 = Th.Cyan, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "▶", TextColor3 = Color3.fromRGB(10, 12, 18), Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 46}, AIHud)
-New("UICorner", {CornerRadius = UDim.new(0, 6)}, AIRunBtn)
-
-local AIAutoBtn = New("TextButton", {Size = UDim2.new(0, 32, 0, 26), Position = UDim2.new(1, -42, 0, 28), BackgroundColor3 = Th.Ok, BackgroundTransparency = 0.15, BorderSizePixel = 0, Text = "🧠", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 46}, AIHud)
-New("UICorner", {CornerRadius = UDim.new(0, 6)}, AIAutoBtn)
-
-local AIStatus = New("TextLabel", {Size = UDim2.new(1, -20, 0, 16), Position = UDim2.new(0, 10, 0, 62), BackgroundTransparency = 1, Text = T("AI_Idle"), TextColor3 = Th.Txt, Font = Enum.Font.GothamMedium, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 46}, AIHud)
-
-local aiWaypoints, aiWpIdx, aiLastPath, aiDodgeCd, aiAtkCd, aiScanItemT = {}, 1, 0, 0, 0, 0
-local aiLastText = ""
-local aiCachedObj = nil
-local aiPatrolGoal, aiPatrolT = nil, 0
-local AIPlan = {mode = "auto", targetName = "", itemFilter = "", holdPos = nil, raw = ""}
-
-local function SetAIStatus(txt, badgeTxt, col)
-	local c = col or Th.Cyan
-	if aiLastText ~= txt then aiLastText = txt; AIStatus.Text = txt end
-	if badgeTxt and AIBadge.Text ~= badgeTxt then AIBadge.Text = badgeTxt end
-	AIBadge.BackgroundColor3 = c; AIDot.BackgroundColor3 = c
+local function CleanupShapeItem(entry)
+	if not entry then return end
+	if entry.part then shapeTracked[entry.part] = nil end
+	pcall(function() if entry.alignPos then entry.alignPos:Destroy() end end)
+	pcall(function() if entry.partAtt then entry.partAtt:Destroy() end end)
+	pcall(function() if entry.part and entry.part.Parent and entry.origCollide ~= nil then entry.part.CanCollide = entry.origCollide end end)
 end
 
-local function SetAutoBrain()
-	AITaskBox.Text = ""; aiWaypoints = {}; aiWpIdx = 1; aiCachedObj = nil; aiPatrolGoal = nil
-	AIPlan = {mode = "auto", targetName = "", itemFilter = "", holdPos = nil, raw = ""}
-	AITitle.Text = "✦ FLAI // AUTO AI"; AIAutoBtn.BackgroundColor3 = Th.Ok
-	Notify("FLAI: Автономный ИИ включён", Th.Ok)
+local function ClearShape()
+	for _, entry in ipairs(shapeItems) do CleanupShapeItem(entry) end
+	table.clear(shapeItems); table.clear(shapeTracked)
+	if shapeAnchorPart and shapeAnchorPart.Parent then pcall(function() shapeAnchorPart:Destroy() end) end
+	shapeAnchorPart, shapeAnchorAtt = nil, nil
 end
 
-local function ParseAITask(rawText)
-	local clean = string.match(tostring(rawText or ""), "^%s*(.-)%s*$") or ""
-	local low = string.lower(clean)
-	aiWaypoints = {}; aiWpIdx = 1; aiCachedObj = nil; aiScanItemT = 0; aiPatrolGoal = nil
-
-	if clean == "" or low == "авто" or low == "ии" or low == "auto" or low == "ai" then SetAutoBrain(); return end
-	AITitle.Text = "✦ FLAI // ЗАДАЧА"; AIAutoBtn.BackgroundColor3 = Th.Row
-
-	if string.find(low, "стой", 1, true) or string.find(low, "держи", 1, true) or string.find(low, "hold", 1, true) or string.find(low, "stay", 1, true) then
-		local hr = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-		AIPlan = {mode = "hold", targetName = "", itemFilter = "", holdPos = hr and hr.Position or nil, raw = clean}; return
+local function EnsureShapeAnchor(hr)
+	if not shapeAnchorPart or not shapeAnchorPart.Parent then
+		shapeAnchorPart = New("Part", {Name = "FL_ShapeAnchor", Size = Vector3.new(1,1,1), Transparency = 1, CanCollide = false, CanTouch = false, CanQuery = false, Anchored = true, Massless = true}, workspace)
+		shapeAnchorAtt = New("Attachment", {Name = "FL_ShapeCenter"}, shapeAnchorPart)
 	end
-	if string.find(low, "патрул", 1, true) or string.find(low, "гуляй", 1, true) or string.find(low, "patrol", 1, true) then
-		AIPlan = {mode = "patrol", targetName = "", itemFilter = "", holdPos = nil, raw = clean}; return
+	if hr and shapeAnchorPart then
+		local dist = math.clamp(S.ShapeDist or 12, 5, 30)
+		local c = workspace.CurrentCamera
+		local lookDir = c and c.CFrame.LookVector or hr.CFrame.LookVector
+		local flatDir = Vector3.new(lookDir.X, 0, lookDir.Z)
+		if flatDir.Magnitude < 0.05 then flatDir = hr.CFrame.LookVector end
+		local basePos = hr.Position + Vector3.new(0, 2, 0) + flatDir.Unit * dist
+		shapeAnchorPart.CFrame = CFrame.lookAt(basePos, basePos + flatDir.Unit)
 	end
-	if string.find(low, "убег", 1, true) or string.find(low, "беги", 1, true) or string.find(low, "flee", 1, true) or string.find(low, "run", 1, true) then
-		AIPlan = {mode = "flee", targetName = "", itemFilter = "", holdPos = nil, raw = clean}; return
-	end
-	local followSub = string.match(low, "иди за%s+(.+)") or string.match(low, "следуй за%s+(.+)") or string.match(low, "follow%s+(.+)") or string.match(low, "за%s+(.+)")
-	if followSub and #followSub >= 2 then
-		AIPlan = {mode = "follow", targetName = followSub, itemFilter = "", holdPos = nil, raw = clean}; return
-	end
-	if string.find(low, "фарм", 1, true) or string.find(low, "собир", 1, true) or string.find(low, "монет", 1, true) or string.find(low, "сундук", 1, true) or string.find(low, "лут", 1, true) or string.find(low, "farm", 1, true) or string.find(low, "collect", 1, true) then
-		local filter = string.match(low, "монет") and "coin" or (string.match(low, "сундук") and "chest") or ""
-		AIPlan = {mode = "collect", targetName = "", itemFilter = filter, holdPos = nil, raw = clean}; return
-	end
-	local atkSub = string.match(low, "бей%s+(.+)") or string.match(low, "убей%s+(.+)") or string.match(low, "атакуй%s+(.+)") or string.match(low, "kill%s+(.+)")
-	if atkSub and #atkSub >= 2 then
-		AIPlan = {mode = "combat", targetName = atkSub, itemFilter = "", holdPos = nil, raw = clean}; return
-	end
-	AIPlan = {mode = "combat", targetName = "", itemFilter = "", holdPos = nil, raw = clean}
+	return shapeAnchorAtt
 end
 
-AIRunBtn.MouseButton1Click:Connect(function() ParseAITask(AITaskBox.Text) end)
-AIAutoBtn.MouseButton1Click:Connect(SetAutoBrain)
-AITaskBox.FocusLost:Connect(function(enterPressed) if enterPressed then ParseAITask(AITaskBox.Text) end end)
-
-local function SetFLAI(on)
-	S.FLAI = on; aiWaypoints = {}; aiWpIdx = 1; aiLastText = ""
-	if on then
-		AIStatus.Text = T("AI_Idle"); AIBadge.Text = string.upper(AIPlan.mode); AIBadge.BackgroundColor3 = Th.Ok; AIDot.BackgroundColor3 = Th.Cyan
-		AIHud.Visible = true; AIHud.Position = UDim2.new(0.5, -163, 0, -92)
-		TS:Create(AIHud, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Position = UDim2.new(0.5, -163, 0, 12)}):Play()
-	else
-		local tw = TS:Create(AIHud, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Position = UDim2.new(0.5, -163, 0, -92)})
-		tw:Play(); tw.Completed:Connect(function() if not S.FLAI then AIHud.Visible = false end end)
+local function IsValidShapePart(obj, ch)
+	if not obj or not obj:IsA("BasePart") or not obj.Parent or obj.Anchored then return false end
+	if ch and obj:IsDescendantOf(ch) then return false end
+	local parentModel = obj:FindFirstAncestorOfClass("Model")
+	if parentModel and Players:GetPlayerFromCharacter(parentModel) ~= nil then return false end
+	if obj:FindFirstChildOfClass("WeldConstraint") or obj:FindFirstChildOfClass("Motor6D") then return false end
+	if obj.Size.Magnitude > 14 then return false end
+	if GetShapeFilterName(S.ShapeFilter) == "Coconut" then
+		local n = string.lower(obj.Name); local p = string.lower(obj.Parent and obj.Parent.Name or "")
+		return string.find(n, "coconut", 1, true) ~= nil or string.find(p, "coconut", 1, true) ~= nil or string.find(n, "fruit", 1, true) ~= nil or string.find(n, "ball", 1, true) ~= nil
 	end
+	return true
 end
 
-local function MoveWithPath(ch, hr, hm, targetPos, labelPrefix, badgeTxt, col)
-	local dist = (targetPos - hr.Position).Magnitude
-	local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Exclude; rp.FilterDescendantsInstances = {ch}
-	local hit = workspace:Raycast(hr.Position, targetPos - hr.Position, rp)
-	local hasLOS = (not hit) or ((hit.Position - targetPos).Magnitude < 4.5)
-	if hasLOS then
-		aiWaypoints = {}; hm:MoveTo(targetPos); SetAIStatus(labelPrefix .. " [" .. math.floor(dist) .. "m]", badgeTxt, col)
-	else
-		if tick() - aiLastPath > 0.75 or #aiWaypoints == 0 then
-			aiLastPath = tick()
-			local ok, path = pcall(function()
-				local p = PFS:CreatePath({AgentRadius = 2, AgentHeight = 5, AgentCanJump = true})
-				p:ComputeAsync(hr.Position, targetPos); return p
-			end)
-			if ok and path and path.Status == Enum.PathStatus.Success then aiWaypoints = path:GetWaypoints(); aiWpIdx = 2
-			else aiWaypoints = {}; hm:MoveTo(targetPos) end
-		end
-		if #aiWaypoints > 0 and aiWpIdx <= #aiWaypoints then
-			local wp = aiWaypoints[aiWpIdx]
-			if wp.Action == Enum.PathWaypointAction.Jump and hm.FloorMaterial ~= Enum.Material.Air then hm:ChangeState(Enum.HumanoidStateType.Jumping) end
-			hm:MoveTo(wp.Position)
-			if (Vector3.new(wp.Position.X, hr.Position.Y, wp.Position.Z) - hr.Position).Magnitude < 3.5 then aiWpIdx = aiWpIdx + 1 end
-			SetAIStatus(T("AI_Path") .. math.floor(dist) .. "m", "PATH", Th.Cyan)
-		else
-			hm:MoveTo(targetPos); SetAIStatus(labelPrefix .. " [" .. math.floor(dist) .. "m]", badgeTxt, col)
-		end
-	end
+local function AttachShapePart(pt, centerAtt)
+	if shapeTracked[pt] or #shapeItems >= 45 then return end
+	local origCollide = pt.CanCollide
+	local partAtt = New("Attachment", {Name = "FL_ShapePartAtt"}, pt)
+	local alignPos = New("AlignPosition", {Name = "FL_ShapeAlign", Attachment0 = partAtt, Attachment1 = centerAtt, Mode = Enum.PositionAlignmentMode.TwoAttachment, MaxForce = 1e6, MaxVelocity = 280, Responsiveness = 50}, pt)
+	pcall(function() pt.CanCollide = false end)
+	local entry = {part = pt, partAtt = partAtt, alignPos = alignPos, origCollide = origCollide}
+	shapeTracked[pt] = entry; table.insert(shapeItems, entry)
 end
 
-local function FindAITarget(hr, nameSub, ignoreTeam)
-	local bestPl, bestHr, bestDist = nil, nil, S.AIRange
-	local hasFilter = (nameSub ~= nil and nameSub ~= "")
-	for _, pl in ipairs(Players:GetPlayers()) do
-		if pl ~= LP and (ignoreTeam or not (S.Team and LP.Team and pl.Team == LP.Team)) then
-			local nameMatch = not hasFilter or (string.find(string.lower(pl.Name), nameSub, 1, true) ~= nil) or (string.find(string.lower(pl.DisplayName), nameSub, 1, true) ~= nil)
-			if nameMatch then
-				local ch = pl.Character; local thr = ch and ch:FindFirstChild("HumanoidRootPart"); local thm = ch and ch:FindFirstChildOfClass("Humanoid")
-				if thr and thm and thm.Health > 0 then
-					local d = (thr.Position - hr.Position).Magnitude
-					if d < bestDist then bestDist = d; bestPl = pl; bestHr = thr end
-				end
-			end
-		end
-	end
-	return bestPl, bestHr, bestDist
-end
-
-local function FindCollectible(hr, filter)
-	local bestPart, bestDist = nil, S.AIRange
+local function CollectShapeParts(force)
+	local ch = LP.Character; local hr = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not ch or not hr then return end
+	local centerAtt = EnsureShapeAnchor(hr)
+	local maxDist = force and 140 or 110
 	local ok, ds = pcall(function() return workspace:GetDescendants() end)
-	if not ok or not ds then return nil end
-	local count = 0
+	if not ok or not ds then return end
+	local checked = 0
 	for _, obj in ipairs(ds) do
-		count = count + 1; if count > 3000 then break end
-		if obj:IsA("BasePart") and obj.Parent and not Players:GetPlayerFromCharacter(obj.Parent) then
-			local hasInter = (obj:FindFirstChildOfClass("TouchTransmitter") ~= nil) or (obj:FindFirstChildOfClass("ProximityPrompt") ~= nil) or (obj:FindFirstChildOfClass("ClickDetector") ~= nil)
-			local ln = string.lower(obj.Name .. " " .. obj.Parent.Name)
-			local kwMatch = (filter ~= "" and string.find(ln, filter, 1, true) ~= nil)
-				or (filter == "" and hasInter and (string.find(ln, "coin", 1, true) or string.find(ln, "cash", 1, true) or string.find(ln, "gem", 1, true) or string.find(ln, "chest", 1, true) or string.find(ln, "drop", 1, true) or string.find(ln, "item", 1, true)))
-			if kwMatch then
-				local d = (obj.Position - hr.Position).Magnitude
-				if d < bestDist then bestDist = d; bestPart = obj end
-			end
-		end
-	end
-	return bestPart
-end
-
-local function RunCombatStep(ch, hr, hm, tPl, tHr, dist)
-	local relVel = (tHr.AssemblyLinearVelocity - hr.AssemblyLinearVelocity)
-	if dist < 11 and relVel.Magnitude > 26 and aiDodgeCd <= 0 then
-		aiDodgeCd = 1.15
-		local side = (math.random(1, 2) == 1) and hr.CFrame.RightVector or -hr.CFrame.RightVector
-		hm:MoveTo(hr.Position + side * 12)
-		if hm.FloorMaterial ~= Enum.Material.Air then hm:ChangeState(Enum.HumanoidStateType.Jumping) end
-		SetAIStatus(T("AI_Dodge"), "DODGE", Color3.fromRGB(255, 160, 60)); return
-	end
-	if dist > 4.2 then MoveWithPath(ch, hr, hm, tHr.Position, T("AI_Chase") .. tPl.Name, "CHASE", Th.Cyan)
-	else hm:MoveTo(hr.Position); SetAIStatus(T("AI_Attack") .. tPl.Name, "COMBAT", Color3.fromRGB(255, 95, 95)) end
-	if dist <= 16 then
-		local lookPos = Vector3.new(tHr.Position.X, hr.Position.Y, tHr.Position.Z)
-		hr.CFrame = hr.CFrame:Lerp(CFrame.lookAt(hr.Position, lookPos), 0.25)
-		if dist <= 8 and aiAtkCd <= 0 then
-			aiAtkCd = 0.28
-			local tool = ch:FindFirstChildOfClass("Tool")
-			if tool then pcall(function() tool:Activate() end) end
+		checked = checked + 1; if checked > 2200 or #shapeItems >= 45 then break end
+		if not shapeTracked[obj] and IsValidShapePart(obj, ch) and (obj.Position - hr.Position).Magnitude <= maxDist then
+			AttachShapePart(obj, centerAtt)
 		end
 	end
 end
 
-local function RunPatrolStep(ch, hr, hm)
-	if not aiPatrolGoal or (tick() - aiPatrolT > 4.5) or ((Vector3.new(aiPatrolGoal.X, hr.Position.Y, aiPatrolGoal.Z) - hr.Position).Magnitude < 4.5) then
-		aiPatrolT = tick()
-		local ang = math.random() * math.pi * 2; local rad = math.random(14, 28)
-		aiPatrolGoal = hr.Position + Vector3.new(math.cos(ang) * rad, 0, math.sin(ang) * rad)
+local function GetShapePointOffset(idx, total)
+	local sc = math.clamp(S.ShapeScale or 1.2, 0.5, 2.5)
+	local mode = GetShapeModeName(S.ShapeMode)
+	if mode == "Tower" then
+		if idx <= 6 then local a = (idx / 6) * math.pi * 2; return Vector3.new(-2.2 * sc + math.cos(a) * 1.3 * sc, math.sin(a) * 1.3 * sc, 0)
+		elseif idx <= 12 then local a = ((idx - 6) / 6) * math.pi * 2; return Vector3.new(2.2 * sc + math.cos(a) * 1.3 * sc, math.sin(a) * 1.3 * sc, 0)
+		else local rIdx = idx - 12; local layer = math.floor(rIdx / 3); local a = (rIdx % 3) * ((math.pi * 2) / 3) + (layer * 0.4); return Vector3.new(math.cos(a) * 0.9 * sc, layer * 1.1 * sc, math.sin(a) * 0.9 * sc) end
+	elseif mode == "Sphere" then
+		local phi = math.acos(1 - 2 * (idx - 0.5) / math.max(total, 1)); local theta = math.pi * (1 + 5 ^ 0.5) * idx; local r = 3.5 * sc
+		return Vector3.new(r * math.cos(theta) * math.sin(phi), r * math.cos(phi), r * math.sin(theta) * math.sin(phi))
+	elseif mode == "Ring" then
+		local a = (idx / math.max(total, 1)) * math.pi * 2; local r = 4.5 * sc
+		return Vector3.new(math.cos(a) * r, math.sin(a) * r, 0)
+	else
+		local row = math.floor((idx - 1) / 2); local side = (idx % 2 == 0) and 1 or -1
+		return Vector3.new(side * row * 0.6 * sc, 0, -row * 1.1 * sc)
 	end
-	MoveWithPath(ch, hr, hm, aiPatrolGoal, T("AI_Patrol"), "PATROL", Th.Cyan)
 end
 
-local function UpdateFLAI(dt)
-	if not S.FLAI then return end
+local function UpdateShapeBuilder(dt)
+	if not S.ShapeOn then return end
 	local ch = LP.Character; local hr = ch and ch:FindFirstChild("HumanoidRootPart"); local hm = ch and ch:FindFirstChildOfClass("Humanoid")
-	if not hr or not hm or hm.Health <= 0 then SetAIStatus(T("AI_Idle"), "WAIT", Th.Sub); return end
-	aiDodgeCd = math.max(aiDodgeCd - dt, 0); aiAtkCd = math.max(aiAtkCd - dt, 0)
-
-	if AIPlan.mode == "auto" then
-		local hpRatio = hm.Health / math.max(hm.MaxHealth, 1)
-		local tPl, tHr, dist = FindAITarget(hr, "", false)
-		if hpRatio < 0.35 and tPl and tHr and dist < 38 then
-			local away = Vector3.new(hr.Position.X - tHr.Position.X, 0, hr.Position.Z - tHr.Position.Z)
-			if away.Magnitude < 0.1 then away = hr.CFrame.LookVector end
-			hm:MoveTo(hr.Position + away.Unit * 22)
-			SetAIStatus(T("AI_LowHP") .. tPl.Name .. " [" .. math.floor(dist) .. "m]", "SURVIVE", Color3.fromRGB(255, 160, 60)); return
+	if not hr or not hm or hm.Health <= 0 then return end
+	shapeScanAccum = shapeScanAccum + dt
+	if shapeScanAccum >= 0.65 or #shapeItems == 0 then shapeScanAccum = 0; CollectShapeParts(false) end
+	local centerAtt = EnsureShapeAnchor(hr)
+	local total = math.max(#shapeItems, 1); local validIdx = 0
+	for i = #shapeItems, 1, -1 do
+		local entry = shapeItems[i]; local pt = entry.part
+		if not pt or not pt.Parent or pt.Anchored then CleanupShapeItem(entry); table.remove(shapeItems, i)
+		else
+			validIdx = validIdx + 1
+			local off = GetShapePointOffset(validIdx, total)
+			pcall(function() if entry.alignPos then entry.alignPos.Attachment1 = centerAtt end; if entry.partAtt then entry.partAtt.Position = off end end)
 		end
-		if tPl and tHr then RunCombatStep(ch, hr, hm, tPl, tHr, dist); return end
-		if not aiCachedObj or not aiCachedObj.Parent or (tick() - aiScanItemT > 1.8) then aiScanItemT = tick(); aiCachedObj = FindCollectible(hr, "") end
-		if aiCachedObj and aiCachedObj.Parent then
-			local d = (aiCachedObj.Position - hr.Position).Magnitude
-			MoveWithPath(ch, hr, hm, aiCachedObj.Position, T("AI_Collect") .. aiCachedObj.Name, "AUTO FARM", Th.Ok)
-			if d <= 9 then
-				local pp = aiCachedObj:FindFirstChildOfClass("ProximityPrompt")
-				if pp and typeof(fireproximityprompt) == "function" then pcall(fireproximityprompt, pp) end
-				local cd = aiCachedObj:FindFirstChildOfClass("ClickDetector")
-				if cd and typeof(fireclickdetector) == "function" then pcall(fireclickdetector, cd) end
-			end
-			return
-		end
-		RunPatrolStep(ch, hr, hm); return
 	end
-
-	if AIPlan.mode == "hold" then
-		if not AIPlan.holdPos then AIPlan.holdPos = hr.Position end
-		if (AIPlan.holdPos - hr.Position).Magnitude > 5 then MoveWithPath(ch, hr, hm, AIPlan.holdPos, T("AI_Hold"), "HOLD", Th.Cyan)
-		else hm:MoveTo(hr.Position); SetAIStatus(T("AI_Hold"), "HOLD", Th.Ok) end
-		return
-	end
-	if AIPlan.mode == "patrol" then RunPatrolStep(ch, hr, hm); return end
-	if AIPlan.mode == "collect" then
-		if not aiCachedObj or not aiCachedObj.Parent or (tick() - aiScanItemT > 1.5) then aiScanItemT = tick(); aiCachedObj = FindCollectible(hr, AIPlan.itemFilter) end
-		if aiCachedObj and aiCachedObj.Parent then MoveWithPath(ch, hr, hm, aiCachedObj.Position, T("AI_Collect") .. aiCachedObj.Name, "FARM", Th.Ok)
-		else SetAIStatus(T("AI_NoObj"), "SCAN", Th.Cyan) end
-		return
-	end
-	if AIPlan.mode == "follow" then
-		local tPl, tHr, dist = FindAITarget(hr, AIPlan.targetName, true)
-		if tPl and tHr then
-			if dist > 6 then MoveWithPath(ch, hr, hm, tHr.Position, T("AI_Follow") .. tPl.Name, "FOLLOW", Th.Cyan)
-			else hm:MoveTo(hr.Position); SetAIStatus(T("AI_Follow") .. tPl.Name .. " (рядом)", "NEAR", Th.Ok) end
-		else SetAIStatus(T("AI_Idle"), "SEARCH", Th.Sub) end
-		return
-	end
-	if AIPlan.mode == "flee" then
-		local tPl, tHr, dist = FindAITarget(hr, "", false)
-		if tPl and tHr and dist < 45 then
-			local away = Vector3.new(hr.Position.X - tHr.Position.X, 0, hr.Position.Z - tHr.Position.Z)
-			if away.Magnitude < 0.1 then away = hr.CFrame.LookVector end
-			hm:MoveTo(hr.Position + away.Unit * 22)
-			SetAIStatus(T("AI_Flee") .. tPl.Name .. " [" .. math.floor(dist) .. "m]", "FLEE", Color3.fromRGB(255, 160, 60))
-		else SetAIStatus(T("AI_Idle"), "SAFE", Th.Ok) end
-		return
-	end
-	local tPl, tHr, dist = FindAITarget(hr, AIPlan.targetName, false)
-	if not tPl or not tHr then aiWaypoints = {}; SetAIStatus(T("AI_Idle"), "SCAN", Th.Cyan); return end
-	RunCombatStep(ch, hr, hm, tPl, tHr, dist)
 end
 
--- === SCAN PANEL & KEYBINDS PANEL ===
-local SPanel = New("Frame", {Size = UDim2.new(0, 360, 0, 340), Position = UDim2.new(0.5, -180, 0.5, -150), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.03, BorderSizePixel = 0, Visible = false, ZIndex = 200}, SG)
+local function SetShapeBuilder(on)
+	S.ShapeOn = on
+	if on then shapeScanAccum = 0; CollectShapeParts(true); Notify(T("ShapeBuilder") .. " [" .. GetShapeModeName(S.ShapeMode) .. "]: " .. #shapeItems, Th.Ok)
+	else ClearShape() end
+end
+
+local function LaunchShapeBuilder()
+	local snapshot = {}
+	for _, entry in ipairs(shapeItems) do
+		if entry.part and entry.part.Parent then
+			table.insert(snapshot, entry.part)
+			CleanupShapeItem(entry)
+		end
+	end
+	table.clear(shapeItems)
+	if Modules["ShapeBuilder"] and Modules["ShapeBuilder"].set then pcall(Modules["ShapeBuilder"].set, false) else S.ShapeOn = false end
+	local c = workspace.CurrentCamera
+	local dir = (c and c.CFrame.LookVector) or Vector3.new(0, 0, -1)
+	local force = math.clamp(S.ShapeForce or 200, 50, 350)
+	for _, pt in ipairs(snapshot) do
+		if pt and pt.Parent and not pt.Anchored then
+			pcall(function() pt.CanCollide = true; pt.AssemblyLinearVelocity = dir * force + Vector3.new(0, 26, 0) end)
+		end
+	end
+	Notify(T("LaunchShape") .. ": " .. #snapshot, Th.Cyan)
+end
+
+-- === SCAN & BIND PANELS ===
+local VRes = {}
+local SPanel = New("Frame", {Size = UDim2.new(0, 360, 0, 320), Position = UDim2.new(0.5, -180, 0.5, -160), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.03, Visible = false, ZIndex = 200}, SG)
 New("UICorner", {CornerRadius = UDim.new(0, 14)}, SPanel)
-New("UIStroke", {Color = Th.Cyan, Thickness = 1.4, Transparency = 0.35}, SPanel)
-New("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Th.PanelTop), ColorSequenceKeypoint.new(1, Th.Panel)}), Rotation = 90}, SPanel)
 Drag(SPanel, SPanel, nil, false)
-local STitle = New("TextLabel", {Size = UDim2.new(1, -90, 0, 42), Position = UDim2.new(0, 18, 0, 6), BackgroundTransparency = 1, Text = T("ScanTitle"), TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 201}, SPanel)
-local SCnt = New("TextLabel", {Size = UDim2.new(0, 34, 0, 24), Position = UDim2.new(1, -84, 0, 14), BackgroundColor3 = Th.Act, BackgroundTransparency = 0.15, Text = "0", TextColor3 = Th.ActT, Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 202}, SPanel)
-New("UICorner", {CornerRadius = UDim.new(1, 0)}, SCnt)
-local SClose = New("TextButton", {Size = UDim2.new(0, 28, 0, 28), Position = UDim2.new(1, -40, 0, 12), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.25, BorderSizePixel = 0, Text = "X", TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 14, ZIndex = 202}, SPanel)
-New("UICorner", {CornerRadius = UDim.new(0, 6)}, SClose)
+New("TextLabel", {Size = UDim2.new(1, -60, 0, 36), Position = UDim2.new(0, 14, 0, 4), BackgroundTransparency = 1, Text = T("ScanTitle"), TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 201}, SPanel)
+local SClose = New("TextButton", {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -36, 0, 8), BackgroundColor3 = Th.Row, Text = "X", TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 202}, SPanel)
 SClose.MouseButton1Click:Connect(function() SPanel.Visible = false end)
-local SList = New("ScrollingFrame", {Size = UDim2.new(1, -24, 1, -64), Position = UDim2.new(0, 12, 0, 52), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = Th.Br, CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 201}, SPanel)
-New("UIListLayout", {Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder}, SList)
+local SList = New("ScrollingFrame", {Size = UDim2.new(1, -24, 1, -52), Position = UDim2.new(0, 12, 0, 44), BackgroundTransparency = 1, CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 201}, SPanel)
+New("UIListLayout", {Padding = UDim.new(0, 4)}, SList)
 
 local function FillScan()
 	for _, c in ipairs(SList:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
-	SCnt.Text = tostring(#VRes)
 	for _, f in ipairs(VRes) do
-		local sc = f.Score or 0
-		local c = Color3.fromRGB(255, 220, 100)
-		if sc >= 10 then c = Color3.fromRGB(255, 80, 80) elseif sc >= 5 then c = Color3.fromRGB(255, 160, 60) end
-		local reasonsStr = (f.Reasons and #f.Reasons > 0) and (" [" .. table.concat(f.Reasons, ", ") .. "]") or ""
-		local cntStr = (f.Count and f.Count > 1) and (" (x" .. tostring(f.Count) .. ")") or ""
-		local row = New("TextButton", {Size = UDim2.new(1, -4, 0, 42), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.25, BorderSizePixel = 0, Text = "", ZIndex = 202}, SList)
-		New("UICorner", {CornerRadius = UDim.new(0, 8)}, row)
-		New("UIStroke", {Color = c, Thickness = 1, Transparency = 0.7}, row)
-		New("TextLabel", {Size = UDim2.new(0, 36, 0, 24), Position = UDim2.new(0, 8, 0, 9), BackgroundColor3 = c, BackgroundTransparency = 0.1, Text = tostring(sc), TextColor3 = Color3.new(0, 0, 0), Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 203}, row)
-		New("TextLabel", {Size = UDim2.new(1, -56, 0, 15), Position = UDim2.new(0, 52, 0, 5), BackgroundTransparency = 1, Text = tostring(f.Type or "?") .. cntStr .. reasonsStr, TextColor3 = c, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 203}, row)
-		New("TextLabel", {Size = UDim2.new(1, -56, 0, 14), Position = UDim2.new(0, 52, 0, 22), BackgroundTransparency = 1, Text = tostring(f.Path or ""), TextColor3 = Th.Sub, Font = Enum.Font.GothamMedium, TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 203}, row)
-		row.MouseButton1Click:Connect(function()
-			if typeof(setclipboard) == "function" then
-				pcall(setclipboard, tostring(f.Path or ""))
-				Notify("Скопирован путь", Th.Cyan)
-			else
-				Notify("Буфер недоступен", Th.Sub)
-			end
-		end)
+		local row = New("TextButton", {Size = UDim2.new(1, -4, 0, 32), BackgroundColor3 = Th.Row, Text = tostring(f.ClassName) .. " | " .. tostring(f.Name), TextColor3 = Th.Txt, Font = Enum.Font.GothamMedium, TextSize = 10, ZIndex = 202}, SList)
+		row.MouseButton1Click:Connect(function() if typeof(setclipboard) == "function" then pcall(setclipboard, tostring(f.Path or "")); Notify("Скопирован путь", Th.Cyan) end end)
 	end
 end
 
 local ScanBusy = false
 local function RunScan(resetCb)
-	if ScanBusy then return end
-	ScanBusy = true; Notify("Сканирую...", Th.Cyan)
+	if ScanBusy then return end; ScanBusy = true; Notify("Сканирую...", Th.Cyan)
 	task.spawn(function()
-		task.wait(0.15)
-		local a = {}
-		local ok1, r, s = pcall(ScanObj)
-		if ok1 then
-			if r then for _, x in ipairs(r) do table.insert(a, x) end end
-			if s then for _, x in ipairs(s) do table.insert(a, x) end end
+		local found = {}
+		local ok, ds = pcall(function() return game:GetDescendants() end)
+		if ok and ds then
+			for i, o in ipairs(ds) do
+				if i > 4000 then break end
+				if o:IsA("RemoteEvent") or o:IsA("RemoteFunction") or o:IsA("BindableEvent") then
+					table.insert(found, {ClassName = o.ClassName, Name = o.Name, Path = o:GetFullName()})
+					if #found >= 40 then break end
+				end
+			end
 		end
-		local ok2, en = pcall(ChkEnv)
-		if ok2 and en then for _, x in ipairs(en) do table.insert(a, x) end end
-		table.sort(a, function(x, y) return x.Score > y.Score end)
-		VRes = a; ScanBusy = false; S.Vuln = false
-		if resetCb then resetCb(false) end
-		if #a == 0 then Notify("Совпадений нет", Th.Ok); return end
-		Notify("Найдено: " .. #a, Color3.fromRGB(255, 180, 60))
+		VRes = found; ScanBusy = false; S.Vuln = false; if resetCb then resetCb(false) end
 		FillScan(); SPanel.Visible = true
 	end)
 end
 
-local BPanel = New("Frame", {Size = UDim2.new(0, 300, 0, 360), Position = UDim2.new(0.5, -150, 0.5, -180), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.03, BorderSizePixel = 0, Visible = false, ZIndex = 180}, SG)
+local BPanel = New("Frame", {Size = UDim2.new(0, 300, 0, 340), Position = UDim2.new(0.5, -150, 0.5, -170), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.03, Visible = false, ZIndex = 180}, SG)
 New("UICorner", {CornerRadius = UDim.new(0, 14)}, BPanel)
-New("UIStroke", {Color = Th.Cyan, Thickness = 1.4, Transparency = 0.35}, BPanel)
-New("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Th.PanelTop), ColorSequenceKeypoint.new(1, Th.Panel)}), Rotation = 90}, BPanel)
 Drag(BPanel, BPanel, nil, false)
-local BTitle = New("TextLabel", {Size = UDim2.new(1, -80, 0, 40), Position = UDim2.new(0, 16, 0, 4), BackgroundTransparency = 1, Text = T("BindPanelTitle"), TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 181}, BPanel)
-local BClose = New("TextButton", {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -34, 0, 10), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.25, BorderSizePixel = 0, Text = "X", TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 181}, BPanel)
-New("UICorner", {CornerRadius = UDim.new(0, 5)}, BClose)
+New("TextLabel", {Size = UDim2.new(1, -60, 0, 36), Position = UDim2.new(0, 14, 0, 4), BackgroundTransparency = 1, Text = T("BindPanelTitle"), TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 181}, BPanel)
+local BClose = New("TextButton", {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -36, 0, 8), BackgroundColor3 = Th.Row, Text = "X", TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 181}, BPanel)
 BClose.MouseButton1Click:Connect(function() BPanel.Visible = false end)
-local BClear = New("TextButton", {Size = UDim2.new(0, 86, 0, 24), Position = UDim2.new(1, -122, 0, 40), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.25, BorderSizePixel = 0, Text = T("ClearBind"), TextColor3 = Th.Sub, Font = Enum.Font.GothamBold, TextSize = 10, ZIndex = 181}, BPanel)
-New("UICorner", {CornerRadius = UDim.new(0, 5)}, BClear)
-BClear.MouseButton1Click:Connect(function()
-	Binds = {}; if typeof(writefile) == "function" then pcall(writefile, "fl_binds.json", "{}") end
-	Notify("Клавиши сброшены", Th.Sub)
-end)
-local BList = New("ScrollingFrame", {Size = UDim2.new(1, -20, 1, -76), Position = UDim2.new(0, 10, 0, 68), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = Th.Br, CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 181}, BPanel)
-New("UIListLayout", {Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder}, BList)
+local BList = New("ScrollingFrame", {Size = UDim2.new(1, -20, 1, -52), Position = UDim2.new(0, 10, 0, 44), BackgroundTransparency = 1, CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 181}, BPanel)
+New("UIListLayout", {Padding = UDim.new(0, 3)}, BList)
 
 local function RefreshBinds()
 	for _, c in ipairs(BList:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
 	for key, _ in pairs(Modules) do
-		local row = New("TextButton", {Size = UDim2.new(1, -4, 0, 30), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.25, BorderSizePixel = 0, Text = "", ZIndex = 182}, BList)
-		New("UICorner", {CornerRadius = UDim.new(0, 6)}, row)
-		New("TextLabel", {Size = UDim2.new(1, -90, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1, Text = T(key), TextColor3 = Th.Txt, Font = Enum.Font.GothamMedium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 183}, row)
 		local bd = Binds[key]
-		local bdLbl = New("TextLabel", {Size = UDim2.new(0, 70, 0, 22), Position = UDim2.new(1, -78, 0.5, -11), BackgroundColor3 = bd and Th.Act or Th.Panel, BackgroundTransparency = bd and 0.15 or 0.35, Text = bd and bd.Name or "—", TextColor3 = bd and Th.ActT or Th.Sub, Font = Enum.Font.GothamBold, TextSize = 10, ZIndex = 183}, row)
-		New("UICorner", {CornerRadius = UDim.new(0, 5)}, bdLbl)
-		row.MouseButton1Click:Connect(function()
-			BindWait = key; bdLbl.Text = T("PressKey"); bdLbl.BackgroundColor3 = Th.Cyan; bdLbl.TextColor3 = Color3.fromRGB(10, 12, 18)
-		end)
+		local row = New("TextButton", {Size = UDim2.new(1, -4, 0, 28), BackgroundColor3 = Th.Row, Text = T(key) .. " [" .. (bd and bd.Name or "—") .. "]", TextColor3 = Th.Txt, Font = Enum.Font.GothamMedium, TextSize = 10, ZIndex = 182}, BList)
+		row.MouseButton1Click:Connect(function() BindWait = key; row.Text = T("PressKey") end)
 	end
 end
 
--- === CONFIG SAVE/LOAD ===
+-- === CONFIG ===
 local CONFIG_PATH = "fl_glass_config.json"
-local function IsJsonSafe(val) local tv = type(val); return tv == "number" or tv == "boolean" or tv == "string" end
-
 local function SaveConfig()
 	pcall(function()
-		if typeof(writefile) ~= "function" then Notify("writefile недоступен", Th.Sub); return end
-		local cfg = {Settings = {}, Modules = {}, Binds = {}, Lang = Lang, Theme = ThIdx}
-		for k, v in pairs(S) do if IsJsonSafe(v) then cfg.Settings[k] = v end end
-		for k, mod in pairs(Modules) do
-			if mod and type(mod.get) == "function" then
-				local okG, val = pcall(mod.get)
-				if okG and IsJsonSafe(val) then cfg.Modules[k] = val end
-			end
-		end
-		for k, bd in pairs(Binds) do if typeof(bd) == "EnumItem" then cfg.Binds[k] = bd.Name end end
-		writefile(CONFIG_PATH, HttpS:JSONEncode(cfg))
-		Notify("Конфиг сохранён", Th.Ok)
+		if typeof(writefile) ~= "function" then return end
+		local cfg = {MusicOn = S.MusicOn, MusicIdx = S.MusicIdx, MusicVol = S.MusicVol, WS = S.WS, JP = S.JP}
+		writefile(CONFIG_PATH, HttpS:JSONEncode(cfg)); Notify("Конфиг сохранён", Th.Ok)
 	end)
 end
-
 local function LoadConfig()
 	pcall(function()
-		if typeof(readfile) ~= "function" or typeof(isfile) ~= "function" then Notify("readfile недоступен", Th.Sub); return end
-		if not isfile(CONFIG_PATH) then Notify("Конфиг не найден", Th.Sub); return end
-		local raw = readfile(CONFIG_PATH)
-		if type(raw) ~= "string" or raw == "" then Notify("Конфиг пуст", Th.Sub); return end
-		local cfg = HttpS:JSONDecode(raw)
-		if type(cfg) ~= "table" then Notify("Ошибка конфига", Th.Sub); return end
-		if type(cfg.Settings) == "table" then
-			for k, v in pairs(cfg.Settings) do if S[k] ~= nil and IsJsonSafe(v) then S[k] = v end end
+		if typeof(readfile) ~= "function" or typeof(isfile) ~= "function" or not isfile(CONFIG_PATH) then return end
+		local cfg = HttpS:JSONDecode(readfile(CONFIG_PATH))
+		if type(cfg) == "table" then
+			if type(cfg.MusicOn) == "boolean" then S.MusicOn = cfg.MusicOn end
+			if type(cfg.MusicIdx) == "number" then S.MusicIdx = math.clamp(cfg.MusicIdx, 1, #MusicTracks) end
+			if type(cfg.MusicVol) == "number" then S.MusicVol = math.clamp(cfg.MusicVol, 0.02, 1) end
+			if type(cfg.WS) == "number" then S.WS = cfg.WS end
+			if type(cfg.JP) == "number" then S.JP = cfg.JP end
 		end
-		if type(cfg.Binds) == "table" then
-			Binds = {}
-			for k, v in pairs(cfg.Binds) do pcall(function() if Enum.KeyCode[v] then Binds[k] = Enum.KeyCode[v] end end) end
-		end
-		if type(cfg.Modules) == "table" then
-			for k, val in pairs(cfg.Modules) do
-				local mod = Modules[k]
-				if mod and type(mod.set) == "function" and IsJsonSafe(val) then pcall(mod.set, val) end
-			end
-		end
-		Notify("Конфиг загружен", Th.Ok)
+		ApplyMusic(); Notify("Конфиг загружен", Th.Ok)
 	end)
 end
 
--- === CLASSIC MULTI-COLUMN GLASS WINDOW ===
-local CI = New("TextButton", {
-	Size = UDim2.new(0, 54, 0, 54),
-	Position = UDim2.new(0, 18, 0.24, 0),
-	BackgroundColor3 = Color3.fromRGB(18, 22, 32),
-	BackgroundTransparency = 0.14,
-	Text = "✦",
-	TextColor3 = Th.Cyan,
-	Font = Enum.Font.GothamBold,
-	TextSize = 22,
-	ZIndex = 30
-}, SG)
+-- === UI ===
+local CI = New("TextButton", {Size = UDim2.new(0, 54, 0, 54), Position = UDim2.new(0, 18, 0.24, 0), BackgroundColor3 = Color3.fromRGB(18, 22, 32), BackgroundTransparency = 0.14, Text = "✦", TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 22, ZIndex = 30}, SG)
 New("UICorner", {CornerRadius = UDim.new(1, 0)}, CI)
-local iS = New("UIStroke", {Color = Th.Cyan, Thickness = 1.8, Transparency = 0.2}, CI)
-New("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 42, 58)), ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 18, 28))}), Rotation = 90}, CI)
+New("UIStroke", {Color = Th.Cyan, Thickness = 1.8, Transparency = 0.2}, CI)
 
-local HS = New("Frame", {Size = UDim2.new(0, 760, 0, 340), Position = UDim2.new(0.5, -380, 0.5, -160), BackgroundTransparency = 1, Visible = false, ZIndex = 10}, SG)
+local HS = New("Frame", {Size = UDim2.new(0, 860, 0, 340), Position = UDim2.new(0.5, -430, 0.5, -160), BackgroundTransparency = 1, Visible = false, ZIndex = 10}, SG)
 local HSc = New("UIScale", {Scale = 0.86}, HS)
 local function FitS()
-	local vp = Cam and Cam.ViewportSize or Vector2.new(1280, 720)
-	return math.clamp(math.min((vp.X - 24) / 760, (vp.Y - 48) / 340, 1), 0.42, 1)
-end
-
-if Cam then
-	Track(Cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-		if S.Open then HSc.Scale = FitS() end
-	end))
-end
-
-local Dt = New("Folder", {Name = "Dots"}, HS)
-local OrD = {}
-for i = 1, 16 do
-	local d = New("Frame", {Size = UDim2.new(0, math.random(5, 11), 0, math.random(5, 11)), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = (i % 2 == 0) and Th.Cyan or Th.Ice, BackgroundTransparency = 0.52, BorderSizePixel = 0, ZIndex = 8}, Dt)
-	New("UICorner", {CornerRadius = UDim.new(1, 0)}, d)
-	table.insert(OrD, {D = d, A = (i / 16) * math.pi * 2, Sp = (0.55 + math.random() * 0.75) * ((i % 2 == 0) and 1 or -1), Rx = 355 + math.random(-20, 24), Ry = 155 + math.random(-15, 20)})
+	local c = workspace.CurrentCamera
+	local vp = c and c.ViewportSize or Vector2.new(1280, 720)
+	return math.clamp(math.min((vp.X - 24) / 860, (vp.Y - 48) / 340, 1), 0.42, 1)
 end
 
 local CR = New("Frame", {Size = UDim2.new(1, 0, 1, -44), BackgroundTransparency = 1, ZIndex = 12}, HS)
-New("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 10)}, CR)
-local AItems = {}
-local ACols = {}
+New("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 8)}, CR)
 local SlD = nil
 Track(UIS.InputChanged:Connect(function(i)
 	if SlD and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then SlD(i.Position.X) end
@@ -1067,854 +568,161 @@ Track(UIS.InputEnded:Connect(function(i)
 end))
 
 local function Col(k, g)
-	local c = New("Frame", {Size = UDim2.new(0, 142, 1, 0), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.08, BorderSizePixel = 0, ZIndex = 12}, CR)
+	local c = New("Frame", {Size = UDim2.new(0, 134, 1, 0), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.08, BorderSizePixel = 0, ZIndex = 12}, CR)
 	New("UICorner", {CornerRadius = UDim.new(0, 12)}, c)
 	New("UIStroke", {Color = Th.Br, Transparency = 0.35, Thickness = 1.1}, c)
-	New("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Th.PanelTop), ColorSequenceKeypoint.new(1, Th.Panel)}), Rotation = 90}, c)
-	local h = New("TextLabel", {Size = UDim2.new(1, -16, 0, 28), Position = UDim2.new(0, 8, 0, 4), BackgroundTransparency = 1, Text = g .. "  " .. T(k), TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13}, c)
-	table.insert(ACols, {K = k, H = h, G = g})
-
-	local ln = New("Frame", {Size = UDim2.new(1, -16, 0, 1), Position = UDim2.new(0, 8, 0, 32), BackgroundColor3 = Th.Cyan, BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 13}, c)
-
-	local sc = New("ScrollingFrame", {Size = UDim2.new(1, -10, 1, -38), Position = UDim2.new(0, 5, 0, 38), BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollBarImageColor3 = Th.Cyan, CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 13}, c)
-	New("UIListLayout", {Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder}, sc)
+	New("TextLabel", {Size = UDim2.new(1, -14, 0, 28), Position = UDim2.new(0, 7, 0, 4), BackgroundTransparency = 1, Text = g .. " " .. T(k), TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13}, c)
+	local sc = New("ScrollingFrame", {Size = UDim2.new(1, -10, 1, -38), Position = UDim2.new(0, 5, 0, 38), BackgroundTransparency = 1, ScrollBarThickness = 2, CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 13}, c)
+	New("UIListLayout", {Padding = UDim.new(0, 3)}, sc)
 
 	local function Add(key, tog, init, cb, sl)
 		local act = init or false
 		local ct = New("Frame", {Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1, ClipsDescendants = true, ZIndex = 14}, sc)
 		local r = New("TextButton", {Size = UDim2.new(1, 0, 0, 28), BackgroundColor3 = act and Th.Act or Th.Row, BackgroundTransparency = act and 0.08 or 0.25, BorderSizePixel = 0, Text = "", ZIndex = 14}, ct)
 		New("UICorner", {CornerRadius = UDim.new(0, 7)}, r)
-		local lb = New("TextLabel", {Size = UDim2.new(1, -26, 1, 0), Position = UDim2.new(0, 10, 0, 0), BackgroundTransparency = 1, Text = T(key), TextColor3 = act and Th.ActT or Th.Txt, Font = Enum.Font.GothamMedium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 15}, r)
-		local ar = New("TextLabel", {Size = UDim2.new(0, 18, 1, 0), Position = UDim2.new(1, -20, 0, 0), BackgroundTransparency = 1, Text = tog and (act and "•" or "›") or "→", TextColor3 = act and Th.ActT or Th.Sub, Font = Enum.Font.GothamBold, TextSize = 13, ZIndex = 15}, r)
+		local lb = New("TextLabel", {Size = UDim2.new(1, -24, 1, 0), Position = UDim2.new(0, 8, 0, 0), BackgroundTransparency = 1, Text = T(key), TextColor3 = act and Th.ActT or Th.Txt, Font = Enum.Font.GothamMedium, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 15}, r)
+		local ar = New("TextLabel", {Size = UDim2.new(0, 16, 1, 0), Position = UDim2.new(1, -18, 0, 0), BackgroundTransparency = 1, Text = tog and (act and "•" or "›") or "→", TextColor3 = act and Th.ActT or Th.Sub, Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 15}, r)
 
-		local sbList = {}
-		local sbH = 32
-		local stw = nil
-
-		local function MakeSliderBox(sCfg, idx)
-			local sBox = New("Frame", {Size = UDim2.new(1, 0, 0, sbH), Position = UDim2.new(0, 0, 0, 28 + (idx - 1) * (sbH + 2)), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.1, BorderSizePixel = 0, ZIndex = 14}, ct)
+		local sbH, stw = 32, nil
+		local sBox = nil
+		if tog and sl then
+			sBox = New("Frame", {Size = UDim2.new(1, 0, 0, sbH), Position = UDim2.new(0, 0, 0, 30), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.1, ZIndex = 14}, ct)
 			New("UICorner", {CornerRadius = UDim.new(0, 7)}, sBox)
-			New("UIStroke", {Color = Th.Br, Transparency = 0.55, Thickness = 1}, sBox)
-			local sL = New("TextLabel", {Size = UDim2.new(1, -12, 0, 13), Position = UDim2.new(0, 8, 0, 3), BackgroundTransparency = 1, Text = (sCfg.L or "V") .. ": " .. tostring(sCfg.D), TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 15}, sBox)
-			local tk = New("TextButton", {Size = UDim2.new(1, -16, 0, 11), Position = UDim2.new(0, 8, 0, 17), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.15, BorderSizePixel = 0, Text = "", ZIndex = 15}, sBox)
+			local sL = New("TextLabel", {Size = UDim2.new(1, -10, 0, 13), Position = UDim2.new(0, 6, 0, 3), BackgroundTransparency = 1, Text = (sl.L or "V") .. ": " .. tostring(sl.D), TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 15}, sBox)
+			local tk = New("TextButton", {Size = UDim2.new(1, -12, 0, 11), Position = UDim2.new(0, 6, 0, 17), BackgroundColor3 = Th.Row, Text = "", ZIndex = 15}, sBox)
 			New("UICorner", {CornerRadius = UDim.new(1, 0)}, tk)
-			local ir = math.clamp((sCfg.D - sCfg.Mn) / math.max(sCfg.Mx - sCfg.Mn, 0.0001), 0, 1)
-			local fl = New("Frame", {Size = UDim2.new(ir, 0, 1, 0), BackgroundColor3 = Th.Cyan, BorderSizePixel = 0, ZIndex = 16}, tk)
+			local ir = math.clamp((sl.D - sl.Mn) / math.max(sl.Mx - sl.Mn, 0.0001), 0, 1)
+			local fl = New("Frame", {Size = UDim2.new(ir, 0, 1, 0), BackgroundColor3 = Th.Cyan, ZIndex = 16}, tk)
 			New("UICorner", {CornerRadius = UDim.new(1, 0)}, fl)
 			local function AX(px)
 				local ap = tk.AbsolutePosition.X; local as = math.max(tk.AbsoluteSize.X, 1)
-				local rr = math.clamp((px - ap) / as, 0, 1); local rv = sCfg.Mn + rr * (sCfg.Mx - sCfg.Mn)
-				local stp = sCfg.S or 1; local sn = math.floor((rv / stp) + 0.5) * stp
-				if sCfg.Dc then local m = 10 ^ sCfg.Dc; sn = math.floor(sn * m + 0.5) / m else sn = math.floor(sn + 0.5) end
-				sn = math.clamp(sn, sCfg.Mn, sCfg.Mx)
-				TS:Create(fl, TweenInfo.new(0.08), {Size = UDim2.new((sn - sCfg.Mn) / math.max(sCfg.Mx - sCfg.Mn, 0.0001), 0, 1, 0)}):Play()
-				sL.Text = (sCfg.L or "V") .. ": " .. tostring(sn)
-				if sCfg.C then pcall(sCfg.C, sn) end
+				local rr = math.clamp((px - ap) / as, 0, 1); local rv = sl.Mn + rr * (sl.Mx - sl.Mn)
+				local stp = sl.S or 1; local sn = math.clamp(math.floor((rv / stp) + 0.5) * stp, sl.Mn, sl.Mx)
+				fl.Size = UDim2.new((sn - sl.Mn) / math.max(sl.Mx - sl.Mn, 0.0001), 0, 1, 0)
+				sL.Text = (sl.L or "V") .. ": " .. tostring(sn)
+				if sl.C then pcall(sl.C, sn) end
 			end
-			tk.InputBegan:Connect(function(inp)
-				if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then AX(inp.Position.X); SlD = AX end
-			end)
-			return sBox
+			tk.InputBegan:Connect(function(inp) if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then AX(inp.Position.X); SlD = AX end end)
 		end
 
-		if tog and sl then
-			local listCfg = (sl.Mn ~= nil) and {sl} or sl
-			for idx, sCfg in ipairs(listCfg) do
-				table.insert(sbList, MakeSliderBox(sCfg, idx))
-			end
-		end
-
-		local function Ref(anim)
-			local tgtBg = act and Th.Act or Th.Row
-			local tgtTr = act and 0.08 or 0.25
-			local tgtTxt = act and Th.ActT or Th.Txt
-			local tgtArr = act and Th.ActT or Th.Sub
-			if anim then
-				TS:Create(r, TweenInfo.new(0.16, Enum.EasingStyle.Quad), {BackgroundColor3 = tgtBg, BackgroundTransparency = tgtTr}):Play()
-				TS:Create(lb, TweenInfo.new(0.16, Enum.EasingStyle.Quad), {TextColor3 = tgtTxt}):Play()
-				TS:Create(ar, TweenInfo.new(0.16, Enum.EasingStyle.Quad), {TextColor3 = tgtArr}):Play()
-			else
-				r.BackgroundColor3 = tgtBg; r.BackgroundTransparency = tgtTr
-				lb.TextColor3 = tgtTxt; ar.TextColor3 = tgtArr
-			end
+		local function Ref()
+			r.BackgroundColor3 = act and Th.Act or Th.Row; lb.TextColor3 = act and Th.ActT or Th.Txt; ar.TextColor3 = act and Th.ActT or Th.Sub
 			if tog then ar.Text = act and "•" or "›" end
-			if #sbList > 0 then
-				local th = act and (28 + #sbList * (sbH + 2)) or 28
+			if sBox then
+				local th = act and (28 + sbH + 2) or 28
 				if stw then stw:Cancel() end
-				stw = TS:Create(ct, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(1, 0, 0, th)}); stw:Play()
+				stw = TS:Create(ct, TweenInfo.new(0.16), {Size = UDim2.new(1, 0, 0, th)}); stw:Play()
 			end
 		end
-
-		local function SetState(val) act = val; Ref(true) end
-
-		r.MouseEnter:Connect(function()
-			if not act then TS:Create(r, TweenInfo.new(0.14), {BackgroundColor3 = Th.RowHover, BackgroundTransparency = 0.18}):Play() end
-		end)
-		r.MouseLeave:Connect(function()
-			if not act then TS:Create(r, TweenInfo.new(0.14), {BackgroundColor3 = Th.Row, BackgroundTransparency = 0.25}):Play() end
-		end)
-
-		if act and #sbList > 0 then ct.Size = UDim2.new(1, 0, 0, 28 + #sbList * (sbH + 2)) end
-		local db = false
+		local function SetState(val) act = val; Ref() end
 		r.Activated:Connect(function()
-			if db then return end
-			db = true; task.delay(0.08, function() db = false end)
-			if tog then
-				act = not act; Ref(true)
-				pcall(cb, act, SetState)
-				pcall(Notify, T(key) .. (act and ": ON" or ": OFF"), act and Th.Cyan or Th.Sub)
-			else
-				pcall(cb, lb)
-			end
+			if tog then act = not act; Ref(); pcall(cb, act, SetState); Notify(T(key) .. (act and ": ON" or ": OFF"), act and Th.Cyan or Th.Sub)
+			else pcall(cb, lb) end
 		end)
-
-		if tog then
-			Modules[key] = {
-				get = function() return act end,
-				set = function(val) if act ~= val then act = val; Ref(true); pcall(cb, act, SetState) end end
-			}
-		end
-
-		table.insert(AItems, {R = ct, L = lb, K = key})
+		if tog then Modules[key] = {get = function() return act end, set = function(val) if act ~= val then act = val; Ref(); pcall(cb, act, SetState) end end} end
 	end
 	return Add
 end
 
--- SEARCH
-local SB = New("TextBox", {Size = UDim2.new(0, 240, 0, 28), Position = UDim2.new(0.5, -120, 1, -36), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.08, Text = "", PlaceholderText = T("Search"), TextColor3 = Th.Txt, PlaceholderColor3 = Th.Sub, Font = Enum.Font.GothamMedium, TextSize = 11, ClearTextOnFocus = false, ZIndex = 14}, HS)
-New("UICorner", {CornerRadius = UDim.new(0, 14)}, SB)
-New("UIStroke", {Color = Th.Br, Transparency = 0.35, Thickness = 1}, SB)
-SB:GetPropertyChangedSignal("Text"):Connect(function()
-	local q = string.lower(SB.Text or "")
-	for _, e in ipairs(AItems) do
-		e.R.Visible = (q == "") or (string.find(string.lower(T(e.K)), q, 1, true) ~= nil)
-	end
-end)
-
--- LANGS
-local DelayBox = nil
-local LR = New("Frame", {Size = UDim2.new(0, 132, 0, 28), Position = UDim2.new(1, -146, 1, -36), BackgroundTransparency = 1, ZIndex = 14}, HS)
-New("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 4)}, LR)
-local LBs = {}
-local function AddL(cd)
-	local b = New("TextButton", {Size = UDim2.new(0, 30, 1, 0), BackgroundColor3 = (Lang == cd) and Th.Act or Th.Row, BackgroundTransparency = (Lang == cd) and 0.08 or 0.25, BorderSizePixel = 0, Text = string.upper(cd), TextColor3 = (Lang == cd) and Th.ActT or Th.Sub, Font = Enum.Font.GothamBold, TextSize = 9, ZIndex = 15}, LR)
-	New("UICorner", {CornerRadius = UDim.new(0, 5)}, b)
-	b.MouseButton1Click:Connect(function()
-		Lang = cd
-		for c, bt in pairs(LBs) do
-			TS:Create(bt, TweenInfo.new(0.15), {BackgroundColor3 = (c == cd) and Th.Act or Th.Row, TextColor3 = (c == cd) and Th.ActT or Th.Sub}):Play()
-		end
-		for _, it in ipairs(AItems) do if it.L then it.L.Text = T(it.K) end end
-		for _, c in ipairs(ACols) do c.H.Text = c.G .. "  " .. T(c.K) end
-		SB.PlaceholderText = T("Search"); STitle.Text = T("ScanTitle"); BTitle.Text = T("BindPanelTitle"); AITaskBox.PlaceholderText = T("AITaskPH")
-		if DelayBox then DelayBox.PlaceholderText = T("SpamDelay") end
-	end)
-	LBs[cd] = b
-end
-AddL("ru"); AddL("en")
-
--- HUD
-local CH = New("Frame", {Size = UDim2.new(0, 7, 0, 7), Position = UDim2.new(0.5, -3.5, 0.5, -3.5), BackgroundColor3 = Th.Cyan, BorderSizePixel = 0, Visible = false, ZIndex = 7}, SG)
-New("UICorner", {CornerRadius = UDim.new(1, 0)}, CH)
-local ChH = New("Frame", {Size = UDim2.new(0, 16, 0, 2), Position = UDim2.new(0.5, -8, 0.5, -1), BackgroundColor3 = Th.Cyan, BorderSizePixel = 0, Visible = false, ZIndex = 7}, SG)
-local ChV = New("Frame", {Size = UDim2.new(0, 2, 0, 16), Position = UDim2.new(0.5, -1, 0.5, -8), BackgroundColor3 = Th.Cyan, BorderSizePixel = 0, Visible = false, ZIndex = 7}, SG)
-local ChC = New("Frame", {Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(0.5, -12, 0.5, -12), BackgroundTransparency = 1, Visible = false, ZIndex = 7}, SG)
-New("UICorner", {CornerRadius = UDim.new(1, 0)}, ChC)
-local ChSt = New("UIStroke", {Color = Th.Cyan, Thickness = 1.5}, ChC)
-local function UpCH() local m = S.CHM; CH.Visible = S.CH and m == 1; ChH.Visible = S.CH and m == 2; ChV.Visible = S.CH and m == 2; ChC.Visible = S.CH and m == 3 end
-
-local FOV = New("Frame", {Size = UDim2.new(0, S.FOVR * 2, 0, S.FOVR * 2), Position = UDim2.new(0.5, -S.FOVR, 0.5, -S.FOVR), BackgroundTransparency = 1, Visible = false, ZIndex = 6}, SG)
-New("UICorner", {CornerRadius = UDim.new(1, 0)}, FOV)
-local FSt = New("UIStroke", {Color = Th.Cyan, Thickness = 1.2, Transparency = 0.4}, FOV)
-local function UpFOV() FOV.Size = UDim2.new(0, S.FOVR * 2, 0, S.FOVR * 2); FOV.Position = UDim2.new(0.5, -S.FOVR, 0.5, -S.FOVR); FOV.Visible = S.FOV end
-
-local STB = New("TextLabel", {Size = UDim2.new(0, 160, 0, 28), Position = UDim2.new(1, -172, 0, 52), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.12, TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 11, Visible = false, ZIndex = 15}, SG)
-New("UICorner", {CornerRadius = UDim.new(0, 8)}, STB)
-New("UIStroke", {Color = Th.Br, Thickness = 1, Transparency = 0.4}, STB)
-
-local WM = New("TextLabel", {Size = UDim2.new(0, 240, 0, 24), Position = UDim2.new(0, 10, 0, 52), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.16, TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, Visible = false, ZIndex = 15}, SG)
-New("UICorner", {CornerRadius = UDim.new(0, 6)}, WM)
-local WMSt = New("UIStroke", {Color = Th.Cyan, Transparency = 0.5, Thickness = 1}, WM)
-
--- CHAT PANEL
-local CP = New("Frame", {Size = UDim2.new(0, 280, 0, 200), Position = UDim2.new(0.5, -140, 0.5, -100), BackgroundColor3 = Th.Panel, BackgroundTransparency = 0.03, BorderSizePixel = 0, Visible = false, ZIndex = 150}, SG)
-New("UICorner", {CornerRadius = UDim.new(0, 12)}, CP)
-New("UIStroke", {Color = Th.Cyan, Thickness = 1.4, Transparency = 0.35}, CP)
-New("UIGradient", {Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Th.PanelTop), ColorSequenceKeypoint.new(1, Th.Panel)}), Rotation = 90}, CP)
-Drag(CP, CP, nil, false)
-New("TextLabel", {Size = UDim2.new(1, -40, 0, 32), Position = UDim2.new(0, 14, 0, 0), BackgroundTransparency = 1, Text = T("Chat"), TextColor3 = Th.Cyan, Font = Enum.Font.GothamBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 151}, CP)
-local CC = New("TextButton", {Size = UDim2.new(0, 26, 0, 26), Position = UDim2.new(1, -34, 0, 3), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.25, BorderSizePixel = 0, Text = "X", TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 12, ZIndex = 151}, CP)
-New("UICorner", {CornerRadius = UDim.new(0, 5)}, CC)
-CC.MouseButton1Click:Connect(function() CP.Visible = false end)
-
-local CI2 = New("TextBox", {Size = UDim2.new(1, -24, 0, 32), Position = UDim2.new(0, 12, 0, 38), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.25, Text = "", PlaceholderText = T("Msg"), TextColor3 = Th.Txt, PlaceholderColor3 = Th.Sub, Font = Enum.Font.GothamMedium, TextSize = 12, ClearTextOnFocus = false, ZIndex = 151}, CP)
-New("UICorner", {CornerRadius = UDim.new(0, 6)}, CI2)
-New("UIStroke", {Color = Th.Br, Transparency = 0.5, Thickness = 1}, CI2)
-CI2:GetPropertyChangedSignal("Text"):Connect(function() if CI2.Text ~= "" then S.SpamMsg = CI2.Text end end)
-
-DelayBox = New("TextBox", {Size = UDim2.new(1, -24, 0, 28), Position = UDim2.new(0, 12, 0, 76), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.25, Text = tostring(S.SpamD or 2), PlaceholderText = T("SpamDelay"), TextColor3 = Th.Cyan, PlaceholderColor3 = Th.Sub, Font = Enum.Font.GothamBold, TextSize = 11, ClearTextOnFocus = false, ZIndex = 151}, CP)
-New("UICorner", {CornerRadius = UDim.new(0, 6)}, DelayBox)
-New("UIStroke", {Color = Th.Br, Transparency = 0.5, Thickness = 1}, DelayBox)
-DelayBox.FocusLost:Connect(function()
-	local num = tonumber(string.gsub(tostring(DelayBox.Text or ""), ",", "."))
-	S.SpamD = num and math.clamp(num, 0.25, 3600) or (S.SpamD or 2)
-	DelayBox.Text = tostring(S.SpamD)
-end)
-
-local CSB = New("TextButton", {Size = UDim2.new(1, -24, 0, 30), Position = UDim2.new(0, 12, 0, 112), BackgroundColor3 = Th.Cyan, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = T("Send"), TextColor3 = Color3.fromRGB(10, 12, 18), Font = Enum.Font.GothamBold, TextSize = 11, ZIndex = 151}, CP)
-New("UICorner", {CornerRadius = UDim.new(0, 6)}, CSB)
-CSB.MouseButton1Click:Connect(function() if CI2.Text ~= "" then S.SpamMsg = CI2.Text; SendC(CI2.Text); CI2.Text = "" end end)
-
-local STog = New("TextButton", {Size = UDim2.new(1, -24, 0, 28), Position = UDim2.new(0, 12, 0, 150), BackgroundColor3 = Th.Row, BackgroundTransparency = 0.25, BorderSizePixel = 0, Text = T("ChatSpam") .. ": OFF", TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 11, ZIndex = 151}, CP)
-New("UICorner", {CornerRadius = UDim.new(0, 6)}, STog)
-STog.MouseButton1Click:Connect(function()
-	local num = tonumber(string.gsub(tostring(DelayBox.Text or ""), ",", "."))
-	if num then S.SpamD = math.clamp(num, 0.25, 3600); DelayBox.Text = tostring(S.SpamD) end
-	if CI2.Text ~= "" then S.SpamMsg = CI2.Text end
-	S.Spam = not S.Spam; SetSp(S.Spam)
-	STog.Text = T("ChatSpam") .. ": " .. (S.Spam and "ON" or "OFF")
-	STog.BackgroundColor3 = S.Spam and Th.Act or Th.Row
-end)
-
--- === HEADS / HITBOXES / FLIGHT / SPIDER / NOCLIP / FLING / ESP / AIM ===
-local sHeads = {}
-local function ClHeads()
-	for h, i in pairs(sHeads) do
-		pcall(function()
-			if h and h.Parent then
-				h.Size = i.S; h.Transparency = i.T; h.CanCollide = i.C
-				if i.mesh and i.mesh.Parent and i.meshScale then i.mesh.Scale = i.meshScale end
-			end
-		end)
-		sHeads[h] = nil
-	end
-end
-
-local function GetTargetHead(ch)
-	if not ch then return nil end
-	local hd = ch:FindFirstChild("Head")
-	if hd and hd:IsA("BasePart") then return hd end
-	for _, pt in ipairs(ch:GetChildren()) do
-		if pt:IsA("BasePart") and string.find(string.lower(pt.Name), "head", 1, true) then return pt end
-	end
-	return nil
-end
-
-local function ApplyHeadMod(hd, targetSize, trans, bigHeadMode)
-	if not hd or not hd:IsA("BasePart") then return end
-	if not sHeads[hd] then
-		local sm = hd:FindFirstChildOfClass("SpecialMesh")
-		sHeads[hd] = {S = hd.Size, T = hd.Transparency, C = hd.CanCollide, mesh = sm, meshScale = sm and sm.Scale or nil}
-	end
-	pcall(function()
-		hd.CanCollide = false; hd.Transparency = trans
-		hd.Size = Vector3.new(targetSize, targetSize, targetSize)
-		if bigHeadMode then
-			local sm = hd:FindFirstChildOfClass("SpecialMesh")
-			if sm then
-				local ratio = math.clamp(targetSize / 2, 1, 5)
-				sm.Scale = Vector3.new(ratio, ratio, ratio)
-			end
-		end
-	end)
-end
-
-local function UpdateHeadsAndHitboxes()
-	if not S.HitBox and not S.BigHead then
-		if next(sHeads) ~= nil then ClHeads() end
-		return
-	end
-	local activeHeads = {}
-	for _, pl in ipairs(Players:GetPlayers()) do
-		if pl ~= LP then
-			local isTeammate = (S.Team and LP.Team and pl.Team == LP.Team)
-			if not isTeammate and pl.Character then
-				local hm = pl.Character:FindFirstChildOfClass("Humanoid")
-				if not hm or hm.Health > 0 then
-					local hd = GetTargetHead(pl.Character)
-					if hd then
-						activeHeads[hd] = true
-						ApplyHeadMod(hd, S.HitBox and S.BoxSize or 4.5, S.HitBox and 0.65 or 0.25, S.BigHead)
-					end
-				end
-			end
-		end
-	end
-	for hd, info in pairs(sHeads) do
-		if not activeHeads[hd] then
-			pcall(function()
-				if hd and hd.Parent then
-					hd.Size = info.S; hd.Transparency = info.T; hd.CanCollide = info.C
-					if info.mesh and info.mesh.Parent and info.meshScale then info.mesh.Scale = info.meshScale end
-				end
-			end)
-			sHeads[hd] = nil
-		end
-	end
-end
-
-local FlyC = nil
-local function StopFly()
-	if FlyC then pcall(function() FlyC:Disconnect() end); FlyC = nil end
-	local hr = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-	if hr then
-		local o = hr:FindFirstChild("FL_BV")
-		if o then pcall(function() o:Destroy() end) end
-	end
-end
-
-local function SetFly(on)
-	S.Fly = on
-	StopFly()
-	if not on then return end
-	pcall(function()
-		local ch = LP.Character
-		local hr = ch and ch:FindFirstChild("HumanoidRootPart")
-		local hm = ch and ch:FindFirstChildOfClass("Humanoid")
-		if hr and hm then
-			local bv = New("BodyVelocity", {Name = "FL_BV", MaxForce = Vector3.new(1e5, 1e5, 1e5), Velocity = Vector3.zero}, hr)
-			FlyC = Track(RS.RenderStepped:Connect(function()
-				if not S.Fly or not hr or not hr.Parent then
-					StopFly()
-					return
-				end
-				local mv = Vector3.zero
-				if UIS:IsKeyDown(Enum.KeyCode.W) then mv = mv + Cam.CFrame.LookVector end
-				if UIS:IsKeyDown(Enum.KeyCode.S) then mv = mv - Cam.CFrame.LookVector end
-				if UIS:IsKeyDown(Enum.KeyCode.A) then mv = mv - Cam.CFrame.RightVector end
-				if UIS:IsKeyDown(Enum.KeyCode.D) then mv = mv + Cam.CFrame.RightVector end
-				if UIS:IsKeyDown(Enum.KeyCode.Space) then mv = mv + Vector3.new(0, 1, 0) end
-				if mv.Magnitude < 0.1 and hm.MoveDirection.Magnitude > 0.1 then
-					local look = Cam.CFrame.LookVector
-					mv = Vector3.new(hm.MoveDirection.X, look.Y * 0.8, hm.MoveDirection.Z)
-				end
-				bv.Velocity = mv.Magnitude > 0.1 and (mv.Unit * S.FlyS) or Vector3.zero
-			end))
-		end
-	end)
-end
-
-local spA, spAO, spL, spW = nil, nil, nil, false
-local function ClSp()
-	if spA then pcall(function() spA:Destroy() end); spA = nil end
-	if spAO then pcall(function() spAO:Destroy() end); spAO = nil end
-	if spL then pcall(function() spL:Destroy() end); spL = nil end
-	local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
-	if hm then hm.AutoRotate = true end
-	spW = false
-end
-
-local function UpSp(ch, hr, hm)
-	if not S.Spider then if spW then ClSp() end return end
-	if not ch or not hr or not hm then return end
-	local p = RaycastParams.new(); p.FilterType = Enum.RaycastFilterType.Exclude; p.FilterDescendantsInstances = {ch}
-	local sd = (hm.MoveDirection.Magnitude > 0.1) and hm.MoveDirection.Unit or hr.CFrame.LookVector
-	local h = workspace:Raycast(hr.Position, sd * 3.5, p)
-	if h and math.abs(h.Normal.Y) < 0.5 then
-		local wn = h.Normal.Unit; local md = hm.MoveDirection
-		if md.Magnitude < 0.1 then md = Vector3.new(0, 1, 0) end
-		local cd = md - wn * md:Dot(wn)
-		if cd.Magnitude < 0.1 then cd = Vector3.new(0, 1, 0) - wn * wn.Y end
-		if cd.Magnitude < 0.1 then cd = Vector3.new(0, 1, 0) end
-		cd = cd.Unit
-		if not spA then
-			spA = New("Attachment", {}, hr)
-			spAO = New("AlignOrientation", {Attachment0 = spA, Mode = Enum.OrientationAlignmentMode.OneAttachment, MaxTorque = 1e7, RigidityEnabled = true}, hr)
-			spL = New("LinearVelocity", {Attachment0 = spA, MaxForce = 1e5}, hr)
-		end
-		hm.AutoRotate = false; spAO.CFrame = CFrame.lookAt(Vector3.zero, cd, wn); spL.VectorVelocity = cd * 28; spW = true
-	elseif spW then ClSp() end
-end
-
-local ncParts = {}
-local function ClNoclip()
-	for pt, orig in pairs(ncParts) do pcall(function() if pt and pt.Parent then pt.CanCollide = orig end end); ncParts[pt] = nil end
-end
-
-local flingConn = nil
-local function StopFling()
-	if flingConn then pcall(function() flingConn:Disconnect() end); flingConn = nil end
-end
-
-local function FlingNear()
-	StopFling()
-	local hr = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-	if not hr then return end
-	local nr, mn = nil, 25
-	for _, p in ipairs(Players:GetPlayers()) do
-		if p ~= LP and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
-			local d = (p.Character.HumanoidRootPart.Position - hr.Position).Magnitude
-			if d < mn then mn = d; nr = p.Character.HumanoidRootPart end
-		end
-	end
-	if not nr then Notify("Нет игроков рядом", Th.Sub); return end
-	hr.CFrame = nr.CFrame * CFrame.new(0, 0, 1)
-	local c = 0
-	flingConn = Track(RS.Heartbeat:Connect(function()
-		c = c + 1
-		if c > 60 or not hr or not hr.Parent then
-			StopFling()
-			return
-		end
-		hr.CFrame = hr.CFrame * CFrame.Angles(0, math.rad(60), 0)
-	end))
-end
-
-local eS = {}
-local function ClESP(p)
-	if eS[p] then
-		pcall(function()
-			if eS[p].H then eS[p].H:Destroy() end
-			if eS[p].B then eS[p].B:Destroy() end
-			if eS[p].HB then eS[p].HB:Destroy() end
-		end)
-		eS[p] = nil
-	end
-end
-
-local trS = {}
-local function ClTr() for p, l in pairs(trS) do pcall(function() l:Remove() end); trS[p] = nil end end
-
-local function UpTr()
-	if not Cam then return end
-	local vp = Cam.ViewportSize; local bt = Vector2.new(vp.X / 2, vp.Y)
-	if not S.Tracers then if next(trS) ~= nil then ClTr() end return end
-	for _, pl in ipairs(Players:GetPlayers()) do
-		if pl ~= LP then
-			local ch = pl.Character; local hr = ch and ch:FindFirstChild("HumanoidRootPart"); local hm = ch and ch:FindFirstChildOfClass("Humanoid")
-			if hr and hm and hm.Health > 0 then
-				if not trS[pl] then pcall(function() local l = Drawing.new("Line"); l.Thickness = 1.3; l.Color = Th.Cyan; trS[pl] = l end) end
-				local l = trS[pl]
-				if l then
-					local pos, os = Cam:WorldToViewportPoint(hr.Position)
-					if os then pcall(function() l.From = bt; l.To = Vector2.new(pos.X, pos.Y); l.Color = Th.Cyan; l.Visible = true end)
-					else pcall(function() l.Visible = false end) end
-				end
-			elseif trS[pl] then pcall(function() trS[pl]:Remove() end); trS[pl] = nil end
-		end
-	end
-end
-
-local function UpESP()
-	if not Cam then return end
-	for _, pl in ipairs(Players:GetPlayers()) do
-		if pl ~= LP then
-			local ch = pl.Character; local hr = ch and ch:FindFirstChild("HumanoidRootPart"); local hm = ch and ch:FindFirstChildOfClass("Humanoid")
-			if S.ESP and ch and hr and hm and hm.Health > 0 then
-				eS[pl] = eS[pl] or {}
-				if not eS[pl].H or eS[pl].H.Parent ~= ch then
-					if eS[pl].H then eS[pl].H:Destroy() end
-					eS[pl].H = New("Highlight", {FillColor = Th.Act, OutlineColor = Th.Txt, FillTransparency = 0.6}, ch)
-				end
-				if not eS[pl].B or eS[pl].B.Adornee ~= hr then
-					if eS[pl].B then eS[pl].B:Destroy() end
-					local bb = New("BillboardGui", {Adornee = hr, Size = UDim2.new(0, 120, 0, 22), StudsOffset = Vector3.new(0, 3, 0), AlwaysOnTop = true}, hr)
-					New("TextLabel", {Name = "T", Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, TextColor3 = Th.Txt, Font = Enum.Font.GothamBold, TextSize = 11}, bb)
-					eS[pl].B = bb
-				end
-				local tl = eS[pl].B:FindFirstChild("T")
-				if tl then tl.Text = pl.Name .. " [" .. math.floor((Cam.CFrame.Position - hr.Position).Magnitude) .. "m]" end
-			else ClESP(pl) end
-
-			if S.HealthBar and ch and hr and hm and hm.Health > 0 then
-				eS[pl] = eS[pl] or {}
-				if not eS[pl].HB or eS[pl].HB.Adornee ~= hr then
-					if eS[pl].HB then eS[pl].HB:Destroy() end
-					local hb = New("BillboardGui", {Adornee = hr, Size = UDim2.new(0, 70, 0, 6), StudsOffset = Vector3.new(0, 3.6, 0), AlwaysOnTop = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling}, hr)
-					local bg = New("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(20, 20, 28), BorderSizePixel = 0}, hb)
-					New("UICorner", {CornerRadius = UDim.new(1, 0)}, bg)
-					New("UIStroke", {Color = Color3.fromRGB(10, 10, 14), Thickness = 1}, bg)
-					local fill = New("Frame", {Name = "Fill", Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Th.Ok, BorderSizePixel = 0, ZIndex = 2}, bg)
-					New("UICorner", {CornerRadius = UDim.new(1, 0)}, fill)
-					eS[pl].HB = hb
-				end
-				local fill = eS[pl].HB:FindFirstChild("Fill", true)
-				if fill then
-					local ratio = math.clamp(hm.Health / math.max(hm.MaxHealth, 1), 0, 1)
-					fill.Size = UDim2.new(ratio, 0, 1, 0)
-					if ratio > 0.6 then fill.BackgroundColor3 = Th.Ok
-					elseif ratio > 0.3 then fill.BackgroundColor3 = Color3.fromRGB(255, 200, 60)
-					else fill.BackgroundColor3 = Color3.fromRGB(255, 80, 80) end
-				end
-			elseif eS[pl] and eS[pl].HB then
-				eS[pl].HB:Destroy(); eS[pl].HB = nil
-			end
-		end
-	end
-end
-
-Track(Players.PlayerRemoving:Connect(function(p)
-	ClESP(p)
-	if trS[p] then pcall(function() trS[p]:Remove() end); trS[p] = nil end
-end))
-
-local function HasClearLineToTarget(targetChar, targetPart)
-	if not S.Wall then return true end
-	if not Cam or not targetChar or not targetPart then return true end
-	local origin = Cam.CFrame.Position
-	local dir = targetPart.Position - origin
-	if dir.Magnitude < 0.25 then return true end
-
-	local ignoreList = {}
-	if LP.Character then table.insert(ignoreList, LP.Character) end
-	if ringAnchorPart then table.insert(ignoreList, ringAnchorPart) end
-
-	local rp = RaycastParams.new()
-	rp.FilterType = Enum.RaycastFilterType.Exclude
-	rp.FilterDescendantsInstances = ignoreList
-
-	local curOrigin = origin
-	local remaining = dir
-	for _ = 1, 4 do
-		local hit = workspace:Raycast(curOrigin, remaining, rp)
-		if not hit then return true end
-		if hit.Instance and hit.Instance:IsDescendantOf(targetChar) then return true end
-		local part = hit.Instance
-		local isThinProp = part and (part.Transparency >= 0.85 or not part.CanCollide or part.Name == "Handle")
-		if not isThinProp then return false end
-		local advance = (hit.Position - curOrigin).Magnitude + 0.15
-		if advance >= remaining.Magnitude then return true end
-		curOrigin = hit.Position + remaining.Unit * 0.15
-		remaining = targetPart.Position - curOrigin
-	end
-	return false
-end
-
-local function BestT()
-	if not (S.SilentAim or S.Trig) or not Cam then return nil end
-	local ct = Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2)
-	local bh, bd = nil, S.FOVR
-	for _, pl in ipairs(Players:GetPlayers()) do
-		if pl ~= LP then
-			local ch = pl.Character
-			local hd = GetTargetHead(ch) or (ch and ch:FindFirstChild("HumanoidRootPart"))
-			local hm = ch and ch:FindFirstChildOfClass("Humanoid")
-			if hd and hm and hm.Health > 0 and not (S.Team and LP.Team and pl.Team == LP.Team) then
-				local pos, vs = Cam:WorldToViewportPoint(hd.Position)
-				if vs then
-					local d = (Vector2.new(pos.X, pos.Y) - ct).Magnitude
-					if d < bd and HasClearLineToTarget(ch, hd) then
-						bd = d; bh = hd
-					end
-				end
-			end
-		end
-	end
-	return bh
-end
-
-local function IsAimingMobileOrPC()
-	if UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then return true end
-	local vp = Cam and Cam.ViewportSize or Vector2.new(1280, 720)
-	for _, touch in ipairs(UIS:GetTouches()) do
-		if touch.Position.X > vp.X * 0.5 then return true end
-	end
-	return false
-end
-
-local function HookResp()
-	local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
-	if not hm then return end
-	hm.Died:Connect(function()
-		if S.AutoResp then task.wait(0.5); pcall(function() LP:LoadCharacter() end) end
-	end)
-end
-
-Track(LP.CharacterAdded:Connect(function()
-	ClearRing()
-	StopFly()
-	StopFling()
-	task.wait(0.6)
-	pcall(HookResp)
-	if S.Ring then SetRing(true) end
-	if S.Fly then SetFly(true) end
-	if S.ZG then pcall(function() workspace.Gravity = 38 end) end
-	if S.FB then pcall(function() L.Brightness = 2; L.GlobalShadows = false end) end
-	if S.NoFog then pcall(function() L.FogEnd = 100000 end) end
-end))
-
-local function AppTh(i)
-	ThIdx = i
-	local p = Pal[i]; if not p then return end
-	Th.Cyan = p.c
-	iS.Color = p.c; CI.TextColor3 = p.c
-	AIStroke.Color = p.c; AITitle.TextColor3 = p.c; AIDot.BackgroundColor3 = p.c; AIRunBtn.BackgroundColor3 = p.c
-	CH.BackgroundColor3 = p.c; ChH.BackgroundColor3 = p.c; ChV.BackgroundColor3 = p.c; ChSt.Color = p.c
-	FSt.Color = p.c; WM.TextColor3 = p.c; WMSt.Color = p.c
-	for _, l in pairs(trS) do pcall(function() l.Color = p.c end) end
-end
-
--- COLUMNS
 local AddC = Col("Combat", "⚔")
 local AddM = Col("Move", "⚡")
 local AddR = Col("Render", "👁")
 local AddP = Col("Player", "👤")
+local AddMu = Col("Music", "🎵")
 local AddX = Col("Misc", "⚙")
 
-AddC("FLAI", true, false, function(v) SetFLAI(v) end, {L = "Range", Mn = 30, Mx = 300, S = 10, D = S.AIRange, C = function(v) S.AIRange = v end})
 AddC("SilentAim", true, false, function(v) S.SilentAim = v end)
 AddC("TriggerBot", true, false, function(v) S.Trig = v end)
-AddC("Fling", false, false, function() FlingNear() end)
 AddC("WallCheck", true, false, function(v) S.Wall = v end)
 AddC("TeamCheck", true, true, function(v) S.Team = v end)
-AddC("HitBox", true, false, function(v) S.HitBox = v; UpdateHeadsAndHitboxes() end, {L = "Size", Mn = 2, Mx = 25, S = 1, D = S.BoxSize, C = function(v) S.BoxSize = v; UpdateHeadsAndHitboxes() end})
-AddC("BoxSize", false, false, function(l) S.BoxSize = (S.BoxSize == 6) and 10 or 6; if l then l.Text = T("BoxSize") .. ": " .. S.BoxSize end; UpdateHeadsAndHitboxes() end)
-AddC("FOVRing", true, false, function(v) S.FOV = v; UpFOV() end, {L = "FOV", Mn = 40, Mx = 240, S = 5, D = S.FOVR, C = function(v) S.FOVR = v; UpFOV() end})
+AddC("HitBox", true, false, function(v) S.HitBox = v end, {L = "Size", Mn = 2, Mx = 25, S = 1, D = S.BoxSize, C = function(v) S.BoxSize = v end})
 
 AddM("Speed", true, false, function(v) S.Speed = v; if not v then St.TWS = 16 end end, {L = "Speed", Mn = 16, Mx = 200, S = 2, D = S.WS, C = function(v) S.WS = v; St.TWS = v end})
 AddM("HighJump", true, false, function(v) S.HJ = v end, {L = "Jump", Mn = 50, Mx = 300, S = 5, D = S.JP, C = function(v) S.JP = v end})
-AddM("Ring", true, false, function(v) SetRing(v) end, {
-	{L = "Radius", Mn = 10, Mx = 80, S = 2, D = S.RingRadius, C = function(v) S.RingRadius = v end},
-	{L = "Speed", Mn = 1, Mx = 25, S = 1, D = S.RingSpeed, C = function(v) S.RingSpeed = v end},
-	{L = "Pull", Mn = 15, Mx = 120, S = 5, D = S.RingPull, C = function(v) S.RingPull = v end},
-})
-AddM("RingMode", false, false, function(l)
-	S.RingMode = (S.RingMode or 1) + 1
-	if S.RingMode > #RingModes then S.RingMode = 1 end
-	local mName = GetRingModeName(S.RingMode)
-	if l then l.Text = T("RingMode") .. ": " .. mName end
-	Notify("Ring Mode: " .. mName, Th.Cyan)
-end)
-AddM("BunnyHop", true, false, function(v)
-	S.BH = v
-	if not v then
-		St.BH.sp = 16
-		local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
-		if hm then hm.WalkSpeed = 16 end
-	end
-end)
-AddM("Flight", true, false, function(v) SetFly(v) end, {L = "Fly", Mn = 20, Mx = 180, S = 5, D = S.FlyS, C = function(v) S.FlyS = v end})
-AddM("Noclip", true, false, function(v) S.Noclip = v; if not v then ClNoclip() end end)
-AddM("SpiderClimb", true, false, function(v) S.Spider = v; if not v then ClSp() end end)
+AddM("Ring", true, false, function(v) SetRing(v) end, {L = "Radius", Mn = 10, Mx = 80, S = 2, D = S.RingRadius, C = function(v) S.RingRadius = v end})
+AddM("RingMode", false, false, function(l) S.RingMode = (S.RingMode % #RingModes) + 1; if l then l.Text = T("RingMode") .. ": " .. GetRingModeName(S.RingMode) end end)
+AddM("ShapeBuilder", true, false, function(v) SetShapeBuilder(v) end, {L = "Scale", Mn = 0.6, Mx = 2.4, S = 0.1, D = S.ShapeScale, C = function(v) S.ShapeScale = v end})
+AddM("ShapeMode", false, false, function(l) S.ShapeMode = (S.ShapeMode % #ShapeModes) + 1; if l then l.Text = T("ShapeMode") .. ": " .. GetShapeModeName(S.ShapeMode) end end)
+AddM("ShapeFilter", false, false, function(l) S.ShapeFilter = (S.ShapeFilter % #ShapeFilters) + 1; if l then l.Text = T("ShapeFilter") .. ": " .. GetShapeFilterName(S.ShapeFilter) end end)
+AddM("LaunchShape", false, false, LaunchShapeBuilder)
+AddM("Noclip", true, false, function(v) S.Noclip = v end)
 AddM("InfJump", true, false, function(v) S.InfJ = v end)
-AddM("ZeroGravity", true, false, function(v) S.ZG = v; pcall(function() workspace.Gravity = v and 38 or OrigL.Gravity end) end)
 
-AddR("ESP", true, false, function(v) S.ESP = v; if not v then for p in pairs(eS) do ClESP(p) end end end)
-AddR("HealthBar", true, false, function(v)
-	S.HealthBar = v
-	if not v then for p in pairs(eS) do if eS[p] and eS[p].HB then eS[p].HB:Destroy(); eS[p].HB = nil end end end
-end)
-AddR("Tracers", true, false, function(v) S.Tracers = v; if not v then ClTr() end end)
-AddR("Crosshair", true, false, function(v) S.CH = v; UpCH() end)
-AddR("CrosshairStyle", false, false, function(l) S.CHM = S.CHM + 1; if S.CHM > 3 then S.CHM = 1 end; local nm = {"Dot", "Cross", "Circle"}; if l then l.Text = T("CrosshairStyle") .. ": " .. nm[S.CHM] end; UpCH() end)
-AddR("StatsHUD", true, false, function(v) S.Stats = v; STB.Visible = v end)
-AddR("Watermark", true, false, function(v) S.WM = v; WM.Visible = v end)
-AddR("BigHead", true, false, function(v) S.BigHead = v; UpdateHeadsAndHitboxes() end)
+AddR("ESP", true, false, function(v) S.ESP = v end)
 AddR("FullBright", true, false, function(v) S.FB = v; pcall(function() L.Brightness = v and 2 or OrigL.Brightness; L.GlobalShadows = v and false or OrigL.GlobalShadows end) end)
 AddR("NoFog", true, false, function(v) S.NoFog = v; pcall(function() L.FogEnd = v and 100000 or OrigL.FogEnd end) end)
 
 AddP("AntiVoid", true, false, function(v) S.AntiVoid = v end)
 AddP("AntiFling", true, false, function(v) S.AntiFling = v end)
-AddP("AutoRespawn", true, false, function(v) S.AutoResp = v; if v then pcall(HookResp) end end)
+AddP("AutoRespawn", true, false, function(v) S.AutoResp = v end)
 AddP("AntiAFK", true, true, function(v) S.AFK = v end)
-AddP("SpinBot", true, false, function(v) S.Spin = v end, {L = "Spin", Mn = 1, Mx = 80, S = 1, D = S.SpinS, C = function(v) S.SpinS = v end})
-AddP("TPForward", false, false, function() local hr = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart"); if hr and Cam then hr.CFrame = hr.CFrame + Cam.CFrame.LookVector * 30 end end)
-AddP("TPUp", false, false, function() local hr = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart"); if hr then hr.CFrame = hr.CFrame + Vector3.new(0, 25, 0) end end)
-AddP("TPNearest", false, false, function()
-	local hr = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart"); if not hr then return end
-	local b, md = nil, math.huge
-	for _, p in ipairs(Players:GetPlayers()) do
-		if p ~= LP and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
-			local d = (p.Character.HumanoidRootPart.Position - hr.Position).Magnitude
-			if d < md then md = d; b = p.Character.HumanoidRootPart end
-		end
-	end
-	if b then hr.CFrame = b.CFrame * CFrame.new(0, 0, 3) end
-end)
-AddP("SaveSpot", false, false, function(l) local hr = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart"); if hr then S.SavedCF = hr.CFrame; if l then l.Text = "✓" end end end)
-AddP("LoadSpot", false, false, function(l) local hr = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart"); if hr and S.SavedCF then hr.CFrame = S.SavedCF; if l then l.Text = "✓" end end end)
+AddP("TPForward", false, false, function() local hr = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart"); local c = workspace.CurrentCamera; if hr and c then hr.CFrame = hr.CFrame + c.CFrame.LookVector * 30 end end)
 AddP("Respawn", false, false, function() local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm.Health = 0 end end)
 
-AddX("OldMusic", true, false, function(v) SetOldMusic(v) end, {L = "Vol", Mn = 2, Mx = 30, S = 2, D = 14, C = function(v) S.MusicVol = v / 100 end})
-AddX("Chat", false, false, function() CP.Visible = not CP.Visible end)
-AddX("AutoClicker", true, false, function(v) S.AutoClick = v end)
+AddMu("MusicPlay", true, false, function(v) S.MusicOn = v; ApplyMusic() end, {L = "Vol", Mn = 5, Mx = 100, S = 5, D = 25, C = function(v) S.MusicVol = v / 100; ApplyMusic() end})
+AddMu("Track1", false, false, function() S.MusicOn = true; if Modules["MusicPlay"] then Modules["MusicPlay"].set(true) end; SelectMusicTrack(1) end)
+AddMu("Track2", false, false, function() S.MusicOn = true; if Modules["MusicPlay"] then Modules["MusicPlay"].set(true) end; SelectMusicTrack(2) end)
+AddMu("Track3", false, false, function() S.MusicOn = true; if Modules["MusicPlay"] then Modules["MusicPlay"].set(true) end; SelectMusicTrack(3) end)
+
 AddX("VulnScanner", true, false, function(v, setState) S.Vuln = v; if v then RunScan(setState) end end)
-AddX("ShowVulnResults", false, false, function()
-	if #VRes > 0 then FillScan(); SPanel.Visible = not SPanel.Visible else Notify("Нет данных", Th.Sub) end
-end)
+AddX("ShowVulnResults", false, false, function() if #VRes > 0 then FillScan(); SPanel.Visible = not SPanel.Visible end end)
 AddX("Keybinds", false, false, function() RefreshBinds(); BPanel.Visible = not BPanel.Visible end)
 AddX("SaveConfig", false, false, SaveConfig)
 AddX("LoadConfig", false, false, LoadConfig)
-AddX("Theme", false, false, function(l)
-	local n = ThIdx + 1; if n > #Pal then n = 1 end
-	AppTh(n); if l then l.Text = T("Theme") .. ": " .. Pal[n].n end
-end)
-AddX("PinMenu", true, false, function(v) S.Pin = v end)
 AddX("Rejoin", false, false, function() TP:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP) end)
-AddX("ServerHop", false, false, function() TP:Teleport(game.PlaceId, LP) end)
-AddX("CopyPos", false, false, function(l)
-	local hr = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-	if hr and typeof(setclipboard) == "function" then
-		local p = hr.Position; setclipboard(string.format("%.1f, %.1f, %.1f", p.X, p.Y, p.Z)); if l then l.Text = "✓" end
-	end
-end)
 AddX("Unload", false, false, function()
-	S.Open = false; S.FLAI = false; S.Fly = false; S.Ring = false; S.Spam = false; S.Noclip = false
-	S.HitBox = false; S.ESP = false; S.Tracers = false; S.HealthBar = false; S.BigHead = false
-	StopOldMusic(); StopFly(); StopFling(); ClearRing(); SetFLAI(false); ClHeads(); ClSp(); ClNoclip(); ClTr(); SetSp(false)
-	for p in pairs(eS) do ClESP(p) end
-	pcall(function()
-		workspace.Gravity = OrigL.Gravity; L.Brightness = OrigL.Brightness; L.GlobalShadows = OrigL.GlobalShadows; L.FogEnd = OrigL.FogEnd
-		local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
-		if hm then hm.WalkSpeed = 16; hm.JumpPower = 50 end
-	end)
+	S.Open = false; S.Ring = false; S.ShapeOn = false
+	StopMusic(); ClearRing(); ClearShape()
+	pcall(function() workspace.Gravity = OrigL.Gravity; L.Brightness = OrigL.Brightness; L.GlobalShadows = OrigL.GlobalShadows; L.FogEnd = OrigL.FogEnd end)
 	for _, c in ipairs(Conns) do pcall(function() c:Disconnect() end) end
 	table.clear(Conns)
+	if musicSound then pcall(function() musicSound:Destroy() end) end
 	if Blur then pcall(function() Blur:Destroy() end) end
 	if SG then pcall(function() SG:Destroy() end) end
 	if N then pcall(function() N:Destroy() end) end
 end)
 
--- TOGGLE
 local function Toggle()
 	S.Open = not S.Open
 	local t = FitS()
-	if S.Open then
-		HS.Visible = true; HSc.Scale = t * 0.86
-		TS:Create(HSc, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = t}):Play()
-		TS:Create(Blur, TweenInfo.new(0.28), {Size = 14}):Play()
-	else
-		local tw = TS:Create(HSc, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = t * 0.86})
-		tw:Play(); tw.Completed:Connect(function() if not S.Open then HS.Visible = false end end)
-		TS:Create(Blur, TweenInfo.new(0.28), {Size = 0}):Play()
-	end
+	if S.Open then HS.Visible = true; HSc.Scale = t * 0.86; TS:Create(HSc, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = t}):Play(); TS:Create(Blur, TweenInfo.new(0.24), {Size = 12}):Play()
+	else HS.Visible = false; TS:Create(Blur, TweenInfo.new(0.2), {Size = 0}):Play() end
 end
 Drag(CI, CI, Toggle, false)
 Drag(HS, HS, nil, true)
 
--- === KEYBINDS LISTENER ===
 Track(UIS.InputBegan:Connect(function(i, p)
 	if p then return end
 	if BindWait then
-		if i.KeyCode == Enum.KeyCode.Escape then BindWait = nil; RefreshBinds(); return end
-		if i.KeyCode == Enum.KeyCode.Backspace or i.KeyCode == Enum.KeyCode.Delete then Binds[BindWait] = nil
-		elseif i.KeyCode ~= Enum.KeyCode.Unknown then Binds[BindWait] = i.KeyCode end
-		local key = BindWait; BindWait = nil; RefreshBinds()
-		Notify(T(key) .. " → " .. (Binds[key] and Binds[key].Name or "—"), Th.Cyan)
-		pcall(function()
-			if typeof(writefile) == "function" then
-				local s = {}; for k, bd in pairs(Binds) do if typeof(bd) == "EnumItem" then s[k] = bd.Name end end
-				writefile("fl_binds.json", HttpS:JSONEncode(s))
-			end
-		end)
-		return
+		Binds[BindWait] = (i.KeyCode ~= Enum.KeyCode.Unknown) and i.KeyCode or nil
+		BindWait = nil; RefreshBinds(); return
 	end
 	for modKey, bd in pairs(Binds) do
-		if bd == i.KeyCode then
-			local mod = Modules[modKey]
-			if mod then
-				local newVal = not mod.get()
-				pcall(mod.set, newVal)
-				pcall(Notify, T(modKey) .. (newVal and ": ON" or ": OFF"), newVal and Th.Cyan or Th.Sub)
-			end
-			break
+		if bd == i.KeyCode and Modules[modKey] then
+			local nv = not Modules[modKey].get(); Modules[modKey].set(nv); break
 		end
 	end
-	if i.KeyCode == Enum.KeyCode.RightShift then Toggle() end
 end))
-
-pcall(function()
-	if typeof(readfile) == "function" and typeof(isfile) == "function" and isfile("fl_binds.json") then
-		local s = HttpS:JSONDecode(readfile("fl_binds.json"))
-		if type(s) == "table" then
-			for k, v in pairs(s) do pcall(function() if Enum.KeyCode[v] then Binds[k] = Enum.KeyCode[v] end end) end
-		end
-	end
-end)
 
 Track(LP.Idled:Connect(function() if S.AFK then pcall(function() VU:CaptureController(); VU:ClickButton2(Vector2.zero) end) end end))
-Track(UIS.JumpRequest:Connect(function()
-	if S.InfJ then pcall(function() local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm:ChangeState(Enum.HumanoidStateType.Jumping) end end) end
-end))
+Track(UIS.JumpRequest:Connect(function() if S.InfJ then pcall(function() local hm = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid"); if hm then hm:ChangeState(Enum.HumanoidStateType.Jumping) end end) end end))
 
-local clA, headA = 0, 0
 Track(RS.Stepped:Connect(function(_, dt)
 	pcall(function()
-		local ch = LP.Character
-		local hm = ch and ch:FindFirstChildOfClass("Humanoid")
-		local hr = ch and ch:FindFirstChild("HumanoidRootPart")
-		if hm then
-			St.TWS = S.Speed and S.WS or 16
-			if S.BH then
-				local bh = St.BH; bh.cd = math.max(bh.cd - dt, 0)
-				local og = hm.FloorMaterial ~= Enum.Material.Air; local mv = hm.MoveDirection.Magnitude > 0.1
-				if og and mv and bh.cd <= 0 and hm:GetState() ~= Enum.HumanoidStateType.Jumping then
-					hm:ChangeState(Enum.HumanoidStateType.Jumping)
-					bh.sp = math.min(bh.sp + bh.ac * (0.8 + math.random() * 0.4), bh.max)
-					hm.WalkSpeed = hm.WalkSpeed + (bh.sp - hm.WalkSpeed) * 0.35
-					bh.cd = 0.28 + math.random() * 0.08; bh.lt = tick()
-				elseif not mv or (tick() - bh.lt > 1.5) then
-					bh.sp = math.max(bh.sp - bh.dc * dt, 16)
-					hm.WalkSpeed = hm.WalkSpeed + (bh.sp - hm.WalkSpeed) * 0.1
-				end
-			else
-				local df = St.TWS - St.CWS
-				if math.abs(df) > 0.1 then St.CWS = St.CWS + df * math.min(dt * 4, 1); hm.WalkSpeed = St.CWS
-				elseif math.abs(hm.WalkSpeed - St.TWS) > 0.5 then hm.WalkSpeed = St.TWS end
-			end
-			if S.HJ then hm.UseJumpPower = true; hm.JumpPower = S.JP elseif hm.JumpPower > 50 then hm.JumpPower = 50 end
-		end
-		if hr and hm then UpSp(ch, hr, hm) end
-		if S.Noclip and ch then
-			for _, pt in ipairs(ch:GetDescendants()) do
-				if pt:IsA("BasePart") then if ncParts[pt] == nil then ncParts[pt] = pt.CanCollide end; pt.CanCollide = false end
-			end
-		end
-		if S.AntiVoid and hr then
-			if hr.Position.Y > -30 then S.LastSafe = hr.CFrame elseif hr.Position.Y < -50 and S.LastSafe then hr.CFrame = S.LastSafe end
-		end
-		if S.AntiFling and ch then
-			for _, pt in ipairs(ch:GetDescendants()) do
-				if pt:IsA("BasePart") and pt.AssemblyLinearVelocity.Magnitude > 150 then
-					pt.AssemblyLinearVelocity = Vector3.zero; pt.AssemblyAngularVelocity = Vector3.zero
-				end
-			end
-		end
-		if S.Spin and hr then hr.CFrame = hr.CFrame * CFrame.Angles(0, math.rad(S.SpinS), 0) end
-		headA = headA + dt
-		if headA >= 0.08 then
-			headA = 0
-			UpdateHeadsAndHitboxes()
-		end
-		if S.AutoClick and Cam then
-			clA = clA + dt
-			if clA >= 0.1 then clA = 0; pcall(function() VU:CaptureController(); VU:ClickButton1(Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2)) end) end
-		end
+		local ch = LP.Character; local hm = ch and ch:FindFirstChildOfClass("Humanoid"); local hr = ch and ch:FindFirstChild("HumanoidRootPart")
+		if hm then St.TWS = S.Speed and S.WS or 16; hm.WalkSpeed = St.TWS end
+		if S.Noclip and ch then for _, pt in ipairs(ch:GetDescendants()) do if pt:IsA("BasePart") then pt.CanCollide = false end end end
+		if S.AntiVoid and hr then if hr.Position.Y > -30 then S.LastSafe = hr.CFrame elseif hr.Position.Y < -50 and S.LastSafe then hr.CFrame = S.LastSafe end end
 	end)
 end))
 
-local eA, trA, tCd, rClock = 0, 0, 0, 0
+local rClock = 0
 Track(RS.RenderStepped:Connect(function(dt)
 	pcall(function()
-		Cam = workspace.CurrentCamera
-		rClock = rClock + dt
-		if HS.Visible then
-			for _, it in ipairs(OrD) do
-				it.A = it.A + it.Sp * dt
-				it.D.Position = UDim2.new(0.5, math.cos(it.A) * it.Rx, 0.5, math.sin(it.A) * it.Ry)
-			end
-		end
+		Cam = workspace.CurrentCamera; rClock = rClock + dt
 		if S.Ring then UpdateRing(dt, rClock) end
-		if S.FLAI then UpdateFLAI(dt) end
-		if S.Stats then STB.Text = "FPS: " .. math.floor(1 / math.max(dt, 0.0001)) .. " | Ping: " .. math.floor(LP:GetNetworkPing() * 1000) .. "ms" end
-		if S.WM then WM.Text = "  ✦ FL Glass | " .. LP.Name .. " | " .. os.date("%H:%M:%S") end
-		eA = eA + dt; if eA >= 0.12 then eA = 0; UpESP() end
-		trA = trA + dt; if trA >= 0.05 then trA = 0; pcall(UpTr) end
-		local bh = BestT()
-		if bh and Cam then
-			if S.SilentAim and IsAimingMobileOrPC() then
-				Cam.CFrame = Cam.CFrame:Lerp(CFrame.new(Cam.CFrame.Position, bh.Position), 0.35)
-			end
-			tCd = math.max(tCd - dt, 0)
-			if S.Trig and tCd <= 0 then
-				local pos = Cam:WorldToViewportPoint(bh.Position)
-				if (Vector2.new(pos.X, pos.Y) - Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2)).Magnitude <= 30 then
-					tCd = 0.18; VU:CaptureController(); VU:ClickButton1(Vector2.new(Cam.ViewportSize.X / 2, Cam.ViewportSize.Y / 2))
-				end
-			end
-		end
+		if S.ShapeOn then UpdateShapeBuilder(dt) end
 	end)
 end))
 
-pcall(HookResp)
-Notify("FL HUB v3.3 LOADED", Th.Ok)
+Notify("FL HUB v3.5 LOADED", Th.Ok)

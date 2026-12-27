@@ -1,4 +1,4 @@
--- UNIVERSAL CLICKGUI v8.5 CLEAN
+-- UNIVERSAL CLICKGUI v8.5.1 CLEAN
 local P = game:GetService("Players")
 local R = game:GetService("RunService")
 local U = game:GetService("UserInputService")
@@ -144,7 +144,6 @@ local function canAct()
 	return ping <= Stealth.maxPing
 end
 
--- SCHEDULER (snapshot iteration, no table mutation during pairs)
 local Sched = {heart = {}, stepped = {}, render = {}}
 local schedConn = nil
 local errLog = {}
@@ -188,7 +187,6 @@ local function addSched(kind, fn)
 	return function() Sched[kind][token] = nil end
 end
 
--- INSTANCE-UID BOUND PROP STATE
 local propState = {}
 local function propKey(key, obj)
 	return tostring(LP.UserId) .. ":" .. uidOf(obj) .. ":" .. key
@@ -382,7 +380,7 @@ local function panicOff()
 	say("PANIC: откат")
 end
 
--- ================= COMBAT =================
+-- COMBAT
 add("Combat", "KillAura", {
 	num("Range","Дистанция",5,60,18), num("Delay","Задержка",0.15,0.7,0.28,0.01),
 	sel("ClickMode","Клик",CM,"ToolOnly"), sel("AutoEquip","Авто-оружие",{"On","Off"},"On"),
@@ -571,7 +569,7 @@ add("Combat", "TargetStrafe", {num("Radius","Радиус",4,30,10), num("Speed"
 	return function() dis(); if bv.Parent then bv:Destroy() end end
 end, {aggressive = true})
 
--- ================= MOVE =================
+-- MOVE
 add("Move", "AutoSprint", {num("Speed","Скорость",16,200,32)}, function(m)
 	local dis = addSched("heart", function() local hm = hum(); if hm then setProp("WS", hm, "WalkSpeed", modProp("WalkSpeed", m.s.Speed)) end end)
 	return function() dis(); restoreProp("WS", hum()) end
@@ -657,7 +655,7 @@ local savedPos = nil
 add("Move", "SavePos", nil, function(m) local h = hrp(); if h then savedPos = h.Position; say("Точка сохранена") end; offLater(m) end)
 add("Move", "TPToSaved", nil, function(m) if savedPos then local h = hrp(); if h then h.CFrame = CFrame.new(savedPos); say("Телепорт к точке") end else say("Нет сохранённой точки") end; offLater(m) end, {aggressive = true})
 
--- ================= RENDER =================
+-- RENDER
 add("Render", "ESP", {num("Tr","Прозрачность",0,1,0.5,0.05)}, function(m)
 	local hl = {}
 	local dis = addSched("heart", function()
@@ -745,27 +743,116 @@ add("Render", "SkyChanger", {sel("Preset","Небо",SKY_NAMES,"RetroSunset")}, 
 	return function() local sk = L:FindFirstChild(skyTag); if sk then sk:Destroy() end; restoreProp("SkyClock", L); restoreProp("SkyFogColor", L); restoreProp("SkyFogEnd", L); restoreProp("SkyAmb", L) end
 end, {onChange = function(m, def) if def.k == "Preset" and m.on then applySkyPreset(m.s.Preset) end end})
 
--- ================= PLAYER =================
-add("Player", "AutoRespawn", nil, function() local last = 0; return addSched("heart", function() if tick() - last < 1 then return end; local ch = char(); local hm = ch and ch:FindFirstChildOfClass("Humanoid"); if hm and hm.Health <= 0 then last = tick(); pcall(function() LP:LoadCharacter() end) end end) end)
-add("Player", "AntiAFK", nil, function() local run = true; task.spawn(function() while run and alive do if winFocused then safeClick() end; task.wait(45) end end); return function() run = false end end)
-add("Player", "AutoTool", nil, function() local last = 0; return addSched("heart", function() if tick() - last < 0.6 then return end; local ch = char(); local tl = ch and ch:FindFirstChildOfClass("Tool"); local hm = ch and ch:FindFirstChildOfClass("Humanoid"); if tl and hm then pcall(function() hm:EquipTool(tl) end); last = tick() end end) end)
-add("Player", "AutoPotion", {num("HP","Порог HP",0.1,0.9,0.6,0.05)}, function(m) local last = 0; return addSched("heart", function() if tick() - last < 0.9 then return end; local hm, ch = hum(), char(); if not hm or not ch or hm.Health / hm.MaxHealth > m.s.HP then return end; for _, ct in ipairs({ch, LP:FindFirstChild("Backpack")}) do if ct then for _, tl in ipairs(ct:GetChildren()) do if tl:IsA("Tool") then local n = tl.Name:lower(); if n:find("potion") or n:find("зелье") or n:find("heal") or n:find("хил") then pcall(function() hm:EquipTool(tl) end); task.delay(0.12, function() pcall(function() tl:Activate() end) end); last = tick(); return end end end end end) end)
-add("Player", "AutoBlock", nil, function() local last = 0; return addSched("heart", function() if tick() - last < 0.4 then return end; local ch, hm = char(), hum(); if not ch or not hm then return end; local function isB(t) local n = t.Name:lower(); return n:find("block") or n:find("shield") or n:find("parry") or n:find("блок") or n:find("щит") end; local tl = ch:FindFirstChildOfClass("Tool"); if tl and isB(tl) then pcall(function() tl:Activate() end); last = tick(); return end; local bp = LP:FindFirstChild("Backpack"); if bp then for _, t in ipairs(bp:GetChildren()) do if t:IsA("Tool") and isB(t) then pcall(function() hm:EquipTool(t) end); task.delay(0.08, function() pcall(function() t:Activate() end) end); last = tick(); return end end end end) end)
-add("Player", "AutoArmor", nil, function() local last = 0; return addSched("heart", function() if tick() - last < 0.7 then return end; local ch, hm = char(), hum(); if not ch or not hm then return end; local function isA(t) local n = t.Name:lower(); return n:find("armor") or n:find("helmet") or n:find("chest") or n:find("leg") or n:find("boot") or n:find("броня") or n:find("шлем") end; local bp = LP:FindFirstChild("Backpack"); if bp then for _, t in ipairs(bp:GetChildren()) do if t:IsA("Tool") and isA(t) then pcall(function() hm:EquipTool(t) end); task.delay(0.08, function() pcall(function() t:Activate() end) end); last = tick(); return end end end end) end)
+-- PLAYER
+add("Player", "AutoRespawn", nil, function()
+	local last = 0
+	return addSched("heart", function()
+		if tick() - last < 1 then return end
+		local ch = char(); local hm = ch and ch:FindFirstChildOfClass("Humanoid")
+		if hm and hm.Health <= 0 then last = tick(); pcall(function() LP:LoadCharacter() end) end
+	end)
+end)
 
--- ================= MISC =================
-add("Misc", "AntiFling", {num("V","Макс. скор.",100,1000,300,10)}, function(m) local last = 0; return addSched("heart", function() if tick() - last < 0.15 then return end; local h = hrp(); if h and h.AssemblyLinearVelocity.Magnitude > m.s.V then h.AssemblyLinearVelocity = Vector3.zero; last = tick() end end) end)
+add("Player", "AntiAFK", nil, function()
+	local run = true
+	task.spawn(function() while run and alive do if winFocused then safeClick() end; task.wait(45) end end)
+	return function() run = false end
+end)
+
+add("Player", "AutoTool", nil, function()
+	local last = 0
+	return addSched("heart", function()
+		if tick() - last < 0.6 then return end
+		local ch = char(); local tl = ch and ch:FindFirstChildOfClass("Tool"); local hm = ch and ch:FindFirstChildOfClass("Humanoid")
+		if tl and hm then pcall(function() hm:EquipTool(tl) end); last = tick() end
+	end)
+end)
+
+add("Player", "AutoPotion", {num("HP","Порог HP",0.1,0.9,0.6,0.05)}, function(m)
+	local last = 0
+	return addSched("heart", function()
+		if tick() - last < 0.9 then return end
+		local hm, ch = hum(), char(); if not hm or not ch or hm.Health / hm.MaxHealth > m.s.HP then return end
+		for _, ct in ipairs({ch, LP:FindFirstChild("Backpack")}) do
+			if ct then
+				for _, tl in ipairs(ct:GetChildren()) do
+					if tl:IsA("Tool") then
+						local n = tl.Name:lower()
+						if n:find("potion") or n:find("зелье") or n:find("heal") or n:find("хил") then
+							pcall(function() hm:EquipTool(tl) end)
+							task.delay(0.12, function() pcall(function() tl:Activate() end) end)
+							last = tick(); return
+						end
+					end
+				end
+			end
+		end
+	end)
+end)
+
+add("Player", "AutoBlock", nil, function()
+	local last = 0
+	return addSched("heart", function()
+		if tick() - last < 0.4 then return end
+		local ch, hm = char(), hum(); if not ch or not hm then return end
+		local function isB(t) local n = t.Name:lower(); return n:find("block") or n:find("shield") or n:find("parry") or n:find("блок") or n:find("щит") end
+		local tl = ch:FindFirstChildOfClass("Tool"); if tl and isB(tl) then pcall(function() tl:Activate() end); last = tick(); return end
+		local bp = LP:FindFirstChild("Backpack")
+		if bp then
+			for _, t in ipairs(bp:GetChildren()) do
+				if t:IsA("Tool") and isB(t) then
+					pcall(function() hm:EquipTool(t) end)
+					task.delay(0.08, function() pcall(function() t:Activate() end) end)
+					last = tick(); return
+				end
+			end
+		end
+	end)
+end)
+
+add("Player", "AutoArmor", nil, function()
+	local last = 0
+	return addSched("heart", function()
+		if tick() - last < 0.7 then return end
+		local ch, hm = char(), hum(); if not ch or not hm then return end
+		local function isA(t) local n = t.Name:lower(); return n:find("armor") or n:find("helmet") or n:find("chest") or n:find("leg") or n:find("boot") or n:find("броня") or n:find("шлем") end
+		local bp = LP:FindFirstChild("Backpack")
+		if bp then
+			for _, t in ipairs(bp:GetChildren()) do
+				if t:IsA("Tool") and isA(t) then
+					pcall(function() hm:EquipTool(t) end)
+					task.delay(0.08, function() pcall(function() t:Activate() end) end)
+					last = tick(); return
+				end
+			end
+		end
+	end)
+end)
+
+-- MISC
+add("Misc", "AntiFling", {num("V","Макс. скор.",100,1000,300,10)}, function(m)
+	local last = 0
+	return addSched("heart", function()
+		if tick() - last < 0.15 then return end
+		local h = hrp(); if h and h.AssemblyLinearVelocity.Magnitude > m.s.V then h.AssemblyLinearVelocity = Vector3.zero; last = tick() end
+	end)
+end)
 add("Misc", "NoShadows", nil, function() setProp("Shadow", L, "GlobalShadows", false); return function() restoreProp("Shadow", L) end end)
 add("Misc", "TimeChanger", {num("Hour","Час",0,24,12)}, function(m) local dis = addSched("heart", function() setProp("Clock", L, "ClockTime", m.s.Hour) end); return function() dis(); restoreProp("Clock", L) end end)
 add("Misc", "LowGraphics", nil, function() local ok, o = pcall(function() return settings().Rendering.QualityLevel end); if ok then pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Level01 end) end; return function() if ok then pcall(function() settings().Rendering.QualityLevel = o end) end end end)
 add("Misc", "Rejoin", nil, function(m) pcall(function() TP:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP) end); offLater(m) end)
 add("Misc", "Panic", nil, function(m) panicOff(); offLater(m) end)
 
-add("Misc", "SafeMode", {sel("Enabled","Safe Mode",{"On","Off"},"On")}, function(m) SafeMode.enabled = (m.s.Enabled == "On"); say(SafeMode.enabled and "Safe Mode: ON" or "Safe Mode: OFF"); return function() SafeMode.enabled = true end end, {
+add("Misc", "SafeMode", {sel("Enabled","Safe Mode",{"On","Off"},"On")}, function(m)
+	SafeMode.enabled = (m.s.Enabled == "On"); say(SafeMode.enabled and "Safe Mode: ON" or "Safe Mode: OFF")
+	return function() SafeMode.enabled = true end
+end, {
 	onChange = function(m, def) if def.k == "Enabled" then SafeMode.enabled = (m.s.Enabled == "On"); say(SafeMode.enabled and "Safe Mode: ON" or "Safe Mode: OFF") end end,
 })
+
 add("Misc", "Diagnostics", nil, function(m)
-	local active, props = {}, {}; for cat, list in pairs(M) do for _, mod in ipairs(list) do if mod.on then table.insert(active, cat .. "/" .. mod.name) end end end
+	local active, props = {}, {}
+	for cat, list in pairs(M) do for _, mod in ipairs(list) do if mod.on then table.insert(active, cat .. "/" .. mod.name) end end end
 	for _, st in pairs(propState) do table.insert(props, st.key .. "=" .. tostring(st.last)) end
 	local l = Instance.new("TextLabel", SG); l.Size = UDim2.new(0,260,0,240); l.Position = UDim2.new(0.5,-130,0.5,-120); l.BackgroundColor3 = Color3.fromRGB(18,18,28); l.BackgroundTransparency = 0.1; l.TextColor3 = Color3.new(1,1,1); l.Font = Enum.Font.Gotham; l.TextSize = 11; l.TextXAlignment = Enum.TextXAlignment.Left; l.TextYAlignment = Enum.TextYAlignment.Top; l.TextWrapped = true
 	l.Text = "Активно (" .. #active .. "):\n" .. (#active > 0 and table.concat(active, "\n") or "—") .. "\n\nИзменено (" .. #props .. "):\n" .. (#props > 0 and table.concat(props, "\n") or "—")
@@ -815,7 +902,7 @@ end, {
 })
 add("Misc", "MusicStop", nil, function(m) local s = S:FindFirstChild(musicTag); if s then s:Stop(); s:Destroy(); say("Музыка остановлена") else say("Музыка не играет") end; offLater(m) end)
 
--- ================= UI =================
+-- UI
 local vp = W.CurrentCamera and W.CurrentCamera.ViewportSize or Vector2.new(900,400)
 local MW = math.max(260, vp.X - 16); local MH = math.clamp(vp.Y - 40, 220, 520)
 local PAD, GAP = 8, 6; local CW = math.max(58, math.floor((MW - PAD - GAP * 4) / 5))
@@ -981,7 +1068,7 @@ TB.InputBegan:Connect(function(inp)
 		cn = inp.Changed:Connect(function()
 			if inp.UserInputState == Enum.UserInputState.Change then
 				local d = inp.Position - sm
-				if d.Magnitude > 10 then lastD = tick(); TB.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y) end
+				if d.Magnitude > 14 then lastD = tick(); TB.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y) end
 			elseif inp.UserInputState == Enum.UserInputState.End or inp.UserInputState == Enum.UserInputState.Cancel then
 				if cn then cn:Disconnect() end
 			end
@@ -1002,4 +1089,4 @@ SG.Destroying:Connect(function()
 	if focusConn2 then focusConn2:Disconnect() end
 end)
 applyTheme(uiMod.s.Theme); applyHudColor(uiMod.s.HUDColor)
-print("[U_GUI v8.5 Clean] OK")
+print("[U_GUI v8.5.1 Clean] OK")

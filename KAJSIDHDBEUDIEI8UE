@@ -1,4 +1,4 @@
--- UNIVERSAL CLICKGUI v8.9.2 CLEAN
+-- UNIVERSAL CLICKGUI v8.9.3 CLEAN
 local P = game:GetService("Players")
 local R = game:GetService("RunService")
 local U = game:GetService("UserInputService")
@@ -20,16 +20,28 @@ local function clearTbl(tbl)
 end
 
 local G
-pcall(function() G = gethui() end)
-if not G then pcall(function() G = game:GetService("CoreGui") end) end
-if not G then G = LP:WaitForChild("PlayerGui") end
+pcall(function()
+	G = gethui()
+end)
+if not G then
+	pcall(function()
+		G = game:GetService("CoreGui")
+	end)
+end
+if not G then
+	G = LP:WaitForChild("PlayerGui")
+end
 
 local GUI_ATTR = "U_GUI_TAG"
 local GUI_ATTR_VAL = "v8_clean"
 
 local function getEnv()
-	if type(shared) == "table" then return shared end
-	if type(_G) == "table" then return _G end
+	if type(shared) == "table" then
+		return shared
+	end
+	if type(_G) == "table" then
+		return _G
+	end
 	return nil
 end
 
@@ -46,19 +58,23 @@ local function cleanupOldGUIs(parent)
 		end)
 	end
 	local names = {
-		"U_GUI_v892", "U_GUI_v891", "U_GUI_v89", "U_GUI_v88",
+		"U_GUI_v893", "U_GUI_v892", "U_GUI_v891", "U_GUI_v89", "U_GUI_v88",
 		"U_GUI_v87", "U_GUI_v8", "U_GUI_v7", "U_GUI_v61",
 		"U_GUI_v6", "UniversalClickGUI_Mobile4",
 	}
 	for _, n in ipairs(names) do
 		local o = parent:FindFirstChild(n)
 		if o then
-			pcall(function() o:Destroy() end)
+			pcall(function()
+				o:Destroy()
+			end)
 		end
 	end
 	for _, child in ipairs(parent:GetChildren()) do
 		if child:IsA("ScreenGui") and child:GetAttribute(GUI_ATTR) == GUI_ATTR_VAL then
-			pcall(function() child:Destroy() end)
+			pcall(function()
+				child:Destroy()
+			end)
 		end
 	end
 end
@@ -66,9 +82,11 @@ end
 cleanupOldGUIs(G)
 
 local uidSeq = 0
-local objUids = setmetatable({}, {__mode = "k"})
+local objUids = setmetatable({}, { __mode = "k" })
 local function uidOf(obj)
-	if not obj then return "nil" end
+	if not obj then
+		return "nil"
+	end
 	local id = objUids[obj]
 	if not id then
 		uidSeq += 1
@@ -93,7 +111,9 @@ SG.Parent = G
 
 local alive = true
 
-local function char() return LP.Character end
+local function char()
+	return LP.Character
+end
 local function hrp()
 	local c = char()
 	return c and c:FindFirstChild("HumanoidRootPart")
@@ -158,7 +178,9 @@ end
 function Guard.flushConns(filterTag)
 	for conn, tag in pairs(Guard.conns) do
 		if not filterTag or tag == filterTag then
-			pcall(function() conn:Disconnect() end)
+			pcall(function()
+				conn:Disconnect()
+			end)
 			Guard.conns[conn] = nil
 		end
 	end
@@ -175,7 +197,9 @@ function Guard.purgeInstances(filterTag)
 	for inst, tag in pairs(Guard.instances) do
 		if not filterTag or tag == filterTag then
 			if inst and inst.Parent then
-				pcall(function() inst:Destroy() end)
+				pcall(function()
+					inst:Destroy()
+				end)
 			end
 			Guard.instances[inst] = nil
 		end
@@ -183,13 +207,13 @@ function Guard.purgeInstances(filterTag)
 end
 
 function Guard.logSelf(tag, msg)
-	local entry = {t = os.clock(), tag = tostring(tag), msg = tostring(msg)}
+	local entry = { t = os.clock(), tag = tostring(tag), msg = tostring(msg) }
 	table.insert(Guard.selfLogs, entry)
 	while #Guard.selfLogs > Guard.maxLogs do
 		table.remove(Guard.selfLogs, 1)
 	end
 	if Guard.isProtectionActive() then
-		warn("[v8.9.2:" .. entry.tag .. "] " .. entry.msg)
+		warn("[v8.9.3:" .. entry.tag .. "] " .. entry.msg)
 	end
 end
 
@@ -199,9 +223,15 @@ end
 
 function Guard.scrubEnv()
 	local env = getEnv()
-	if not env then return end
-	if env._UGUI_SG == SG then env._UGUI_SG = nil end
-	if env._UGUI_GUARD == Guard.sessionId then env._UGUI_GUARD = nil end
+	if not env then
+		return
+	end
+	if env._UGUI_SG == SG then
+		env._UGUI_SG = nil
+	end
+	if env._UGUI_GUARD == Guard.sessionId then
+		env._UGUI_GUARD = nil
+	end
 end
 
 function Guard.setProfile(name)
@@ -225,7 +255,9 @@ function Guard.setProfile(name)
 end
 
 function Guard.allowBurst(channel, maxPerSec)
-	if not Guard.isProtectionActive() then return true end
+	if not Guard.isProtectionActive() then
+		return true
+	end
 	local now = tick()
 	local bucket = Guard.burstWindow[channel]
 	if not bucket then
@@ -243,13 +275,19 @@ function Guard.allowBurst(channel, maxPerSec)
 end
 
 function Guard.acquire(owner, obj, prop, value, ttlSec)
-	if not obj or not obj.Parent then return end
+	if not obj or not obj.Parent then
+		return
+	end
 	local key = tostring(LP.UserId) .. ":" .. uidOf(obj) .. ":" .. prop
 	local entry = Guard.snapshots[key]
 	if not entry then
-		local ok, orig = pcall(function() return obj[prop] end)
-		if not ok then return end
-		entry = {obj = obj, prop = prop, orig = orig, refs = {}, expires = {}, lastApplied = nil}
+		local ok, orig = pcall(function()
+			return obj[prop]
+		end)
+		if not ok then
+			return
+		end
+		entry = { obj = obj, prop = prop, orig = orig, refs = {}, expires = {}, lastApplied = nil }
 		Guard.snapshots[key] = entry
 	end
 	local ownerKey = owner or "anon"
@@ -257,7 +295,9 @@ function Guard.acquire(owner, obj, prop, value, ttlSec)
 	entry.expires[ownerKey] = ttlSec and (tick() + ttlSec) or nil
 	if entry.lastApplied ~= value then
 		entry.lastApplied = value
-		pcall(function() obj[prop] = value end)
+		pcall(function()
+			obj[prop] = value
+		end)
 	end
 end
 
@@ -266,23 +306,34 @@ function Guard.gcDeadRefs()
 	for key, entry in pairs(Guard.snapshots) do
 		local deadObj = not entry.obj
 		if entry.obj then
-			local ok, inside = pcall(function() return entry.obj:IsDescendantOf(game) end)
-			if not ok or not inside then deadObj = true end
+			local ok, inside = pcall(function()
+				return entry.obj:IsDescendantOf(game)
+			end)
+			if not ok or not inside then
+				deadObj = true
+			end
 		end
 		if deadObj then
 			Guard.snapshots[key] = nil
 		else
 			local expired = {}
 			for ownerKey, exp in pairs(entry.expires) do
-				if exp and now > exp then table.insert(expired, ownerKey) end
+				if exp and now > exp then
+					table.insert(expired, ownerKey)
+				end
 			end
 			for _, ownerKey in ipairs(expired) do
 				entry.refs[ownerKey] = nil
 				entry.expires[ownerKey] = nil
 			end
 			local hasRef = false
-			for _ in pairs(entry.refs) do hasRef = true; break end
-			if not hasRef then Guard.snapshots[key] = nil end
+			for _ in pairs(entry.refs) do
+				hasRef = true
+				break
+			end
+			if not hasRef then
+				Guard.snapshots[key] = nil
+			end
 		end
 	end
 	for ch, bucket in pairs(Guard.burstWindow) do
@@ -293,33 +344,55 @@ function Guard.gcDeadRefs()
 end
 
 function Guard.verifyIntegrity()
-	if not Guard.isProtectionActive() then return end
+	if not Guard.isProtectionActive() then
+		return
+	end
 	Guard.gcDeadRefs()
 	for _, entry in pairs(Guard.snapshots) do
 		if entry.obj and entry.obj.Parent and entry.lastApplied ~= nil then
-			local ok, cur = pcall(function() return entry.obj[entry.prop] end)
+			local ok, cur = pcall(function()
+				return entry.obj[entry.prop]
+			end)
 			if ok and cur ~= entry.lastApplied then
-				pcall(function() entry.obj[entry.prop] = entry.lastApplied end)
+				pcall(function()
+					entry.obj[entry.prop] = entry.lastApplied
+				end)
 			end
 		end
 	end
 end
 
 function Guard.release(owner, obj, prop)
-	if not obj then return end
+	if not obj then
+		return
+	end
 	local key = tostring(LP.UserId) .. ":" .. uidOf(obj) .. ":" .. prop
 	local entry = Guard.snapshots[key]
-	if not entry then return end
+	if not entry then
+		return
+	end
 	local ownerKey = owner or "anon"
 	entry.refs[ownerKey] = nil
 	entry.expires[ownerKey] = nil
 	local nextVal, hasRef = nil, false
-	for _, v in pairs(entry.refs) do nextVal = v; hasRef = true; break end
+	for _, v in pairs(entry.refs) do
+		nextVal = v
+		hasRef = true
+		break
+	end
 	if hasRef then
 		entry.lastApplied = nextVal
-		if entry.obj and entry.obj.Parent then pcall(function() entry.obj[entry.prop] = nextVal end) end
+		if entry.obj and entry.obj.Parent then
+			pcall(function()
+				entry.obj[entry.prop] = nextVal
+			end)
+		end
 	else
-		if entry.obj and entry.obj.Parent then pcall(function() entry.obj[entry.prop] = entry.orig end) end
+		if entry.obj and entry.obj.Parent then
+			pcall(function()
+				entry.obj[entry.prop] = entry.orig
+			end)
+		end
 		Guard.snapshots[key] = nil
 	end
 end
@@ -327,7 +400,9 @@ end
 function Guard.releaseOwner(owner)
 	local keys = {}
 	for k, entry in pairs(Guard.snapshots) do
-		if entry.refs[owner] ~= nil then table.insert(keys, k) end
+		if entry.refs[owner] ~= nil then
+			table.insert(keys, k)
+		end
 	end
 	for _, k in ipairs(keys) do
 		local entry = Guard.snapshots[k]
@@ -335,12 +410,24 @@ function Guard.releaseOwner(owner)
 			entry.refs[owner] = nil
 			entry.expires[owner] = nil
 			local nextVal, hasRef = nil, false
-			for _, v in pairs(entry.refs) do nextVal = v; hasRef = true; break end
+			for _, v in pairs(entry.refs) do
+				nextVal = v
+				hasRef = true
+				break
+			end
 			if hasRef then
 				entry.lastApplied = nextVal
-				if entry.obj and entry.obj.Parent then pcall(function() entry.obj[entry.prop] = nextVal end) end
+				if entry.obj and entry.obj.Parent then
+					pcall(function()
+						entry.obj[entry.prop] = nextVal
+					end)
+				end
 			else
-				if entry.obj and entry.obj.Parent then pcall(function() entry.obj[entry.prop] = entry.orig end) end
+				if entry.obj and entry.obj.Parent then
+					pcall(function()
+						entry.obj[entry.prop] = entry.orig
+					end)
+				end
 				Guard.snapshots[k] = nil
 			end
 		end
@@ -350,7 +437,9 @@ end
 function Guard.rollbackAll()
 	for k, entry in pairs(Guard.snapshots) do
 		if entry.obj and entry.obj.Parent then
-			pcall(function() entry.obj[entry.prop] = entry.orig end)
+			pcall(function()
+				entry.obj[entry.prop] = entry.orig
+			end)
 		end
 		Guard.snapshots[k] = nil
 	end
@@ -362,14 +451,20 @@ function Guard.purgeCharacterSnapshots()
 		local obj = entry.obj
 		local dead = not obj
 		if obj then
-			local ok, inside = pcall(function() return obj:IsDescendantOf(game) end)
-			if not ok or not inside then dead = true end
+			local ok, inside = pcall(function()
+				return obj:IsDescendantOf(game)
+			end)
+			if not ok or not inside then
+				dead = true
+			end
 		end
 		if dead or entry.prop == "WalkSpeed" or entry.prop == "JumpPower" then
 			table.insert(keys, k)
 		end
 	end
-	for _, k in ipairs(keys) do Guard.snapshots[k] = nil end
+	for _, k in ipairs(keys) do
+		Guard.snapshots[k] = nil
+	end
 	Guard.purgeInstances("physics")
 end
 
@@ -388,18 +483,31 @@ function Guard.auditState(modulesTable)
 	for key, entry in pairs(Guard.snapshots) do
 		snapCount += 1
 		local hasRef = false
-		for _ in pairs(entry.refs) do hasRef = true; break end
-		if not hasRef then table.insert(issues, "empty_refs:" .. key) end
-		if not entry.obj or not entry.obj.Parent then table.insert(issues, "dead_obj:" .. tostring(entry.prop)) end
+		for _ in pairs(entry.refs) do
+			hasRef = true
+			break
+		end
+		if not hasRef then
+			table.insert(issues, "empty_refs:" .. key)
+		end
+		if not entry.obj or not entry.obj.Parent then
+			table.insert(issues, "dead_obj:" .. tostring(entry.prop))
+		end
 	end
 	for conn in pairs(Guard.conns) do
 		connCount += 1
-		if not conn.Connected then table.insert(issues, "disconnected_conn") end
+		if not conn.Connected then
+			table.insert(issues, "disconnected_conn")
+		end
 	end
 	for inst in pairs(Guard.instances) do
-		if inst and inst.Parent then instCount += 1 else Guard.instances[inst] = nil end
+		if inst and inst.Parent then
+			instCount += 1
+		else
+			Guard.instances[inst] = nil
+		end
 	end
-	return {snapCount = snapCount, connCount = connCount, instCount = instCount, issues = issues}
+	return { snapCount = snapCount, connCount = connCount, instCount = instCount, issues = issues }
 end
 
 function Guard.exportReport(modulesTable, safeModeEnabled, guiObj, envGetter)
@@ -409,16 +517,25 @@ function Guard.exportReport(modulesTable, safeModeEnabled, guiObj, envGetter)
 	local uptime = math.floor(os.clock() - Guard.startedAt)
 	return string.format(
 		"ID:%s | Up:%ds | Safe:%s | %s\nGUI:%s ENV:%s Logs:%d\nRefs:%d Conns:%d Inst:%d\nIssues:%s",
-		Guard.sessionId, uptime, safeModeEnabled and "ON" or "OFF", Guard.profile,
-		tostring(guiObj ~= nil and guiObj.Parent ~= nil), tostring(envClean), #Guard.selfLogs,
-		audit.snapCount, audit.connCount, audit.instCount,
+		Guard.sessionId,
+		uptime,
+		safeModeEnabled and "ON" or "OFF",
+		Guard.profile,
+		tostring(guiObj ~= nil and guiObj.Parent ~= nil),
+		tostring(envClean),
+		#Guard.selfLogs,
+		audit.snapCount,
+		audit.connCount,
+		audit.instCount,
 		#audit.issues > 0 and table.concat(audit.issues, ",") or "none"
 	)
 end
 
 local lastSay = 0
 local function say(t)
-	if not alive or tick() - lastSay < 0.45 then return end
+	if not alive or tick() - lastSay < 0.45 then
+		return
+	end
 	lastSay = tick()
 	local l = Instance.new("TextLabel", SG)
 	l.Name = rndName("N")
@@ -435,19 +552,25 @@ local function say(t)
 	c.CornerRadius = UDim.new(0, 8)
 	Guard.trackInstance(l, "notify")
 	task.delay(1.6, function()
-		if not l.Parent then return end
+		if not l.Parent then
+			return
+		end
 		pcall(function()
-			local tw = T:Create(l, TweenInfo.new(0.25), {BackgroundTransparency = 1, TextTransparency = 1})
+			local tw = T:Create(l, TweenInfo.new(0.25), { BackgroundTransparency = 1, TextTransparency = 1 })
 			tw:Play()
 			tw.Completed:Wait()
 		end)
-		if l.Parent then l:Destroy() end
+		if l.Parent then
+			l:Destroy()
+		end
 	end)
 end
 
 local function near(d)
 	local h = hrp()
-	if not h then return nil end
+	if not h then
+		return nil
+	end
 	local best, bestD = nil, d or 100
 	for _, p in ipairs(P:GetPlayers()) do
 		if p ~= LP and p.Character then
@@ -455,7 +578,9 @@ local function near(d)
 			local phum = p.Character:FindFirstChildOfClass("Humanoid")
 			if ph and phum and phum.Health > 0 then
 				local dist = (ph.Position - h.Position).Magnitude
-				if dist < bestD then best, bestD = p, dist end
+				if dist < bestD then
+					best, bestD = p, dist
+				end
 			end
 		end
 	end
@@ -463,42 +588,66 @@ local function near(d)
 end
 
 local winFocused = true
-Guard.trackConn(U.WindowFocused:Connect(function() winFocused = true end), "lifecycle")
-Guard.trackConn(U.WindowFocusReleased:Connect(function() winFocused = false end), "lifecycle")
+Guard.trackConn(U.WindowFocused:Connect(function()
+	winFocused = true
+end), "lifecycle")
+Guard.trackConn(U.WindowFocusReleased:Connect(function()
+	winFocused = false
+end), "lifecycle")
 
 local lastClickT, lastUiTouch = 0, tick()
-local function touchUi() lastUiTouch = tick() end
+local function touchUi()
+	lastUiTouch = tick()
+end
 
 local function safeClick()
-	if SafeMode.enabled and tick() - lastClickT < Stealth.minClickGap then return end
+	if SafeMode.enabled and tick() - lastClickT < Stealth.minClickGap then
+		return
+	end
 	lastClickT = tick()
-	pcall(function() V:ClickButton1(Vector2.new(0, 0)) end)
+	pcall(function()
+		V:ClickButton1(Vector2.new(0, 0))
+	end)
 end
 
 local function waitJ(base)
-	if not SafeMode.enabled then return math.max(0.02, base * 0.35) end
+	if not SafeMode.enabled then
+		return math.max(0.02, base * 0.35)
+	end
 	local j = (math.random() * 2 - 1) * Stealth.jitter
 	return math.max(0.08, base * (1 + j))
 end
 
 local function canAct()
-	if not winFocused then return false end
+	if not winFocused then
+		return false
+	end
 	local h, hm = hrp(), hum()
-	if not h or not hm or hm.Health <= 0 then return false end
-	if not SafeMode.enabled then return true end
-	if Stealth.pauseOnChat and U:GetFocusedTextBox() then return false end
+	if not h or not hm or hm.Health <= 0 then
+		return false
+	end
+	if not SafeMode.enabled then
+		return true
+	end
+	if Stealth.pauseOnChat and U:GetFocusedTextBox() then
+		return false
+	end
 	local ping = 0
-	pcall(function() ping = LP:GetNetworkPing() * 1000 end)
+	pcall(function()
+		ping = LP:GetNetworkPing() * 1000
+	end)
 	return ping <= Stealth.maxPing
 end
 
-local Sched = {heart = {}, stepped = {}, render = {}}
+local Sched = { heart = {}, stepped = {}, render = {} }
 local schedConn = nil
 local errLog = {}
 
 local function logErr(tag, err)
 	local now = tick()
-	if (errLog[tag] or 0) + 5 > now then return end
+	if (errLog[tag] or 0) + 5 > now then
+		return
+	end
 	errLog[tag] = now
 	Guard.logSelf("sched:" .. tag, tostring(err))
 end
@@ -506,12 +655,14 @@ end
 local function runQueue(kind, queue)
 	local snap = {}
 	for entry, fn in pairs(queue) do
-		table.insert(snap, {entry, fn})
+		table.insert(snap, { entry, fn })
 	end
 	local t0 = os.clock()
 	local useBudget = Guard.isProtectionActive()
 	for i = 1, #snap do
-		if useBudget and i > 1 and (os.clock() - t0) > Guard.frameBudgetSec then break end
+		if useBudget and i > 1 and (os.clock() - t0) > Guard.frameBudgetSec then
+			break
+		end
 		local entry, fn = snap[i][1], snap[i][2]
 		if queue[entry] == fn then
 			local ok, err = pcall(fn)
@@ -524,7 +675,9 @@ local function runQueue(kind, queue)
 end
 
 local function schedStart()
-	if schedConn then return end
+	if schedConn then
+		return
+	end
 	local lastVerify = 0
 	schedConn = Guard.trackConn(R.Heartbeat:Connect(function()
 		runQueue("heart", Sched.heart)
@@ -539,7 +692,9 @@ end
 
 local function schedStop()
 	if schedConn then
-		pcall(function() schedConn:Disconnect() end)
+		pcall(function()
+			schedConn:Disconnect()
+		end)
 		Guard.conns[schedConn] = nil
 		schedConn = nil
 	end
@@ -550,10 +705,12 @@ end
 
 local currentModName = "anon"
 local function addSched(kind, fn)
-	local token = {name = currentModName}
+	local token = { name = currentModName }
 	Sched[kind][token] = fn
 	schedStart()
-	return function() Sched[kind][token] = nil end
+	return function()
+		Sched[kind][token] = nil
+	end
 end
 
 local function setProp(key, obj, prop, value, ttlSec)
@@ -562,7 +719,7 @@ end
 
 local function restoreProp(key, obj)
 	if obj then
-		for _, prop in ipairs({"WalkSpeed","JumpPower","Gravity","Brightness","Ambient","OutdoorAmbient","FogEnd","FogColor","ClockTime","GlobalShadows"}) do
+		for _, prop in ipairs({ "WalkSpeed", "JumpPower", "Gravity", "Brightness", "Ambient", "OutdoorAmbient", "FogEnd", "FogColor", "ClockTime", "GlobalShadows" }) do
 			Guard.release(key, obj, prop)
 		end
 	end
@@ -580,65 +737,114 @@ end), "lifecycle")
 local origHB = {}
 local function resetHB()
 	for part, sz in pairs(origHB) do
-		if part and part.Parent then pcall(function() part.Size = sz end) end
+		if part and part.Parent then
+			pcall(function()
+				part.Size = sz
+			end)
+		end
 	end
 	clearTbl(origHB)
 end
 
 local function modProp(k, v)
-	if not SafeMode.enabled then return v end
-	if k == "WalkSpeed" then return math.clamp(v, 16, SafeMode.maxSpeed) end
-	if k == "JumpPower" then return math.clamp(v, 50, SafeMode.maxJump) end
-	if k == "Gravity" then return math.max(v, SafeMode.minGravity) end
-	if k == "Hitbox" then return math.min(v, SafeMode.maxHitbox) end
-	if k == "Blink" then return math.min(v, SafeMode.maxBlink) end
-	if k == "Flight" then return math.min(v, SafeMode.maxFlight) end
-	if k == "Strafe" then return math.min(v, SafeMode.maxStrafe) end
+	if not SafeMode.enabled then
+		return v
+	end
+	if k == "WalkSpeed" then
+		return math.clamp(v, 16, SafeMode.maxSpeed)
+	end
+	if k == "JumpPower" then
+		return math.clamp(v, 50, SafeMode.maxJump)
+	end
+	if k == "Gravity" then
+		return math.max(v, SafeMode.minGravity)
+	end
+	if k == "Hitbox" then
+		return math.min(v, SafeMode.maxHitbox)
+	end
+	if k == "Blink" then
+		return math.min(v, SafeMode.maxBlink)
+	end
+	if k == "Flight" then
+		return math.min(v, SafeMode.maxFlight)
+	end
+	if k == "Strafe" then
+		return math.min(v, SafeMode.maxStrafe)
+	end
 	return v
 end
 
 local THEMES = {
-	Blue = {Accent=Color3.fromRGB(90,160,255), Combat=Color3.fromRGB(255,90,90), Move=Color3.fromRGB(90,210,130), Render=Color3.fromRGB(90,160,255), Player=Color3.fromRGB(255,190,90), Misc=Color3.fromRGB(180,140,255)},
-	Purple = {Accent=Color3.fromRGB(180,120,255), Combat=Color3.fromRGB(255,110,160), Move=Color3.fromRGB(120,220,180), Render=Color3.fromRGB(150,130,255), Player=Color3.fromRGB(255,180,120), Misc=Color3.fromRGB(200,120,255)},
-	Green = {Accent=Color3.fromRGB(90,220,140), Combat=Color3.fromRGB(255,120,120), Move=Color3.fromRGB(100,230,160), Render=Color3.fromRGB(100,200,255), Player=Color3.fromRGB(255,210,100), Misc=Color3.fromRGB(160,230,140)},
-	Red = {Accent=Color3.fromRGB(255,90,90), Combat=Color3.fromRGB(255,80,80), Move=Color3.fromRGB(255,140,100), Render=Color3.fromRGB(255,100,160), Player=Color3.fromRGB(255,170,90), Misc=Color3.fromRGB(220,100,120)},
-	Orange = {Accent=Color3.fromRGB(255,160,80), Combat=Color3.fromRGB(255,100,80), Move=Color3.fromRGB(255,180,100), Render=Color3.fromRGB(255,140,120), Player=Color3.fromRGB(255,200,100), Misc=Color3.fromRGB(255,150,90)},
-	Pink = {Accent=Color3.fromRGB(255,110,200), Combat=Color3.fromRGB(255,90,150), Move=Color3.fromRGB(255,140,220), Render=Color3.fromRGB(200,120,255), Player=Color3.fromRGB(255,170,200), Misc=Color3.fromRGB(230,120,255)},
-	Cyan = {Accent=Color3.fromRGB(80,220,255), Combat=Color3.fromRGB(100,200,255), Move=Color3.fromRGB(80,240,220), Render=Color3.fromRGB(100,180,255), Player=Color3.fromRGB(120,230,255), Misc=Color3.fromRGB(100,210,240)},
-	White = {Accent=Color3.fromRGB(230,230,255), Combat=Color3.fromRGB(220,220,240), Move=Color3.fromRGB(210,230,220), Render=Color3.fromRGB(210,220,250), Player=Color3.fromRGB(240,230,210), Misc=Color3.fromRGB(230,220,250)},
+	Blue = { Accent = Color3.fromRGB(90, 160, 255), Combat = Color3.fromRGB(255, 90, 90), Move = Color3.fromRGB(90, 210, 130), Render = Color3.fromRGB(90, 160, 255), Player = Color3.fromRGB(255, 190, 90), Misc = Color3.fromRGB(180, 140, 255) },
+	Purple = { Accent = Color3.fromRGB(180, 120, 255), Combat = Color3.fromRGB(255, 110, 160), Move = Color3.fromRGB(120, 220, 180), Render = Color3.fromRGB(150, 130, 255), Player = Color3.fromRGB(255, 180, 120), Misc = Color3.fromRGB(200, 120, 255) },
+	Green = { Accent = Color3.fromRGB(90, 220, 140), Combat = Color3.fromRGB(255, 120, 120), Move = Color3.fromRGB(100, 230, 160), Render = Color3.fromRGB(100, 200, 255), Player = Color3.fromRGB(255, 210, 100), Misc = Color3.fromRGB(160, 230, 140) },
+	Red = { Accent = Color3.fromRGB(255, 90, 90), Combat = Color3.fromRGB(255, 80, 80), Move = Color3.fromRGB(255, 140, 100), Render = Color3.fromRGB(255, 100, 160), Player = Color3.fromRGB(255, 170, 90), Misc = Color3.fromRGB(220, 100, 120) },
+	Orange = { Accent = Color3.fromRGB(255, 160, 80), Combat = Color3.fromRGB(255, 100, 80), Move = Color3.fromRGB(255, 180, 100), Render = Color3.fromRGB(255, 140, 120), Player = Color3.fromRGB(255, 200, 100), Misc = Color3.fromRGB(255, 150, 90) },
+	Pink = { Accent = Color3.fromRGB(255, 110, 200), Combat = Color3.fromRGB(255, 90, 150), Move = Color3.fromRGB(255, 140, 220), Render = Color3.fromRGB(200, 120, 255), Player = Color3.fromRGB(255, 170, 200), Misc = Color3.fromRGB(230, 120, 255) },
+	Cyan = { Accent = Color3.fromRGB(80, 220, 255), Combat = Color3.fromRGB(100, 200, 255), Move = Color3.fromRGB(80, 240, 220), Render = Color3.fromRGB(100, 180, 255), Player = Color3.fromRGB(120, 230, 255), Misc = Color3.fromRGB(100, 210, 240) },
+	White = { Accent = Color3.fromRGB(230, 230, 255), Combat = Color3.fromRGB(220, 220, 240), Move = Color3.fromRGB(210, 230, 220), Render = Color3.fromRGB(210, 220, 250), Player = Color3.fromRGB(240, 230, 210), Misc = Color3.fromRGB(230, 220, 250) },
 }
-local THEME_NAMES = {"Blue","Purple","Green","Red","Orange","Pink","Cyan","White"}
+local THEME_NAMES = { "Blue", "Purple", "Green", "Red", "Orange", "Pink", "Cyan", "White" }
 local HUD_COLORS = {
-	White = Color3.fromRGB(255,255,255), Cyan = Color3.fromRGB(100,230,255),
-	Green = Color3.fromRGB(120,255,160), Yellow = Color3.fromRGB(255,230,100),
-	Red = Color3.fromRGB(255,110,110), Pink = Color3.fromRGB(255,140,220),
+	White = Color3.fromRGB(255, 255, 255),
+	Cyan = Color3.fromRGB(100, 230, 255),
+	Green = Color3.fromRGB(120, 255, 160),
+	Yellow = Color3.fromRGB(255, 230, 100),
+	Red = Color3.fromRGB(255, 110, 110),
+	Pink = Color3.fromRGB(255, 140, 220),
 }
-local HUD_NAMES = {"White","Cyan","Green","Yellow","Red","Pink"}
+local HUD_NAMES = { "White", "Cyan", "Green", "Yellow", "Red", "Pink" }
 
 local CurrentTheme, CurrentHud = "Blue", "White"
-local function getTheme() return THEMES[CurrentTheme] or THEMES.Blue end
-local function getAccent() return getTheme().Accent end
-local function getCatColor(cat) local t = getTheme(); return t[cat] or t.Accent end
+local function getTheme()
+	return THEMES[CurrentTheme] or THEMES.Blue
+end
+local function getAccent()
+	return getTheme().Accent
+end
+local function getCatColor(cat)
+	local t = getTheme()
+	return t[cat] or t.Accent
+end
 
 local themeUpdaters = {}
-local function addThemeUpdater(fn) table.insert(themeUpdaters, fn) end
+local function addThemeUpdater(fn)
+	table.insert(themeUpdaters, fn)
+end
 local function applyTheme(name)
-	if THEMES[name] then CurrentTheme = name end
-	for _, fn in ipairs(themeUpdaters) do pcall(fn) end
+	if THEMES[name] then
+		CurrentTheme = name
+	end
+	for _, fn in ipairs(themeUpdaters) do
+		pcall(fn)
+	end
 end
 
 local hudLabels = {}
-local function addHudLabel(l) table.insert(hudLabels, l) end
+local function addHudLabel(l)
+	table.insert(hudLabels, l)
+end
 local function removeHudLabel(l)
-	for i = #hudLabels, 1, -1 do if hudLabels[i] == l then table.remove(hudLabels, i) end end
+	for i = #hudLabels, 1, -1 do
+		if hudLabels[i] == l then
+			table.remove(hudLabels, i)
+		end
+	end
 end
 local function applyHudColor(name)
-	if HUD_COLORS[name] then CurrentHud = name end
+	if HUD_COLORS[name] then
+		CurrentHud = name
+	end
 	local col = HUD_COLORS[CurrentHud] or Color3.new(1, 1, 1)
 	for i = #hudLabels, 1, -1 do
 		local l = hudLabels[i]
-		if l and l.Parent then pcall(function() l.TextColor3 = col end)
-		else table.remove(hudLabels, i) end
+		if l and l.Parent then
+			pcall(function()
+				l.TextColor3 = col
+			end)
+		else
+			table.remove(hudLabels, i)
+		end
 	end
 end
 
@@ -653,7 +859,9 @@ end
 local snowLayers = {}
 local snowConn = nil
 local function attachSnow(parent, count, baseZ)
-	if not parent or not parent:IsA("GuiObject") then return end
+	if not parent or not parent:IsA("GuiObject") then
+		return
+	end
 	local holder = Instance.new("Frame")
 	holder.Name = rndName("Snow")
 	holder.Size = UDim2.new(1, 0, 1, 0)
@@ -673,23 +881,33 @@ local function attachSnow(parent, count, baseZ)
 		f.BorderSizePixel = 0
 		f.ZIndex = holder.ZIndex
 		f.Parent = holder
-		local c = Instance.new("UICorner", f); c.CornerRadius = UDim.new(1, 0)
+		local c = Instance.new("UICorner", f)
+		c.CornerRadius = UDim.new(1, 0)
 		flakes[i] = {
-			ui = f, x = math.random(), y = math.random(),
-			speed = math.random(14, 34) / 100, drift = (math.random() - 0.5) * 0.14,
+			ui = f,
+			x = math.random(),
+			y = math.random(),
+			speed = math.random(14, 34) / 100,
+			drift = (math.random() - 0.5) * 0.14,
 			phase = math.random() * 6.28,
 		}
 	end
 
-	table.insert(snowLayers, {parent = parent, holder = holder, flakes = flakes})
+	table.insert(snowLayers, { parent = parent, holder = holder, flakes = flakes })
 	if not snowConn then
 		snowConn = Guard.trackConn(R.Heartbeat:Connect(function(dt)
-			if not alive then return end
+			if not alive then
+				return
+			end
 			dt = math.min(dt, 0.05)
 			for i = #snowLayers, 1, -1 do
 				local lay = snowLayers[i]
 				if not lay.parent or not lay.parent.Parent or not lay.holder.Parent then
-					if lay.holder and lay.holder.Parent then pcall(function() lay.holder:Destroy() end) end
+					if lay.holder and lay.holder.Parent then
+						pcall(function()
+							lay.holder:Destroy()
+						end)
+					end
 					table.remove(snowLayers, i)
 				else
 					local w = math.max(1, lay.holder.AbsoluteSize.X)
@@ -699,16 +917,24 @@ local function attachSnow(parent, count, baseZ)
 						fl.y += fl.speed * dt
 						fl.x += (fl.drift + math.sin(fl.phase) * 0.04) * dt
 						if fl.y > 1.04 then
-							fl.y = -0.06; fl.x = math.random(); fl.speed = math.random(14, 34) / 100
+							fl.y = -0.06
+							fl.x = math.random()
+							fl.speed = math.random(14, 34) / 100
 							fl.ui.BackgroundTransparency = math.random(35, 75) / 100
 						end
-						if fl.x < -0.05 then fl.x = 1.02 elseif fl.x > 1.05 then fl.x = -0.02 end
+						if fl.x < -0.05 then
+							fl.x = 1.02
+						elseif fl.x > 1.05 then
+							fl.x = -0.02
+						end
 						fl.ui.Position = UDim2.new(0, fl.x * w, 0, fl.y * h)
 					end
 				end
 			end
 			if #snowLayers == 0 and snowConn then
-				pcall(function() snowConn:Disconnect() end)
+				pcall(function()
+					snowConn:Disconnect()
+				end)
 				Guard.conns[snowConn] = nil
 				snowConn = nil
 			end
@@ -716,32 +942,51 @@ local function attachSnow(parent, count, baseZ)
 	end
 end
 
-local M = {Combat={}, Move={}, Render={}, Player={}, Misc={}}
-local function num(k, l, a, b, d, st) return {k=k, l=l, t="n", a=a, b=b, d=d, st=st or 1} end
-local function sel(k, l, o, d) return {k=k, l=l, t="s", o=o, d=d} end
-local CM = {"ToolOnly", "Virtual", "Both", "Legacy"}
+local M = { Combat = {}, Move = {}, Render = {}, Player = {}, Misc = {} }
+local function num(k, l, a, b, d, st)
+	return { k = k, l = l, t = "n", a = a, b = b, d = d, st = st or 1 }
+end
+local function sel(k, l, o, d)
+	return { k = k, l = l, t = "s", o = o, d = d }
+end
+local CM = { "ToolOnly", "Virtual", "Both", "Legacy" }
 
 local function add(cat, name, defs, fn, opts)
 	opts = opts or {}
 	local m = {
-		name=name, on=false, fn=fn, s={}, defs=defs or {},
-		cl=nil, cleanup=opts.cleanup, onChange=opts.onChange,
-		aggressive=opts.aggressive or false,
+		name = name,
+		on = false,
+		fn = fn,
+		s = {},
+		defs = defs or {},
+		cl = nil,
+		cleanup = opts.cleanup,
+		onChange = opts.onChange,
+		aggressive = opts.aggressive or false,
 	}
-	for _, x in ipairs(m.defs) do m.s[x.k] = x.d end
+	for _, x in ipairs(m.defs) do
+		m.s[x.k] = x.d
+	end
 	table.insert(M[cat], m)
 	return m
 end
 
 local function runCleanup(m)
-	if m.cl then pcall(m.cl); m.cl = nil end
-	if m.cleanup then pcall(m.cleanup, m) end
+	if m.cl then
+		pcall(m.cl)
+		m.cl = nil
+	end
+	if m.cleanup then
+		pcall(m.cleanup, m)
+	end
 end
 
 local function tog(m)
 	touchUi()
 	if not m.on then
-		if m.aggressive and SafeMode.enabled then say("SafeMode: " .. m.name) end
+		if m.aggressive and SafeMode.enabled then
+			say("SafeMode: " .. m.name)
+		end
 		m.on = true
 		currentModName = m.name
 		local ok, cl = pcall(m.fn, m)
@@ -749,7 +994,8 @@ local function tog(m)
 		if ok then
 			m.cl = (type(cl) == "function") and cl or nil
 		else
-			m.on = false; m.cl = nil
+			m.on = false
+			m.cl = nil
 			say("Ошибка: " .. m.name)
 			Guard.logSelf("mod:" .. m.name, tostring(cl))
 		end
@@ -761,7 +1007,13 @@ end
 
 local function offLater(m)
 	task.delay(0.15, function()
-		if m.on then m.on = false; runCleanup(m); if m.r then m.r() end end
+		if m.on then
+			m.on = false
+			runCleanup(m)
+			if m.r then
+				m.r()
+			end
+		end
 	end)
 end
 
@@ -772,7 +1024,13 @@ local atmTag = rndName("A")
 local function panicOff()
 	for _, list in pairs(M) do
 		for _, mod in ipairs(list) do
-			if mod.on then mod.on = false; runCleanup(mod); if mod.r then pcall(mod.r) end end
+			if mod.on then
+				mod.on = false
+				runCleanup(mod)
+				if mod.r then
+					pcall(mod.r)
+				end
+			end
 		end
 	end
 	resetHB()
@@ -783,21 +1041,42 @@ local function panicOff()
 	Guard.clearLogs()
 	clearTbl(errLog)
 	local ms = S:FindFirstChild(musicTag)
-	if ms then pcall(function() ms:Stop(); ms:Destroy() end) end
-	local sk = L:FindFirstChild(skyTag); if sk then pcall(function() sk:Destroy() end) end
-	local at = L:FindFirstChild(atmTag); if at then pcall(function() at:Destroy() end) end
+	if ms then
+		pcall(function()
+			ms:Stop()
+			ms:Destroy()
+		end)
+	end
+	local sk = L:FindFirstChild(skyTag)
+	if sk then
+		pcall(function()
+			sk:Destroy()
+		end)
+	end
+	local at = L:FindFirstChild(atmTag)
+	if at then
+		pcall(function()
+			at:Destroy()
+		end)
+	end
 	say("PANIC: откат + чистка")
 end
 
 -- COMBAT
 add("Combat", "KillAura", {
-	num("Range","Дистанция",5,60,18), num("Delay","Задержка",0.15,0.7,0.28,0.01),
-	sel("ClickMode","Клик",CM,"ToolOnly"), sel("AutoEquip","Авто-оружие",{"On","Off"},"On"),
-	sel("Aim","Наводить камеру",{"Off","On"},"Off"), sel("Multi","Бить всех",{"Off","On"},"Off"),
+	num("Range", "Дистанция", 5, 60, 18),
+	num("Delay", "Задержка", 0.15, 0.7, 0.28, 0.01),
+	sel("ClickMode", "Клик", CM, "ToolOnly"),
+	sel("AutoEquip", "Авто-оружие", { "On", "Off" }, "On"),
+	sel("Aim", "Наводить камеру", { "Off", "On" }, "Off"),
+	sel("Multi", "Бить всех", { "Off", "On" }, "Off"),
 }, function(m)
 	local nextT = 0
 	local function targets()
-		local h = hrp(); if not h then return {} end
+		local h = hrp()
+		if not h then
+			return {}
+		end
 		local list = {}
 		for _, p in ipairs(P:GetPlayers()) do
 			if p ~= LP and p.Character then
@@ -805,11 +1084,15 @@ add("Combat", "KillAura", {
 				local phum = p.Character:FindFirstChildOfClass("Humanoid")
 				if ph and phum and phum.Health > 0 then
 					local d = (ph.Position - h.Position).Magnitude
-					if d <= m.s.Range then table.insert(list, {hrp=ph, dist=d}) end
+					if d <= m.s.Range then
+						table.insert(list, { hrp = ph, dist = d })
+					end
 				end
 			end
 		end
-		table.sort(list, function(a,b) return a.dist < b.dist end)
+		table.sort(list, function(a, b)
+			return a.dist < b.dist
+		end)
 		return list
 	end
 	local function isWeapon(t)
@@ -819,33 +1102,75 @@ add("Combat", "KillAura", {
 	end
 	local function equip()
 		local ch, hm = char(), hum()
-		if not ch or not hm or ch:FindFirstChildOfClass("Tool") then return end
-		local bp = LP:FindFirstChild("Backpack"); if not bp then return end
+		if not ch or not hm or ch:FindFirstChildOfClass("Tool") then
+			return
+		end
+		local bp = LP:FindFirstChild("Backpack")
+		if not bp then
+			return
+		end
 		local first
 		for _, t in ipairs(bp:GetChildren()) do
 			if t:IsA("Tool") then
-				if not first then first = t end
-				if isWeapon(t) then pcall(function() hm:EquipTool(t) end); return end
+				if not first then
+					first = t
+				end
+				if isWeapon(t) then
+					pcall(function()
+						hm:EquipTool(t)
+					end)
+					return
+				end
 			end
 		end
-		if first then pcall(function() hm:EquipTool(first) end) end
+		if first then
+			pcall(function()
+				hm:EquipTool(first)
+			end)
+		end
 	end
 	local function doHit()
-		if not Guard.allowBurst("ka", 14) then return end
-		local ch = char(); if not ch then return end
-		local tool = ch:FindFirstChildOfClass("Tool"); local mode = m.s.ClickMode
-		if mode == "ToolOnly" then if tool then pcall(function() tool:Activate() end) end
-		elseif mode == "Virtual" then safeClick()
-		elseif mode == "Legacy" then if type(mouse1click) == "function" then pcall(mouse1click) end
+		if not Guard.allowBurst("ka", 14) then
+			return
+		end
+		local ch = char()
+		if not ch then
+			return
+		end
+		local tool = ch:FindFirstChildOfClass("Tool")
+		local mode = m.s.ClickMode
+		if mode == "ToolOnly" then
+			if tool then
+				pcall(function()
+					tool:Activate()
+				end)
+			end
+		elseif mode == "Virtual" then
+			safeClick()
+		elseif mode == "Legacy" then
+			if type(mouse1click) == "function" then
+				pcall(mouse1click)
+			end
 		else
-			if tool then pcall(function() tool:Activate() end) end
+			if tool then
+				pcall(function()
+					tool:Activate()
+				end)
+			end
 			safeClick()
 		end
 	end
 	return addSched("heart", function()
-		if not canAct() or tick() < nextT then return end
-		local list = targets(); if #list == 0 then return end
-		if m.s.AutoEquip == "On" then equip() end
+		if not canAct() or tick() < nextT then
+			return
+		end
+		local list = targets()
+		if #list == 0 then
+			return
+		end
+		if m.s.AutoEquip == "On" then
+			equip()
+		end
 		if m.s.Aim == "On" then
 			local cam = W.CurrentCamera
 			if cam and list[1] and list[1].hrp then
@@ -855,46 +1180,81 @@ add("Combat", "KillAura", {
 		doHit()
 		nextT = tick() + waitJ(m.s.Delay)
 	end)
-end, {aggressive = true})
+end, { aggressive = true })
 
-add("Combat", "TriggerBot", {num("FOV","FOV",10,200,45), num("Delay","Задержка",0.15,0.7,0.28,0.01), sel("ClickMode","Клик",CM,"ToolOnly")}, function(m)
+add("Combat", "TriggerBot", {
+	num("FOV", "FOV", 10, 200, 45),
+	num("Delay", "Задержка", 0.15, 0.7, 0.28, 0.01),
+	sel("ClickMode", "Клик", CM, "ToolOnly"),
+}, function(m)
 	local nextT = 0
 	return addSched("render", function()
-		if not canAct() or tick() < nextT then return end
-		local cam = W.CurrentCamera; if not cam then return end
-		local ctr = Vector2.new(cam.ViewportSize.X/2, cam.ViewportSize.Y/2)
+		if not canAct() or tick() < nextT then
+			return
+		end
+		local cam = W.CurrentCamera
+		if not cam then
+			return
+		end
+		local ctr = Vector2.new(cam.ViewportSize.X / 2, cam.ViewportSize.Y / 2)
 		for _, p in ipairs(P:GetPlayers()) do
 			if p ~= LP and p.Character then
-				local hd = p.Character:FindFirstChild("Head"); local hm = p.Character:FindFirstChildOfClass("Humanoid")
+				local hd = p.Character:FindFirstChild("Head")
+				local hm = p.Character:FindFirstChildOfClass("Humanoid")
 				if hd and hm and hm.Health > 0 then
 					local sp, on = cam:WorldToViewportPoint(hd.Position)
 					if on and (Vector2.new(sp.X, sp.Y) - ctr).Magnitude < m.s.FOV then
-						local ch = char(); local tool = ch and ch:FindFirstChildOfClass("Tool")
-						if tool then pcall(function() tool:Activate() end) end
-						if m.s.ClickMode ~= "ToolOnly" then safeClick() end
-						nextT = tick() + waitJ(m.s.Delay); break
+						local ch = char()
+						local tool = ch and ch:FindFirstChildOfClass("Tool")
+						if tool then
+							pcall(function()
+								tool:Activate()
+							end)
+						end
+						if m.s.ClickMode ~= "ToolOnly" then
+							safeClick()
+						end
+						nextT = tick() + waitJ(m.s.Delay)
+						break
 					end
 				end
 			end
 		end
 	end)
-end, {aggressive = true})
+end, { aggressive = true })
 
-add("Combat", "AutoClick", {num("Delay","Задержка",0.14,0.8,0.3,0.01), sel("ClickMode","Клик",CM,"ToolOnly")}, function(m)
+add("Combat", "AutoClick", {
+	num("Delay", "Задержка", 0.14, 0.8, 0.3, 0.01),
+	sel("ClickMode", "Клик", CM, "ToolOnly"),
+}, function(m)
 	local nextT = 0
 	return addSched("heart", function()
-		if not canAct() or tick() < nextT then return end
-		local ch = char(); local tool = ch and ch:FindFirstChildOfClass("Tool")
-		if tool then pcall(function() tool:Activate() end) end
-		if m.s.ClickMode ~= "ToolOnly" then safeClick() end
+		if not canAct() or tick() < nextT then
+			return
+		end
+		local ch = char()
+		local tool = ch and ch:FindFirstChildOfClass("Tool")
+		if tool then
+			pcall(function()
+				tool:Activate()
+			end)
+		end
+		if m.s.ClickMode ~= "ToolOnly" then
+			safeClick()
+		end
 		nextT = tick() + waitJ(m.s.Delay)
 	end)
-end, {aggressive = true})
+end, { aggressive = true })
 
-add("Combat", "AimAssist", {num("Range","Дистанция",20,300,100,5), num("Smooth","Плавность",0.05,0.4,0.14,0.01)}, function(m)
+add("Combat", "AimAssist", {
+	num("Range", "Дистанция", 20, 300, 100, 5),
+	num("Smooth", "Плавность", 0.05, 0.4, 0.14, 0.01),
+}, function(m)
 	local nextT = 0
 	return addSched("render", function()
-		if not canAct() or tick() < nextT then return end
+		if not canAct() or tick() < nextT then
+			return
+		end
 		local cam, h = W.CurrentCamera, hrp()
 		if cam and h then
 			local best, bd = nil, m.s.Range
@@ -903,253 +1263,783 @@ add("Combat", "AimAssist", {num("Range","Дистанция",20,300,100,5), num(
 					local hd = p.Character:FindFirstChild("Head")
 					if hd then
 						local d = (hd.Position - h.Position).Magnitude
-						if d < bd then best, bd = hd, d end
+						if d < bd then
+							best, bd = hd, d
+						end
 					end
 				end
 			end
-			if best then cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, best.Position), 0.3) end
+			if best then
+				cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, best.Position), 0.3)
+			end
 		end
 		nextT = tick() + waitJ(m.s.Smooth)
 	end)
-end, {aggressive = true})
+end, { aggressive = true })
 
-add("Combat", "HitBox", {num("Size","Размер",2,20,8)}, function(m)
+add("Combat", "HitBox", { num("Size", "Размер", 2, 20, 8) }, function(m)
 	return addSched("heart", function()
-		local s = modProp("Hitbox", m.s.Size); local v = Vector3.new(s,s,s)
+		local s = modProp("Hitbox", m.s.Size)
+		local v = Vector3.new(s, s, s)
 		for _, p in ipairs(P:GetPlayers()) do
 			if p ~= LP and p.Character then
 				local h = p.Character:FindFirstChild("HumanoidRootPart")
 				if h then
-					if not origHB[h] then origHB[h] = h.Size end
-					if h.Size ~= v then pcall(function() h.Size = v end) end
+					if not origHB[h] then
+						origHB[h] = h.Size
+					end
+					if h.Size ~= v then
+						pcall(function()
+							h.Size = v
+						end)
+					end
 				end
 			end
 		end
 	end)
-end, {aggressive = true, cleanup = resetHB})
+end, { aggressive = true, cleanup = resetHB })
 
-add("Combat", "Criticals", {num("Range","Дистанция",5,40,20), num("Delay","Задержка",0.35,1.4,0.7,0.05)}, function(m)
+add("Combat", "Criticals", {
+	num("Range", "Дистанция", 5, 40, 20),
+	num("Delay", "Задержка", 0.35, 1.4, 0.7, 0.05),
+}, function(m)
 	local nextT = 0
 	return addSched("heart", function()
-		if not canAct() or tick() < nextT then return end
+		if not canAct() or tick() < nextT then
+			return
+		end
 		local hm = hum()
-		if hm and hm.FloorMaterial ~= Enum.Material.Air and near(m.s.Range) then hm.Jump = true; nextT = tick() + waitJ(m.s.Delay) end
+		if hm and hm.FloorMaterial ~= Enum.Material.Air and near(m.s.Range) then
+			hm.Jump = true
+			nextT = tick() + waitJ(m.s.Delay)
+		end
 	end)
-end, {aggressive = true})
+end, { aggressive = true })
 
 add("Combat", "AutoTotem", nil, function()
 	local nextT = 0
 	return addSched("heart", function()
-		if tick() < nextT then return end
-		local ch, hm = char(), hum(); if not ch or not hm then return end
+		if tick() < nextT then
+			return
+		end
+		local ch, hm = char(), hum()
+		if not ch or not hm then
+			return
+		end
 		local cur = ch:FindFirstChildOfClass("Tool")
-		if cur and (cur.Name:lower():find("totem") or cur.Name:lower():find("тотем")) then return end
-		for _, ct in ipairs({ch, LP:FindFirstChild("Backpack")}) do
-			if ct then for _, tl in ipairs(ct:GetChildren()) do if tl:IsA("Tool") and (tl.Name:lower():find("totem") or tl.Name:lower():find("тотем")) then pcall(function() hm:EquipTool(tl) end); nextT = tick() + waitJ(0.5); return end end end
+		if cur and (cur.Name:lower():find("totem") or cur.Name:lower():find("тотем")) then
+			return
+		end
+		for _, ct in ipairs({ ch, LP:FindFirstChild("Backpack") }) do
+			if ct then
+				for _, tl in ipairs(ct:GetChildren()) do
+					if tl:IsA("Tool") and (tl.Name:lower():find("totem") or tl.Name:lower():find("тотем")) then
+						pcall(function()
+							hm:EquipTool(tl)
+						end)
+						nextT = tick() + waitJ(0.5)
+						return
+					end
+				end
+			end
 		end
 	end)
 end)
 
-add("Combat", "AutoParry", {num("Range","Дистанция",5,30,12)}, function(m)
+add("Combat", "AutoParry", { num("Range", "Дистанция", 5, 30, 12) }, function(m)
 	local nextT = 0
 	return addSched("heart", function()
-		if tick() < nextT then return end
-		local ch = char(); if not ch or not near(m.s.Range) then return end
-		local tl = ch:FindFirstChildOfClass("Tool"); if not tl then return end
+		if tick() < nextT then
+			return
+		end
+		local ch = char()
+		if not ch or not near(m.s.Range) then
+			return
+		end
+		local tl = ch:FindFirstChildOfClass("Tool")
+		if not tl then
+			return
+		end
 		local n = tl.Name:lower()
-		if n:find("block") or n:find("shield") or n:find("parry") or n:find("блок") or n:find("щит") then pcall(function() tl:Activate() end); nextT = tick() + waitJ(0.55) end
+		if n:find("block") or n:find("shield") or n:find("parry") or n:find("блок") or n:find("щит") then
+			pcall(function()
+				tl:Activate()
+			end)
+			nextT = tick() + waitJ(0.55)
+		end
 	end)
 end)
 
-add("Combat", "TargetStrafe", {num("Radius","Радиус",4,30,10), num("Speed","Скорость",10,80,28,2)}, function(m)
-	local h = hrp(); if not h then return function() end end
-	local bv = Guard.trackInstance(Instance.new("BodyVelocity", h), "physics"); bv.MaxForce = Vector3.new(1e5,0,1e5); bv.Velocity = Vector3.zero
+add("Combat", "TargetStrafe", {
+	num("Radius", "Радиус", 4, 30, 10),
+	num("Speed", "Скорость", 10, 80, 28, 2),
+}, function(m)
+	local h = hrp()
+	if not h then
+		return function() end
+	end
+	local bv = Guard.trackInstance(Instance.new("BodyVelocity", h), "physics")
+	bv.MaxForce = Vector3.new(1e5, 0, 1e5)
+	bv.Velocity = Vector3.zero
 	local dis = addSched("heart", function()
-		local p = near(m.s.Radius + 30); local mh = hrp()
-		if not p or not mh then bv.Velocity = Vector3.zero; return end
-		local tg = p.Character:FindFirstChild("HumanoidRootPart"); if not tg then bv.Velocity = Vector3.zero; return end
+		local p = near(m.s.Radius + 30)
+		local mh = hrp()
+		if not p or not mh then
+			bv.Velocity = Vector3.zero
+			return
+		end
+		local tg = p.Character:FindFirstChild("HumanoidRootPart")
+		if not tg then
+			bv.Velocity = Vector3.zero
+			return
+		end
 		local to = Vector3.new(tg.Position.X - mh.Position.X, 0, tg.Position.Z - mh.Position.Z)
-		local d = to.Magnitude; if d < 0.1 then bv.Velocity = Vector3.zero; return end
-		local dir = to.Unit; local tan = Vector3.new(-dir.Z,0,dir.X); local rad = Vector3.zero; local r = m.s.Radius
-		if d > r + 1 then rad = dir elseif d < r - 1 then rad = -dir end
+		local d = to.Magnitude
+		if d < 0.1 then
+			bv.Velocity = Vector3.zero
+			return
+		end
+		local dir = to.Unit
+		local tan = Vector3.new(-dir.Z, 0, dir.X)
+		local rad = Vector3.zero
+		local r = m.s.Radius
+		if d > r + 1 then
+			rad = dir
+		elseif d < r - 1 then
+			rad = -dir
+		end
 		bv.Velocity = tan * modProp("Strafe", m.s.Speed) + rad * 20
 	end)
-	return function() dis(); if bv.Parent then bv:Destroy() end end
-end, {aggressive = true})
+	return function()
+		dis()
+		if bv.Parent then
+			bv:Destroy()
+		end
+	end
+end, { aggressive = true })
 
 -- MOVE
-add("Move", "AutoSprint", {num("Speed","Скорость",16,200,32)}, function(m)
-	local dis = addSched("heart", function() local hm = hum(); if hm then setProp("WS", hm, "WalkSpeed", modProp("WalkSpeed", m.s.Speed), 2) end end)
-	return function() dis(); restoreProp("WS", hum()) end
-end)
-add("Move", "Speed", {num("Speed","Скорость",16,300,80)}, function(m)
-	local dis = addSched("heart", function() local hm = hum(); if hm then setProp("WS", hm, "WalkSpeed", modProp("WalkSpeed", m.s.Speed), 2) end end)
-	return function() dis(); restoreProp("WS", hum()) end
-end, {aggressive = true})
-add("Move", "Flight", {num("Speed","Скорость",20,200,80,2)}, function(m)
-	local h = hrp(); if not h then return function() end end
-	local bv = Guard.trackInstance(Instance.new("BodyVelocity", h), "physics"); bv.MaxForce = Vector3.new(1e5,1e5,1e5); bv.Velocity = Vector3.zero
-	local bg = Guard.trackInstance(Instance.new("BodyGyro", h), "physics"); bg.MaxTorque = Vector3.new(1e5,1e5,1e5); bg.P = 1000; bg.D = 100
-	local H = {f=false,b=false,l=false,r=false,u=false,d=false}
-	local pad = Guard.trackInstance(Instance.new("Frame", SG), "physics"); pad.Name = rndName("P"); pad.Size = UDim2.new(0,168,0,168); pad.Position = UDim2.new(1,-184,0.5,-84); pad.BackgroundTransparency = 1; pad.ZIndex = 900
-	local function btn(t,x,y,k,col)
-		local b = Instance.new("TextButton", pad); b.Size = UDim2.new(0,52,0,52); b.Position = UDim2.new(0,x,0,y); b.BackgroundColor3 = col; b.BackgroundTransparency = 0.2; b.Text = t; b.TextColor3 = Color3.new(1,1,1); b.Font = Enum.Font.GothamBold; b.TextSize = 20; b.AutoButtonColor = false; b.ZIndex = 901
-		local c = Instance.new("UICorner", b); c.CornerRadius = UDim.new(0,12)
-		b.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then H[k] = true end end)
-		b.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then H[k] = false end end)
-	end
-	btn("▲",0,0,"f",Color3.fromRGB(60,90,150)); btn("⬆",58,0,"u",Color3.fromRGB(60,120,90)); btn("▼",116,0,"b",Color3.fromRGB(60,90,150))
-	btn("◀",0,58,"l",Color3.fromRGB(60,90,150)); btn("▶",116,58,"r",Color3.fromRGB(60,90,150)); btn("⬇",58,116,"d",Color3.fromRGB(60,120,90))
-	local ce = Guard.trackConn(U.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then for k in pairs(H) do H[k] = false end end end), "flight")
-	local dis = addSched("render", function()
-		local cam = W.CurrentCamera; if not cam then return end
-		local dir = Vector3.zero
-		if H.f then dir += cam.CFrame.LookVector end; if H.b then dir -= cam.CFrame.LookVector end
-		if H.l then dir -= cam.CFrame.RightVector end; if H.r then dir += cam.CFrame.RightVector end
-		if H.u then dir += Vector3.new(0,1,0) end; if H.d then dir -= Vector3.new(0,1,0) end
-		bv.Velocity = dir.Magnitude > 0 and dir.Unit * modProp("Flight", m.s.Speed) or Vector3.zero; bg.CFrame = cam.CFrame
+add("Move", "AutoSprint", { num("Speed", "Скорость", 16, 200, 32) }, function(m)
+	local dis = addSched("heart", function()
+		local hm = hum()
+		if hm then
+			setProp("WS", hm, "WalkSpeed", modProp("WalkSpeed", m.s.Speed), 2)
+		end
 	end)
-	return function() dis(); pcall(function() ce:Disconnect() end); Guard.conns[ce] = nil; if bv.Parent then bv:Destroy() end; if bg.Parent then bg:Destroy() end; if pad.Parent then pad:Destroy() end end
-end, {aggressive = true})
-add("Move", "HighJump", {num("Power","Сила",50,500,200,10)}, function(m)
-	local dis = addSched("heart", function() local hm = hum(); if hm then hm.UseJumpPower = true; setProp("JP", hm, "JumpPower", modProp("JumpPower", m.s.Power), 2) end end)
-	return function() dis(); restoreProp("JP", hum()) end
+	return function()
+		dis()
+		restoreProp("WS", hum())
+	end
+end)
+add("Move", "Speed", { num("Speed", "Скорость", 16, 300, 80) }, function(m)
+	local dis = addSched("heart", function()
+		local hm = hum()
+		if hm then
+			setProp("WS", hm, "WalkSpeed", modProp("WalkSpeed", m.s.Speed), 2)
+		end
+	end)
+	return function()
+		dis()
+		restoreProp("WS", hum())
+	end
+end, { aggressive = true })
+add("Move", "Flight", { num("Speed", "Скорость", 20, 200, 80, 2) }, function(m)
+	local h = hrp()
+	if not h then
+		return function() end
+	end
+	local bv = Guard.trackInstance(Instance.new("BodyVelocity", h), "physics")
+	bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+	bv.Velocity = Vector3.zero
+	local bg = Guard.trackInstance(Instance.new("BodyGyro", h), "physics")
+	bg.MaxTorque = Vector3.new(1e5, 1e5, 1e5)
+	bg.P = 1000
+	bg.D = 100
+	local H = { f = false, b = false, l = false, r = false, u = false, d = false }
+	local pad = Guard.trackInstance(Instance.new("Frame", SG), "physics")
+	pad.Name = rndName("P")
+	pad.Size = UDim2.new(0, 168, 0, 168)
+	pad.Position = UDim2.new(1, -184, 0.5, -84)
+	pad.BackgroundTransparency = 1
+	pad.ZIndex = 900
+	local function btn(t, x, y, k, col)
+		local b = Instance.new("TextButton", pad)
+		b.Size = UDim2.new(0, 52, 0, 52)
+		b.Position = UDim2.new(0, x, 0, y)
+		b.BackgroundColor3 = col
+		b.BackgroundTransparency = 0.2
+		b.Text = t
+		b.TextColor3 = Color3.new(1, 1, 1)
+		b.Font = Enum.Font.GothamBold
+		b.TextSize = 20
+		b.AutoButtonColor = false
+		b.ZIndex = 901
+		local c = Instance.new("UICorner", b)
+		c.CornerRadius = UDim.new(0, 12)
+		b.InputBegan:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+				H[k] = true
+			end
+		end)
+		b.InputEnded:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+				H[k] = false
+			end
+		end)
+	end
+	btn("▲", 0, 0, "f", Color3.fromRGB(60, 90, 150))
+	btn("⬆", 58, 0, "u", Color3.fromRGB(60, 120, 90))
+	btn("▼", 116, 0, "b", Color3.fromRGB(60, 90, 150))
+	btn("◀", 0, 58, "l", Color3.fromRGB(60, 90, 150))
+	btn("▶", 116, 58, "r", Color3.fromRGB(60, 90, 150))
+	btn("⬇", 58, 116, "d", Color3.fromRGB(60, 120, 90))
+	local ce = Guard.trackConn(U.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+			for k in pairs(H) do
+				H[k] = false
+			end
+		end
+	end), "flight")
+	local dis = addSched("render", function()
+		local cam = W.CurrentCamera
+		if not cam then
+			return
+		end
+		local dir = Vector3.zero
+		if H.f then
+			dir += cam.CFrame.LookVector
+		end
+		if H.b then
+			dir -= cam.CFrame.LookVector
+		end
+		if H.l then
+			dir -= cam.CFrame.RightVector
+		end
+		if H.r then
+			dir += cam.CFrame.RightVector
+		end
+		if H.u then
+			dir += Vector3.new(0, 1, 0)
+		end
+		if H.d then
+			dir -= Vector3.new(0, 1, 0)
+		end
+		bv.Velocity = dir.Magnitude > 0 and dir.Unit * modProp("Flight", m.s.Speed) or Vector3.zero
+		bg.CFrame = cam.CFrame
+	end)
+	return function()
+		dis()
+		pcall(function()
+			ce:Disconnect()
+		end)
+		Guard.conns[ce] = nil
+		if bv.Parent then
+			bv:Destroy()
+		end
+		if bg.Parent then
+			bg:Destroy()
+		end
+		if pad.Parent then
+			pad:Destroy()
+		end
+	end
+end, { aggressive = true })
+add("Move", "HighJump", { num("Power", "Сила", 50, 500, 200, 10) }, function(m)
+	local dis = addSched("heart", function()
+		local hm = hum()
+		if hm then
+			hm.UseJumpPower = true
+			setProp("JP", hm, "JumpPower", modProp("JumpPower", m.s.Power), 2)
+		end
+	end)
+	return function()
+		dis()
+		restoreProp("JP", hum())
+	end
 end)
 add("Move", "Noclip", nil, function()
-	local dis = addSched("stepped", function() local ch = char(); if ch then for _, p in ipairs(ch:GetDescendants()) do if p:IsA("BasePart") and p.CanCollide then p.CanCollide = false end end end end)
-	return function() dis(); local ch = char(); if ch then for _, p in ipairs(ch:GetDescendants()) do if p:IsA("BasePart") then p.CanCollide = true end end end end
-end, {aggressive = true})
+	local dis = addSched("stepped", function()
+		local ch = char()
+		if ch then
+			for _, p in ipairs(ch:GetDescendants()) do
+				if p:IsA("BasePart") and p.CanCollide then
+					p.CanCollide = false
+				end
+			end
+		end
+	end)
+	return function()
+		dis()
+		local ch = char()
+		if ch then
+			for _, p in ipairs(ch:GetDescendants()) do
+				if p:IsA("BasePart") then
+					p.CanCollide = true
+				end
+			end
+		end
+	end
+end, { aggressive = true })
 add("Move", "InfJump", nil, function()
-	local conn = Guard.trackConn(U.JumpRequest:Connect(function() local hm = hum(); if hm then pcall(function() hm:ChangeState(Enum.HumanoidStateType.Jumping); hm.Jump = true end) end end), "move")
-	return function() pcall(function() conn:Disconnect() end); Guard.conns[conn] = nil end
+	local conn = Guard.trackConn(U.JumpRequest:Connect(function()
+		local hm = hum()
+		if hm then
+			pcall(function()
+				hm:ChangeState(Enum.HumanoidStateType.Jumping)
+				hm.Jump = true
+			end)
+		end
+	end), "move")
+	return function()
+		pcall(function()
+			conn:Disconnect()
+		end)
+		Guard.conns[conn] = nil
+	end
 end)
-add("Move", "Blink", {num("Dist","Дистанция",5,100,25)}, function(m)
-	local h = hrp(); if h then local cf = h.CFrame; local d = cf.LookVector; h.CFrame = cf + Vector3.new(d.X,0,d.Z) * modProp("Blink", m.s.Dist) + Vector3.new(0,0.5,0) end; offLater(m)
-end, {aggressive = true})
-add("Move", "AntiVoid", {num("Y","Y-порог",-100,0,-20)}, function(m)
-	return addSched("heart", function() local h = hrp(); if h and h.Position.Y < m.s.Y then h.CFrame = CFrame.new(h.Position.X,20,h.Position.Z) end end)
+add("Move", "Blink", { num("Dist", "Дистанция", 5, 100, 25) }, function(m)
+	local h = hrp()
+	if h then
+		local cf = h.CFrame
+		local d = cf.LookVector
+		h.CFrame = cf + Vector3.new(d.X, 0, d.Z) * modProp("Blink", m.s.Dist) + Vector3.new(0, 0.5, 0)
+	end
+	offLater(m)
+end, { aggressive = true })
+add("Move", "AntiVoid", { num("Y", "Y-порог", -100, 0, -20) }, function(m)
+	return addSched("heart", function()
+		local h = hrp()
+		if h and h.Position.Y < m.s.Y then
+			h.CFrame = CFrame.new(h.Position.X, 20, h.Position.Z)
+		end
+	end)
 end)
-add("Move", "LowGravity", {num("G","Гравитация",10,196,60,5)}, function(m)
-	local dis = addSched("heart", function() setProp("Grav", W, "Gravity", modProp("Gravity", m.s.G), 2) end); return function() dis(); restoreProp("Grav", W) end
+add("Move", "LowGravity", { num("G", "Гравитация", 10, 196, 60, 5) }, function(m)
+	local dis = addSched("heart", function()
+		setProp("Grav", W, "Gravity", modProp("Gravity", m.s.G), 2)
+	end)
+	return function()
+		dis()
+		restoreProp("Grav", W)
+	end
 end)
-add("Move", "TeleportUp", {num("H","Высота",5,100,15)}, function(m)
-	local h = hrp(); if h then h.CFrame = h.CFrame + Vector3.new(0,m.s.H,0); say("Поднят на " .. m.s.H) end; offLater(m)
-end, {aggressive = true})
+add("Move", "TeleportUp", { num("H", "Высота", 5, 100, 15) }, function(m)
+	local h = hrp()
+	if h then
+		h.CFrame = h.CFrame + Vector3.new(0, m.s.H, 0)
+		say("Поднят на " .. m.s.H)
+	end
+	offLater(m)
+end, { aggressive = true })
 add("Move", "AirStuck", nil, function()
-	local h = hrp(); if not h then return function() end end
-	local bv = Guard.trackInstance(Instance.new("BodyVelocity", h), "physics"); bv.MaxForce = Vector3.new(1e5,1e5,1e5); bv.Velocity = Vector3.zero
-	local dis = addSched("heart", function() if h and h.Parent then h.AssemblyLinearVelocity = Vector3.zero end; bv.Velocity = Vector3.zero end)
-	return function() dis(); if bv.Parent then bv:Destroy() end end
-end, {aggressive = true})
-add("Move", "Spider", {num("Speed","Скорость",10,80,35,2)}, function(m)
+	local h = hrp()
+	if not h then
+		return function() end
+	end
+	local bv = Guard.trackInstance(Instance.new("BodyVelocity", h), "physics")
+	bv.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+	bv.Velocity = Vector3.zero
+	local dis = addSched("heart", function()
+		if h and h.Parent then
+			h.AssemblyLinearVelocity = Vector3.zero
+		end
+		bv.Velocity = Vector3.zero
+	end)
+	return function()
+		dis()
+		if bv.Parent then
+			bv:Destroy()
+		end
+	end
+end, { aggressive = true })
+add("Move", "Spider", { num("Speed", "Скорость", 10, 80, 35, 2) }, function(m)
 	local climbing = false
 	local dis = addSched("heart", function()
-		local h = hrp(); if not h then return end
-		local rp = RaycastParams.new(); rp.FilterDescendantsInstances = {LP.Character}
-		if W:Raycast(h.Position, Vector3.new(0,-10,0), rp) then
-			local hm = hum(); if hm then hm:ChangeState(Enum.HumanoidStateType.Climbing); climbing = true end
+		local h = hrp()
+		if not h then
+			return
+		end
+		local rp = RaycastParams.new()
+		rp.FilterDescendantsInstances = { LP.Character }
+		if W:Raycast(h.Position, Vector3.new(0, -10, 0), rp) then
+			local hm = hum()
+			if hm then
+				hm:ChangeState(Enum.HumanoidStateType.Climbing)
+				climbing = true
+			end
 			h.AssemblyLinearVelocity = Vector3.new(h.AssemblyLinearVelocity.X, modProp("Speed", m.s.Speed), h.AssemblyLinearVelocity.Z)
-		elseif climbing then local hm = hum(); if hm then pcall(function() hm:ChangeState(Enum.HumanoidStateType.Freefall) end) end; climbing = false end
+		elseif climbing then
+			local hm = hum()
+			if hm then
+				pcall(function()
+					hm:ChangeState(Enum.HumanoidStateType.Freefall)
+				end)
+			end
+			climbing = false
+		end
 	end)
-	return function() dis(); local hm = hum(); if hm and climbing then pcall(function() hm:ChangeState(Enum.HumanoidStateType.Running) end) end; climbing = false end
-end, {aggressive = true})
-add("Move", "BunnyHop", {num("Power","Сила",50,300,120,10)}, function(m)
+	return function()
+		dis()
+		local hm = hum()
+		if hm and climbing then
+			pcall(function()
+				hm:ChangeState(Enum.HumanoidStateType.Running)
+			end)
+		end
+		climbing = false
+	end
+end, { aggressive = true })
+add("Move", "BunnyHop", { num("Power", "Сила", 50, 300, 120, 10) }, function(m)
 	local nextT = 0
-	return addSched("heart", function() if tick() < nextT then return end; local hm = hum(); if hm and hm.FloorMaterial ~= Enum.Material.Air then hm.JumpPower = modProp("JumpPower", m.s.Power); hm.Jump = true; nextT = tick() + waitJ(0.38) end end)
-end, {aggressive = true})
+	return addSched("heart", function()
+		if tick() < nextT then
+			return
+		end
+		local hm = hum()
+		if hm and hm.FloorMaterial ~= Enum.Material.Air then
+			hm.JumpPower = modProp("JumpPower", m.s.Power)
+			hm.Jump = true
+			nextT = tick() + waitJ(0.38)
+		end
+	end)
+end, { aggressive = true })
 local savedPos = nil
-add("Move", "SavePos", nil, function(m) local h = hrp(); if h then savedPos = h.Position; say("Точка сохранена") end; offLater(m) end)
-add("Move", "TPToSaved", nil, function(m) if savedPos then local h = hrp(); if h then h.CFrame = CFrame.new(savedPos); say("Телепорт к точке") end else say("Нет сохранённой точки") end; offLater(m) end, {aggressive = true})
+add("Move", "SavePos", nil, function(m)
+	local h = hrp()
+	if h then
+		savedPos = h.Position
+		say("Точка сохранена")
+	end
+	offLater(m)
+end)
+add("Move", "TPToSaved", nil, function(m)
+	if savedPos then
+		local h = hrp()
+		if h then
+			h.CFrame = CFrame.new(savedPos)
+			say("Телепорт к точке")
+		end
+	else
+		say("Нет сохранённой точки")
+	end
+	offLater(m)
+end, { aggressive = true })
 
 -- RENDER
-add("Render", "ESP", {num("Tr","Прозрачность",0,1,0.5,0.05)}, function(m)
+add("Render", "ESP", { num("Tr", "Прозрачность", 0, 1, 0.5, 0.05) }, function(m)
 	local hl = {}
 	local dis = addSched("heart", function()
-		for _, p in ipairs(P:GetPlayers()) do if p ~= LP and p.Character then
-			local e = hl[p]; if not e or e.Parent ~= p.Character then if e then e:Destroy() end; e = Guard.trackInstance(Instance.new("Highlight", p.Character), "visual"); e.Adornee = p.Character; e.FillColor = Color3.fromRGB(255,0,0); e.OutlineColor = Color3.new(1,1,1); e.FillTransparency = m.s.Tr; hl[p] = e
-			elseif e.FillTransparency ~= m.s.Tr then e.FillTransparency = m.s.Tr end
-		end end
+		for _, p in ipairs(P:GetPlayers()) do
+			if p ~= LP and p.Character then
+				local e = hl[p]
+				if not e or e.Parent ~= p.Character then
+					if e then
+						e:Destroy()
+					end
+					e = Guard.trackInstance(Instance.new("Highlight", p.Character), "visual")
+					e.Adornee = p.Character
+					e.FillColor = Color3.fromRGB(255, 0, 0)
+					e.OutlineColor = Color3.new(1, 1, 1)
+					e.FillTransparency = m.s.Tr
+					hl[p] = e
+				elseif e.FillTransparency ~= m.s.Tr then
+					e.FillTransparency = m.s.Tr
+				end
+			end
+		end
 	end)
-	return function() dis(); for _, e in pairs(hl) do if e then e:Destroy() end end; clearTbl(hl) end
+	return function()
+		dis()
+		for _, e in pairs(hl) do
+			if e then
+				e:Destroy()
+			end
+		end
+		clearTbl(hl)
+	end
 end)
 add("Render", "Arrows", nil, function()
 	local gs = {}
 	local dis = addSched("heart", function()
-		for _, p in ipairs(P:GetPlayers()) do if p ~= LP and p.Character then
-			local hd = p.Character:FindFirstChild("Head"); if hd then
-				local g = gs[p]; if not g or g.Parent ~= hd then if g then g:Destroy() end; g = Guard.trackInstance(Instance.new("BillboardGui", hd), "visual"); g.Size = UDim2.new(0,28,0,28); g.StudsOffset = Vector3.new(0,2.6,0); g.AlwaysOnTop = true
-				local l = Instance.new("TextLabel", g); l.Size = UDim2.new(1,0,1,0); l.BackgroundTransparency = 1; l.Text = "▼"; l.TextColor3 = Color3.fromRGB(255,60,60); l.TextStrokeTransparency = 0; l.Font = Enum.Font.GothamBold; l.TextSize = 20; gs[p] = g end
+		for _, p in ipairs(P:GetPlayers()) do
+			if p ~= LP and p.Character then
+				local hd = p.Character:FindFirstChild("Head")
+				if hd then
+					local g = gs[p]
+					if not g or g.Parent ~= hd then
+						if g then
+							g:Destroy()
+						end
+						g = Guard.trackInstance(Instance.new("BillboardGui", hd), "visual")
+						g.Size = UDim2.new(0, 28, 0, 28)
+						g.StudsOffset = Vector3.new(0, 2.6, 0)
+						g.AlwaysOnTop = true
+						local l = Instance.new("TextLabel", g)
+						l.Size = UDim2.new(1, 0, 1, 0)
+						l.BackgroundTransparency = 1
+						l.Text = "▼"
+						l.TextColor3 = Color3.fromRGB(255, 60, 60)
+						l.TextStrokeTransparency = 0
+						l.Font = Enum.Font.GothamBold
+						l.TextSize = 20
+						gs[p] = g
+					end
+				end
 			end
 		end
 	end)
-	return function() dis(); for _, g in pairs(gs) do if g then g:Destroy() end end; clearTbl(gs) end
+	return function()
+		dis()
+		for _, g in pairs(gs) do
+			if g then
+				g:Destroy()
+			end
+		end
+		clearTbl(gs)
+	end
 end)
-add("Render", "Tracers", {num("Th","Толщина",1,5,2)}, function(m)
+add("Render", "Tracers", { num("Th", "Толщина", 1, 5, 2) }, function(m)
 	local ls = {}
 	local dis = addSched("render", function()
-		local cam = W.CurrentCamera; if not cam then return end; local vp = cam.ViewportSize; local o = Vector2.new(vp.X/2, vp.Y)
-		for _, p in ipairs(P:GetPlayers()) do if p ~= LP and p.Character then
-			local hd = p.Character:FindFirstChild("Head"); if hd then
-				local sp, on = cam:WorldToViewportPoint(hd.Position); local ln = ls[p]
-				if not ln then ln = Guard.trackInstance(Instance.new("Frame", SG), "visual"); ln.BackgroundColor3 = Color3.fromRGB(255,70,70); ln.BorderSizePixel = 0; ln.AnchorPoint = Vector2.new(0.5,0.5); ln.ZIndex = 5; ls[p] = ln end
-				if on then local tg = Vector2.new(sp.X,sp.Y); local d = tg - o; ln.Visible = true; ln.Size = UDim2.new(0,d.Magnitude,0,m.s.Th); ln.Position = UDim2.new(0,(o.X+tg.X)/2,0,(o.Y+tg.Y)/2); ln.Rotation = math.deg(math.atan2(d.Y,d.X)) else ln.Visible = false end
+		local cam = W.CurrentCamera
+		if not cam then
+			return
+		end
+		local vp = cam.ViewportSize
+		local o = Vector2.new(vp.X / 2, vp.Y)
+		for _, p in ipairs(P:GetPlayers()) do
+			if p ~= LP and p.Character then
+				local hd = p.Character:FindFirstChild("Head")
+				if hd then
+					local sp, on = cam:WorldToViewportPoint(hd.Position)
+					local ln = ls[p]
+					if not ln then
+						ln = Guard.trackInstance(Instance.new("Frame", SG), "visual")
+						ln.BackgroundColor3 = Color3.fromRGB(255, 70, 70)
+						ln.BorderSizePixel = 0
+						ln.AnchorPoint = Vector2.new(0.5, 0.5)
+						ln.ZIndex = 5
+						ls[p] = ln
+					end
+					if on then
+						local tg = Vector2.new(sp.X, sp.Y)
+						local d = tg - o
+						ln.Visible = true
+						ln.Size = UDim2.new(0, d.Magnitude, 0, m.s.Th)
+						ln.Position = UDim2.new(0, (o.X + tg.X) / 2, 0, (o.Y + tg.Y) / 2)
+						ln.Rotation = math.deg(math.atan2(d.Y, d.X))
+					else
+						ln.Visible = false
+					end
+				end
 			end
 		end
 	end)
-	return function() dis(); for _, l in pairs(ls) do if l then l:Destroy() end end; clearTbl(ls) end
+	return function()
+		dis()
+		for _, l in pairs(ls) do
+			if l then
+				l:Destroy()
+			end
+		end
+		clearTbl(ls)
+	end
 end)
 add("Render", "FullBright", nil, function()
-	setProp("Bright", L, "Brightness", 2); setProp("Amb", L, "Ambient", Color3.new(1,1,1)); setProp("OAmb", L, "OutdoorAmbient", Color3.new(1,1,1)); setProp("FogEnd", L, "FogEnd", 1e6); setProp("Shadow", L, "GlobalShadows", false)
-	return function() restoreProp("Bright", L) end
+	setProp("Bright", L, "Brightness", 2)
+	setProp("Amb", L, "Ambient", Color3.new(1, 1, 1))
+	setProp("OAmb", L, "OutdoorAmbient", Color3.new(1, 1, 1))
+	setProp("FogEnd", L, "FogEnd", 1e6)
+	setProp("Shadow", L, "GlobalShadows", false)
+	return function()
+		restoreProp("Bright", L)
+	end
 end)
 add("Render", "HUD", nil, function()
-	local l = Guard.trackInstance(Instance.new("TextLabel", SG), "visual"); l.Size = UDim2.new(0,260,0,22); l.Position = UDim2.new(0.5,-130,1,-30); l.BackgroundTransparency = 1; l.TextColor3 = HUD_COLORS[CurrentHud] or Color3.new(1,1,1); l.TextStrokeTransparency = 0; l.Font = Enum.Font.GothamBold; l.TextSize = 12; l.ZIndex = 6; addHudLabel(l)
-	local last = 0; local dis = addSched("render", function() if tick() - last < 0.15 then return end; last = tick(); local h = hrp(); if h then l.Text = string.format("X:%.0f Y:%.0f Z:%.0f", h.Position.X, h.Position.Y, h.Position.Z) end end)
-	return function() dis(); removeHudLabel(l); if l.Parent then l:Destroy() end end
+	local l = Guard.trackInstance(Instance.new("TextLabel", SG), "visual")
+	l.Size = UDim2.new(0, 260, 0, 22)
+	l.Position = UDim2.new(0.5, -130, 1, -30)
+	l.BackgroundTransparency = 1
+	l.TextColor3 = HUD_COLORS[CurrentHud] or Color3.new(1, 1, 1)
+	l.TextStrokeTransparency = 0
+	l.Font = Enum.Font.GothamBold
+	l.TextSize = 12
+	l.ZIndex = 6
+	addHudLabel(l)
+	local last = 0
+	local dis = addSched("render", function()
+		if tick() - last < 0.15 then
+			return
+		end
+		last = tick()
+		local h = hrp()
+		if h then
+			l.Text = string.format("X:%.0f Y:%.0f Z:%.0f", h.Position.X, h.Position.Y, h.Position.Z)
+		end
+	end)
+	return function()
+		dis()
+		removeHudLabel(l)
+		if l.Parent then
+			l:Destroy()
+		end
+	end
 end)
-add("Render", "FOV", {num("FOV","FOV",60,120,105)}, function(m)
-	local cam = W.CurrentCamera; local o = cam and cam.FieldOfView or 70
-	local dis = addSched("heart", function() local cm = W.CurrentCamera; if cm and cm.FieldOfView ~= m.s.FOV then cm.FieldOfView = m.s.FOV end end)
-	return function() dis(); local cm = W.CurrentCamera; if cm then cm.FieldOfView = o end end
+add("Render", "FOV", { num("FOV", "FOV", 60, 120, 105) }, function(m)
+	local cam = W.CurrentCamera
+	local o = cam and cam.FieldOfView or 70
+	local dis = addSched("heart", function()
+		local cm = W.CurrentCamera
+		if cm and cm.FieldOfView ~= m.s.FOV then
+			cm.FieldOfView = m.s.FOV
+		end
+	end)
+	return function()
+		dis()
+		local cm = W.CurrentCamera
+		if cm then
+			cm.FieldOfView = o
+		end
+	end
 end)
-add("Render", "NoFog", nil, function() setProp("FogEnd", L, "FogEnd", 1e6); return function() restoreProp("FogEnd", L) end end)
+add("Render", "NoFog", nil, function()
+	setProp("FogEnd", L, "FogEnd", 1e6)
+	return function()
+		restoreProp("FogEnd", L)
+	end
+end)
 add("Render", "Crosshair", nil, function()
-	local a = Guard.trackInstance(Instance.new("Frame", SG), "visual"); a.Size = UDim2.new(0,2,0,18); a.Position = UDim2.new(0.5,-1,0.5,-9); a.BackgroundColor3 = Color3.new(1,1,1); a.BorderSizePixel = 0; a.ZIndex = 7
-	local b = Guard.trackInstance(Instance.new("Frame", SG), "visual"); b.Size = UDim2.new(0,18,0,2); b.Position = UDim2.new(0.5,-9,0.5,-1); b.BackgroundColor3 = Color3.new(1,1,1); b.BorderSizePixel = 0; b.ZIndex = 7
-	return function() if a.Parent then a:Destroy() end; if b.Parent then b:Destroy() end end
+	local a = Guard.trackInstance(Instance.new("Frame", SG), "visual")
+	a.Size = UDim2.new(0, 2, 0, 18)
+	a.Position = UDim2.new(0.5, -1, 0.5, -9)
+	a.BackgroundColor3 = Color3.new(1, 1, 1)
+	a.BorderSizePixel = 0
+	a.ZIndex = 7
+	local b = Guard.trackInstance(Instance.new("Frame", SG), "visual")
+	b.Size = UDim2.new(0, 18, 0, 2)
+	b.Position = UDim2.new(0.5, -9, 0.5, -1)
+	b.BackgroundColor3 = Color3.new(1, 1, 1)
+	b.BorderSizePixel = 0
+	b.ZIndex = 7
+	return function()
+		if a.Parent then
+			a:Destroy()
+		end
+		if b.Parent then
+			b:Destroy()
+		end
+	end
 end)
 add("Render", "ExtraTab", nil, function()
-	local l = Guard.trackInstance(Instance.new("TextLabel", SG), "visual"); l.Size = UDim2.new(0,320,0,20); l.Position = UDim2.new(0,10,0,8); l.BackgroundTransparency = 1; l.TextColor3 = HUD_COLORS[CurrentHud] or Color3.new(1,1,1); l.TextStrokeTransparency = 0.5; l.Font = Enum.Font.GothamBold; l.TextSize = 11; l.TextXAlignment = Enum.TextXAlignment.Left; l.ZIndex = 6; l.Text = ""; addHudLabel(l)
-	local last, fps, fr = 0, 0, 0; local dis = addSched("render", function() fr += 1; if tick() - last >= 1 then fps = fr; fr = 0; last = tick(); local ping = 0; pcall(function() ping = math.floor(LP:GetNetworkPing()*1000) end); l.Text = string.format("Players:%d | FPS:%d | Ping:%dms", #P:GetPlayers(), fps, ping) end end)
-	return function() dis(); removeHudLabel(l); if l.Parent then l:Destroy() end end
+	local l = Guard.trackInstance(Instance.new("TextLabel", SG), "visual")
+	l.Size = UDim2.new(0, 320, 0, 20)
+	l.Position = UDim2.new(0, 10, 0, 8)
+	l.BackgroundTransparency = 1
+	l.TextColor3 = HUD_COLORS[CurrentHud] or Color3.new(1, 1, 1)
+	l.TextStrokeTransparency = 0.5
+	l.Font = Enum.Font.GothamBold
+	l.TextSize = 11
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.ZIndex = 6
+	l.Text = ""
+	addHudLabel(l)
+	local last, fps, fr = 0, 0, 0
+	local dis = addSched("render", function()
+		fr += 1
+		if tick() - last >= 1 then
+			fps = fr
+			fr = 0
+			last = tick()
+			local ping = 0
+			pcall(function()
+				ping = math.floor(LP:GetNetworkPing() * 1000)
+			end)
+			l.Text = string.format("Players:%d | FPS:%d | Ping:%dms", #P:GetPlayers(), fps, ping)
+		end
+	end)
+	return function()
+		dis()
+		removeHudLabel(l)
+		if l.Parent then
+			l:Destroy()
+		end
+	end
 end)
 add("Render", "PlayerList", nil, function()
-	local l = Guard.trackInstance(Instance.new("TextLabel", SG), "visual"); l.Size = UDim2.new(0,220,0,200); l.Position = UDim2.new(0,10,0,36); l.BackgroundTransparency = 1; l.TextColor3 = HUD_COLORS[CurrentHud] or Color3.new(1,1,1); l.TextStrokeTransparency = 0.6; l.Font = Enum.Font.Gotham; l.TextSize = 11; l.TextXAlignment = Enum.TextXAlignment.Left; l.TextYAlignment = Enum.TextYAlignment.Top; l.ZIndex = 6; l.Text = ""; addHudLabel(l)
-	local last = 0; local dis = addSched("heart", function() if tick() - last < 0.5 then return end; last = tick(); local h = hrp(); local ls = {}; for _, p in ipairs(P:GetPlayers()) do if p ~= LP and p.Character then local ph = p.Character:FindFirstChild("HumanoidRootPart"); local d = h and ph and math.floor((ph.Position - h.Position).Magnitude) or 0; table.insert(ls, string.format("%s — %d", p.Name, d)) end end; l.Text = table.concat(ls, "\n") end)
-	return function() dis(); removeHudLabel(l); if l.Parent then l:Destroy() end end
+	local l = Guard.trackInstance(Instance.new("TextLabel", SG), "visual")
+	l.Size = UDim2.new(0, 220, 0, 200)
+	l.Position = UDim2.new(0, 10, 0, 36)
+	l.BackgroundTransparency = 1
+	l.TextColor3 = HUD_COLORS[CurrentHud] or Color3.new(1, 1, 1)
+	l.TextStrokeTransparency = 0.6
+	l.Font = Enum.Font.Gotham
+	l.TextSize = 11
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.TextYAlignment = Enum.TextYAlignment.Top
+	l.ZIndex = 6
+	l.Text = ""
+	addHudLabel(l)
+	local last = 0
+	local dis = addSched("heart", function()
+		if tick() - last < 0.5 then
+			return
+		end
+		last = tick()
+		local h = hrp()
+		local ls = {}
+		for _, p in ipairs(P:GetPlayers()) do
+			if p ~= LP and p.Character then
+				local ph = p.Character:FindFirstChild("HumanoidRootPart")
+				local d = h and ph and math.floor((ph.Position - h.Position).Magnitude) or 0
+				table.insert(ls, string.format("%s — %d", p.Name, d))
+			end
+		end
+		l.Text = table.concat(ls, "\n")
+	end)
+	return function()
+		dis()
+		removeHudLabel(l)
+		if l.Parent then
+			l:Destroy()
+		end
+	end
 end)
 
 local SKY_PRESETS = {
-	RetroSunset = {Sun=Color3.fromRGB(255,155,95), Moon=Color3.fromRGB(165,180,255), Sky=Color3.fromRGB(255,185,150), Clock=18.2, Fog=Color3.fromRGB(230,145,120), FogEnd=750, Density=0.32, Haze=1.4},
-	CyberNight  = {Sun=Color3.fromRGB(120,210,255), Moon=Color3.fromRGB(210,160,255), Sky=Color3.fromRGB(70,95,165),  Clock=0.5,  Fog=Color3.fromRGB(35,45,85),   FogEnd=550, Density=0.42, Haze=2.1},
-	ClassicDay  = {Sun=Color3.fromRGB(255,250,235), Moon=Color3.fromRGB(220,230,255), Sky=Color3.fromRGB(185,220,255), Clock=12,   Fog=Color3.fromRGB(210,230,245), FogEnd=1600, Density=0.12, Haze=0.5},
+	RetroSunset = { Sun = Color3.fromRGB(255, 155, 95), Moon = Color3.fromRGB(165, 180, 255), Sky = Color3.fromRGB(255, 185, 150), Clock = 18.2, Fog = Color3.fromRGB(230, 145, 120), FogEnd = 750, Density = 0.32, Haze = 1.4 },
+	CyberNight = { Sun = Color3.fromRGB(120, 210, 255), Moon = Color3.fromRGB(210, 160, 255), Sky = Color3.fromRGB(70, 95, 165), Clock = 0.5, Fog = Color3.fromRGB(35, 45, 85), FogEnd = 550, Density = 0.42, Haze = 2.1 },
+	ClassicDay = { Sun = Color3.fromRGB(255, 250, 235), Moon = Color3.fromRGB(220, 230, 255), Sky = Color3.fromRGB(185, 220, 255), Clock = 12, Fog = Color3.fromRGB(210, 230, 245), FogEnd = 1600, Density = 0.12, Haze = 0.5 },
 }
-local SKY_NAMES = {"RetroSunset","CyberNight","ClassicDay"}
+local SKY_NAMES = { "RetroSunset", "CyberNight", "ClassicDay" }
 local function applySkyPreset(name)
 	local p = SKY_PRESETS[name] or SKY_PRESETS.RetroSunset
 	for _, ch in ipairs(L:GetChildren()) do
 		if (ch:IsA("Sky") or ch:IsA("Atmosphere")) and (ch.Name == skyTag or ch.Name == atmTag) then
-			pcall(function() ch:Destroy() end)
+			pcall(function()
+				ch:Destroy()
+			end)
 		end
 	end
 	local sk = Guard.trackInstance(Instance.new("Sky"), "visual")
-	sk.Name = skyTag; sk.SunColor = p.Sun; sk.MoonColor = p.Moon
-	sk.SkyboxBk = "rbxassetid://159454299"; sk.SkyboxDn = "rbxassetid://159454296"; sk.SkyboxFt = "rbxassetid://159454300"
-	sk.SkyboxLf = "rbxassetid://159454288"; sk.SkyboxRt = "rbxassetid://159454303"; sk.SkyboxUp = "rbxassetid://159454286"
+	sk.Name = skyTag
+	sk.SunColor = p.Sun
+	sk.MoonColor = p.Moon
+	sk.SkyboxBk = "rbxassetid://159454299"
+	sk.SkyboxDn = "rbxassetid://159454296"
+	sk.SkyboxFt = "rbxassetid://159454300"
+	sk.SkyboxLf = "rbxassetid://159454288"
+	sk.SkyboxRt = "rbxassetid://159454303"
+	sk.SkyboxUp = "rbxassetid://159454286"
 	sk.Parent = L
 
 	local atm = Guard.trackInstance(Instance.new("Atmosphere"), "visual")
-	atm.Name = atmTag; atm.Density = p.Density; atm.Offset = 0.25; atm.Color = p.Sky; atm.Decay = p.Fog; atm.Glare = 0.15; atm.Haze = p.Haze
+	atm.Name = atmTag
+	atm.Density = p.Density
+	atm.Offset = 0.25
+	atm.Color = p.Sky
+	atm.Decay = p.Fog
+	atm.Glare = 0.15
+	atm.Haze = p.Haze
 	atm.Parent = L
 
 	setProp("SkyClock", L, "ClockTime", p.Clock)
@@ -1158,85 +2048,261 @@ local function applySkyPreset(name)
 	setProp("SkyAmb", L, "Ambient", p.Sky)
 	setProp("SkyOAmb", L, "OutdoorAmbient", p.Sky)
 end
-add("Render", "SkyChanger", {sel("Preset","Небо",SKY_NAMES,"RetroSunset")}, function(m)
+add("Render", "SkyChanger", { sel("Preset", "Небо", SKY_NAMES, "RetroSunset") }, function(m)
 	applySkyPreset(m.s.Preset)
-	local dis = addSched("heart", function() if not L:FindFirstChild(skyTag) then applySkyPreset(m.s.Preset) end end)
+	local dis = addSched("heart", function()
+		if not L:FindFirstChild(skyTag) then
+			applySkyPreset(m.s.Preset)
+		end
+	end)
 	return function()
 		dis()
-		local sk = L:FindFirstChild(skyTag); if sk then pcall(function() sk:Destroy() end) end
-		local at = L:FindFirstChild(atmTag); if at then pcall(function() at:Destroy() end) end
+		local sk = L:FindFirstChild(skyTag)
+		if sk then
+			pcall(function()
+				sk:Destroy()
+			end)
+		end
+		local at = L:FindFirstChild(atmTag)
+		if at then
+			pcall(function()
+				at:Destroy()
+			end)
+		end
 		restoreProp("SkyClock", L)
 	end
-end, {onChange = function(m, def) if def.k == "Preset" and m.on then applySkyPreset(m.s.Preset) end end})
+end, {
+	onChange = function(m, def)
+		if def.k == "Preset" and m.on then
+			applySkyPreset(m.s.Preset)
+		end
+	end,
+})
 
 -- PLAYER
 add("Player", "AutoRespawn", nil, function()
 	local last = 0
 	return addSched("heart", function()
-		if tick() - last < 1 then return end
-		local ch = char(); local hm = ch and ch:FindFirstChildOfClass("Humanoid")
-		if hm and hm.Health <= 0 then last = tick(); pcall(function() LP:LoadCharacter() end) end
+		if tick() - last < 1 then
+			return
+		end
+		local ch = char()
+		local hm = ch and ch:FindFirstChildOfClass("Humanoid")
+		if hm and hm.Health <= 0 then
+			last = tick()
+			pcall(function()
+				LP:LoadCharacter()
+			end)
+		end
 	end)
 end)
 add("Player", "AntiAFK", nil, function()
 	local run = true
-	task.spawn(function() while run and alive do if winFocused then safeClick() end; task.wait(45) end end)
-	return function() run = false end
+	task.spawn(function()
+		while run and alive do
+			if winFocused then
+				safeClick()
+			end
+			task.wait(45)
+		end
+	end)
+	return function()
+		run = false
+	end
 end)
 add("Player", "AutoTool", nil, function()
 	local last = 0
 	return addSched("heart", function()
-		if tick() - last < 0.6 then return end
-		local ch = char(); local tl = ch and ch:FindFirstChildOfClass("Tool"); local hm = ch and ch:FindFirstChildOfClass("Humanoid")
-		if tl and hm then pcall(function() hm:EquipTool(tl) end); last = tick() end
+		if tick() - last < 0.6 then
+			return
+		end
+		local ch = char()
+		local tl = ch and ch:FindFirstChildOfClass("Tool")
+		local hm = ch and ch:FindFirstChildOfClass("Humanoid")
+		if tl and hm then
+			pcall(function()
+				hm:EquipTool(tl)
+			end)
+			last = tick()
+		end
 	end)
 end)
-add("Player", "AutoPotion", {num("HP","Порог HP",0.1,0.9,0.6,0.05)}, function(m)
+add("Player", "AutoPotion", { num("HP", "Порог HP", 0.1, 0.9, 0.6, 0.05) }, function(m)
 	local last = 0
 	return addSched("heart", function()
-		if tick() - last < 0.9 then return end
-		local hm, ch = hum(), char(); if not hm or not ch or hm.Health / hm.MaxHealth > m.s.HP then return end
-		for _, ct in ipairs({ch, LP:FindFirstChild("Backpack")}) do if ct then for _, tl in ipairs(ct:GetChildren()) do if tl:IsA("Tool") then local n = tl.Name:lower(); if n:find("potion") or n:find("зелье") or n:find("heal") or n:find("хил") then pcall(function() hm:EquipTool(tl) end); task.delay(0.12, function() pcall(function() tl:Activate() end) end); last = tick(); return end end end end
+		if tick() - last < 0.9 then
+			return
+		end
+		local hm, ch = hum(), char()
+		if not hm or not ch or hm.Health / hm.MaxHealth > m.s.HP then
+			return
+		end
+		for _, ct in ipairs({ ch, LP:FindFirstChild("Backpack") }) do
+			if ct then
+				for _, tl in ipairs(ct:GetChildren()) do
+					if tl:IsA("Tool") then
+						local n = tl.Name:lower()
+						if n:find("potion") or n:find("зелье") or n:find("heal") or n:find("хил") then
+							pcall(function()
+								hm:EquipTool(tl)
+							end)
+							task.delay(0.12, function()
+								pcall(function()
+									tl:Activate()
+								end)
+							end)
+							last = tick()
+							return
+						end
+					end
+				end
+			end
+		end
 	end)
 end)
 add("Player", "AutoBlock", nil, function()
 	local last = 0
 	return addSched("heart", function()
-		if tick() - last < 0.4 then return end
-		local ch, hm = char(), hum(); if not ch or not hm then return end
-		local function isB(t) local n = t.Name:lower(); return n:find("block") or n:find("shield") or n:find("parry") or n:find("блок") or n:find("щит") end
-		local tl = ch:FindFirstChildOfClass("Tool"); if tl and isB(tl) then pcall(function() tl:Activate() end); last = tick(); return end
-		local bp = LP:FindFirstChild("Backpack"); if bp then for _, t in ipairs(bp:GetChildren()) do if t:IsA("Tool") and isB(t) then pcall(function() hm:EquipTool(t) end); task.delay(0.08, function() pcall(function() t:Activate() end) end); last = tick(); return end end end
+		if tick() - last < 0.4 then
+			return
+		end
+		local ch, hm = char(), hum()
+		if not ch or not hm then
+			return
+		end
+		local function isB(t)
+			local n = t.Name:lower()
+			return n:find("block") or n:find("shield") or n:find("parry") or n:find("блок") or n:find("щит")
+		end
+		local tl = ch:FindFirstChildOfClass("Tool")
+		if tl and isB(tl) then
+			pcall(function()
+				tl:Activate()
+			end)
+			last = tick()
+			return
+		end
+		local bp = LP:FindFirstChild("Backpack")
+		if bp then
+			for _, t in ipairs(bp:GetChildren()) do
+				if t:IsA("Tool") and isB(t) then
+					pcall(function()
+						hm:EquipTool(t)
+					end)
+					task.delay(0.08, function()
+						pcall(function()
+							t:Activate()
+						end)
+					end)
+					last = tick()
+					return
+				end
+			end
+		end
 	end)
 end)
 add("Player", "AutoArmor", nil, function()
 	local last = 0
 	return addSched("heart", function()
-		if tick() - last < 0.7 then return end
-		local ch, hm = char(), hum(); if not ch or not hm then return end
-		local function isA(t) local n = t.Name:lower(); return n:find("armor") or n:find("helmet") or n:find("chest") or n:find("leg") or n:find("boot") or n:find("броня") or n:find("шлем") end
-		local bp = LP:FindFirstChild("Backpack"); if bp then for _, t in ipairs(bp:GetChildren()) do if t:IsA("Tool") and isA(t) then pcall(function() hm:EquipTool(t) end); task.delay(0.08, function() pcall(function() t:Activate() end) end); last = tick(); return end end end
+		if tick() - last < 0.7 then
+			return
+		end
+		local ch, hm = char(), hum()
+		if not ch or not hm then
+			return
+		end
+		local function isA(t)
+			local n = t.Name:lower()
+			return n:find("armor") or n:find("helmet") or n:find("chest") or n:find("leg") or n:find("boot") or n:find("броня") or n:find("шлем")
+		end
+		local bp = LP:FindFirstChild("Backpack")
+		if bp then
+			for _, t in ipairs(bp:GetChildren()) do
+				if t:IsA("Tool") and isA(t) then
+					pcall(function()
+						hm:EquipTool(t)
+					end)
+					task.delay(0.08, function()
+						pcall(function()
+							t:Activate()
+						end)
+					end)
+					last = tick()
+					return
+				end
+			end
+		end
 	end)
 end)
 
 -- MISC
-add("Misc", "AntiFling", {num("V","Макс. скор.",100,1000,300,10)}, function(m)
+add("Misc", "AntiFling", { num("V", "Макс. скор.", 100, 1000, 300, 10) }, function(m)
 	local last = 0
 	return addSched("heart", function()
-		if tick() - last < 0.15 then return end
-		local h = hrp(); if h and h.AssemblyLinearVelocity.Magnitude > m.s.V then h.AssemblyLinearVelocity = Vector3.zero; last = tick() end
+		if tick() - last < 0.15 then
+			return
+		end
+		local h = hrp()
+		if h and h.AssemblyLinearVelocity.Magnitude > m.s.V then
+			h.AssemblyLinearVelocity = Vector3.zero
+			last = tick()
+		end
 	end)
 end)
-add("Misc", "NoShadows", nil, function() setProp("Shadow", L, "GlobalShadows", false); return function() restoreProp("Shadow", L) end end)
-add("Misc", "TimeChanger", {num("Hour","Час",0,24,12)}, function(m) local dis = addSched("heart", function() setProp("Clock", L, "ClockTime", m.s.Hour) end); return function() dis(); restoreProp("Clock", L) end end)
-add("Misc", "LowGraphics", nil, function() local ok, o = pcall(function() return settings().Rendering.QualityLevel end); if ok then pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Level01 end) end; return function() if ok then pcall(function() settings().Rendering.QualityLevel = o end) end end end)
-add("Misc", "Rejoin", nil, function(m) pcall(function() TP:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP) end); offLater(m) end)
-add("Misc", "Panic", nil, function(m) panicOff(); offLater(m) end)
-add("Misc", "CleanLogs", nil, function(m) Guard.clearLogs(); clearTbl(errLog); say("Логи скрипта очищены"); offLater(m) end)
-add("Misc", "SafeMode", {sel("Enabled","Safe Mode",{"On","Off"},"On")}, function(m)
+add("Misc", "NoShadows", nil, function()
+	setProp("Shadow", L, "GlobalShadows", false)
+	return function()
+		restoreProp("Shadow", L)
+	end
+end)
+add("Misc", "TimeChanger", { num("Hour", "Час", 0, 24, 12) }, function(m)
+	local dis = addSched("heart", function()
+		setProp("Clock", L, "ClockTime", m.s.Hour)
+	end)
+	return function()
+		dis()
+		restoreProp("Clock", L)
+	end
+end)
+add("Misc", "LowGraphics", nil, function()
+	local ok, o = pcall(function()
+		return settings().Rendering.QualityLevel
+	end)
+	if ok then
+		pcall(function()
+			settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+		end)
+	end
+	return function()
+		if ok then
+			pcall(function()
+				settings().Rendering.QualityLevel = o
+			end)
+		end
+	end
+end)
+add("Misc", "Rejoin", nil, function(m)
+	pcall(function()
+		TP:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
+	end)
+	offLater(m)
+end)
+add("Misc", "Panic", nil, function(m)
+	panicOff()
+	offLater(m)
+end)
+add("Misc", "CleanLogs", nil, function(m)
+	Guard.clearLogs()
+	clearTbl(errLog)
+	say("Логи скрипта очищены")
+	offLater(m)
+end)
+add("Misc", "SafeMode", { sel("Enabled", "Safe Mode", { "On", "Off" }, "On") }, function(m)
 	SafeMode.enabled = (m.s.Enabled == "On")
 	say(SafeMode.enabled and "Safe Mode: ON (защита активна)" or "Safe Mode: OFF (без защиты)")
-	return function() SafeMode.enabled = true end
+	return function()
+		SafeMode.enabled = true
+	end
 end, {
 	onChange = function(m, def)
 		if def.k == "Enabled" then
@@ -1245,87 +2311,217 @@ end, {
 		end
 	end,
 })
-add("Misc", "GuardProfile", {sel("Profile","Профиль",{"Stealth","Balanced","Rage"},"Balanced")}, function(m)
-	Guard.setProfile(m.s.Profile); say("Guard: " .. Guard.profile)
-	return function() Guard.setProfile("Balanced") end
+add("Misc", "GuardProfile", { sel("Profile", "Профиль", { "Stealth", "Balanced", "Rage" }, "Balanced") }, function(m)
+	Guard.setProfile(m.s.Profile)
+	say("Guard: " .. Guard.profile)
+	return function()
+		Guard.setProfile("Balanced")
+	end
 end, {
-	onChange = function(m, def) if def.k == "Profile" then Guard.setProfile(m.s.Profile); say("Guard: " .. Guard.profile) end end,
+	onChange = function(m, def)
+		if def.k == "Profile" then
+			Guard.setProfile(m.s.Profile)
+			say("Guard: " .. Guard.profile)
+		end
+	end,
 })
 add("Misc", "Diagnostics", nil, function(m)
 	local active, snaps = {}, {}
-	for _, list in pairs(M) do for _, mod in ipairs(list) do if mod.on then table.insert(active, mod.name) end end end
-	for _, st in pairs(Guard.snapshots) do table.insert(snaps, st.prop .. "=" .. tostring(st.lastApplied)) end
+	for _, list in pairs(M) do
+		for _, mod in ipairs(list) do
+			if mod.on then
+				table.insert(active, mod.name)
+			end
+		end
+	end
+	for _, st in pairs(Guard.snapshots) do
+		table.insert(snaps, st.prop .. "=" .. tostring(st.lastApplied))
+	end
 	local report = Guard.exportReport(M, SafeMode.enabled, SG, getEnv)
 	local l = Guard.trackInstance(Instance.new("TextLabel", SG), "visual")
-	l.Size = UDim2.new(0,300,0,280); l.Position = UDim2.new(0.5,-150,0.5,-140); l.BackgroundColor3 = Color3.fromRGB(18,18,28); l.BackgroundTransparency = 0.1; l.TextColor3 = Color3.new(1,1,1); l.Font = Enum.Font.Gotham; l.TextSize = 11; l.TextXAlignment = Enum.TextXAlignment.Left; l.TextYAlignment = Enum.TextYAlignment.Top; l.TextWrapped = true
+	l.Size = UDim2.new(0, 300, 0, 280)
+	l.Position = UDim2.new(0.5, -150, 0.5, -140)
+	l.BackgroundColor3 = Color3.fromRGB(18, 18, 28)
+	l.BackgroundTransparency = 0.1
+	l.TextColor3 = Color3.new(1, 1, 1)
+	l.Font = Enum.Font.Gotham
+	l.TextSize = 11
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.TextYAlignment = Enum.TextYAlignment.Top
+	l.TextWrapped = true
 	l.Text = string.format(
 		"%s\nАктивно (%d): %s\n\nRefs (%d):\n%s",
-		report, #active, #active > 0 and table.concat(active, ", ") or "—",
-		#snaps, #snaps > 0 and table.concat(snaps, "\n") or "—"
+		report,
+		#active,
+		#active > 0 and table.concat(active, ", ") or "—",
+		#snaps,
+		#snaps > 0 and table.concat(snaps, "\n") or "—"
 	)
-	l.ZIndex = 9100; local c = Instance.new("UICorner", l); c.CornerRadius = UDim.new(0,10); task.delay(4, function() if l.Parent then l:Destroy() end end); offLater(m)
+	l.ZIndex = 9100
+	local c = Instance.new("UICorner", l)
+	c.CornerRadius = UDim.new(0, 10)
+	task.delay(4, function()
+		if l.Parent then
+			l:Destroy()
+		end
+	end)
+	offLater(m)
 end)
 
 local uiMod = add("Misc", "UISettings", {
-	sel("Theme","Цвет меню",THEME_NAMES,"Blue"), sel("HUDColor","Цвет FPS/HUD",HUD_NAMES,"White"),
-	num("BtnSize","Размер кнопки",44,90,54,2), num("AutoHide","Авто-скрытие (с)",0,60,0,5),
+	sel("Theme", "Цвет меню", THEME_NAMES, "Blue"),
+	sel("HUDColor", "Цвет FPS/HUD", HUD_NAMES, "White"),
+	num("BtnSize", "Размер кнопки", 44, 90, 54, 2),
+	num("AutoHide", "Авто-скрытие (с)", 0, 60, 0, 5),
 }, function(m)
-	applyTheme(m.s.Theme); applyHudColor(m.s.HUDColor); setToggleSize(m.s.BtnSize); Stealth.autoHideSec = m.s.AutoHide; return function() end
+	applyTheme(m.s.Theme)
+	applyHudColor(m.s.HUDColor)
+	setToggleSize(m.s.BtnSize)
+	Stealth.autoHideSec = m.s.AutoHide
+	return function() end
 end, {
 	onChange = function(m, def)
-		if def.k == "Theme" then applyTheme(m.s.Theme)
-		elseif def.k == "HUDColor" then applyHudColor(m.s.HUDColor)
-		elseif def.k == "BtnSize" then setToggleSize(m.s.BtnSize)
-		elseif def.k == "AutoHide" then Stealth.autoHideSec = m.s.AutoHide end
+		if def.k == "Theme" then
+			applyTheme(m.s.Theme)
+		elseif def.k == "HUDColor" then
+			applyHudColor(m.s.HUDColor)
+		elseif def.k == "BtnSize" then
+			setToggleSize(m.s.BtnSize)
+		elseif def.k == "AutoHide" then
+			Stealth.autoHideSec = m.s.AutoHide
+		end
 	end,
 })
 
 local TRACKS = {
-	{name="Sweden",       ids={1837879082, 5052079134, 9046863579}},
-	{name="Wet Hands",    ids={4924864443, 9046863579, 1837879082}},
-	{name="Dry Hands",    ids={4924944703, 5615205496, 1837879082}},
-	{name="Pigstep",      ids={4903161827, 6165624578, 5154880218}},
-	{name="Stal",         ids={6165624578, 5154880218, 4903161827}},
-	{name="Concrete",     ids={5154880218, 5615205496, 1843404009}},
-	{name="Minecraft",    ids={5615205496, 1837879082, 5052079134}},
-	{name="Synth 2012",   ids={1843404009, 1846458016, 1841699818}},
-	{name="Arcade",       ids={1841699818, 1838620032, 1845554017}},
-	{name="Retro Lobby",  ids={1845554017, 1836009566, 1843404009}},
+	{ name = "Sweden", ids = { 1837879082, 5052079134, 9046863579 } },
+	{ name = "Wet Hands", ids = { 4924864443, 9046863579, 1837879082 } },
+	{ name = "Dry Hands", ids = { 4924944703, 5615205496, 1837879082 } },
+	{ name = "Pigstep", ids = { 4903161827, 6165624578, 5154880218 } },
+	{ name = "Stal", ids = { 6165624578, 5154880218, 4903161827 } },
+	{ name = "Concrete", ids = { 5154880218, 5615205496, 1843404009 } },
+	{ name = "Minecraft", ids = { 5615205496, 1837879082, 5052079134 } },
+	{ name = "Synth 2012", ids = { 1843404009, 1846458016, 1841699818 } },
+	{ name = "Arcade", ids = { 1841699818, 1838620032, 1845554017 } },
+	{ name = "Retro Lobby", ids = { 1845554017, 1836009566, 1843404009 } },
 }
-local TN = {}; for _, t in ipairs(TRACKS) do table.insert(TN, t.name) end
-local function getTrackIds(name) for _, t in ipairs(TRACKS) do if t.name == name then return t.ids end end; return TRACKS[1].ids end
+local TN = {}
+for _, t in ipairs(TRACKS) do
+	table.insert(TN, t.name)
+end
+local function getTrackIds(name)
+	for _, t in ipairs(TRACKS) do
+		if t.name == name then
+			return t.ids
+		end
+	end
+	return TRACKS[1].ids
+end
 
-add("Misc", "Music", {sel("Track","Трек",TN,"Sweden"), num("Vol","Громкость",0,10,5,1), sel("Loop","Цикл",{"On","Off"},"On")}, function(m)
-	local old = S:FindFirstChild(musicTag); if old then pcall(function() old:Stop(); old:Destroy() end) end
-	local s = Guard.trackInstance(Instance.new("Sound"), "audio"); s.Name = musicTag; s.Parent = S; s.Volume = m.s.Vol; s.Looped = (m.s.Loop == "On")
-	local ids = getTrackIds(m.s.Track); local run, active, token = true, true, 0
+add("Misc", "Music", {
+	sel("Track", "Трек", TN, "Sweden"),
+	num("Vol", "Громкость", 0, 10, 5, 1),
+	sel("Loop", "Цикл", { "On", "Off" }, "On"),
+}, function(m)
+	local old = S:FindFirstChild(musicTag)
+	if old then
+		pcall(function()
+			old:Stop()
+			old:Destroy()
+		end)
+	end
+	local s = Guard.trackInstance(Instance.new("Sound"), "audio")
+	s.Name = musicTag
+	s.Parent = S
+	s.Volume = m.s.Vol
+	s.Looped = (m.s.Loop == "On")
+	local ids = getTrackIds(m.s.Track)
+	local run, active, token = true, true, 0
 	local function playIdx(i)
-		if not run or not active or not s.Parent then return end
-		token += 1; local myToken = token
-		local id = ids[i]; if not id then say("Трек недоступен"); return end
-		s:Stop(); s.SoundId = "rbxassetid://" .. tostring(id); pcall(function() s:Play() end)
+		if not run or not active or not s.Parent then
+			return
+		end
+		token += 1
+		local myToken = token
+		local id = ids[i]
+		if not id then
+			say("Трек недоступен")
+			return
+		end
+		s:Stop()
+		s.SoundId = "rbxassetid://" .. tostring(id)
+		pcall(function()
+			s:Play()
+		end)
 		task.delay(2.4, function()
-			if not run or not active or not s.Parent or token ~= myToken then return end
-			local len = 0; pcall(function() len = s.TimeLength end)
-			if len <= 0 and ids[i + 1] then playIdx(i + 1) end
+			if not run or not active or not s.Parent or token ~= myToken then
+				return
+			end
+			local len = 0
+			pcall(function()
+				len = s.TimeLength
+			end)
+			if len <= 0 and ids[i + 1] then
+				playIdx(i + 1)
+			end
 		end)
 	end
 	playIdx(1)
-	local connEnded = Guard.trackConn(s.Ended:Connect(function() if run and active and m.s.Loop == "On" then pcall(function() s:Play() end) end end), "audio")
+	local connEnded = Guard.trackConn(s.Ended:Connect(function()
+		if run and active and m.s.Loop == "On" then
+			pcall(function()
+				s:Play()
+			end)
+		end
+	end), "audio")
 	return function()
-		run = false; active = false; token += 1
-		if connEnded then pcall(function() connEnded:Disconnect() end); Guard.conns[connEnded] = nil end
-		if s.Parent then pcall(function() s:Stop(); s:Destroy() end) end
+		run = false
+		active = false
+		token += 1
+		if connEnded then
+			pcall(function()
+				connEnded:Disconnect()
+			end)
+			Guard.conns[connEnded] = nil
+		end
+		if s.Parent then
+			pcall(function()
+				s:Stop()
+				s:Destroy()
+			end)
+		end
 	end
 end, {
 	onChange = function(m, def)
-		local s = S:FindFirstChild(musicTag); if not s or not m.on then return end
-		if def.k == "Vol" then s.Volume = m.s.Vol
-		elseif def.k == "Loop" then s.Looped = (m.s.Loop == "On")
-		elseif def.k == "Track" then local ids = getTrackIds(m.s.Track); s:Stop(); s.SoundId = "rbxassetid://" .. tostring(ids[1]); pcall(function() s:Play() end) end
+		local s = S:FindFirstChild(musicTag)
+		if not s or not m.on then
+			return
+		end
+		if def.k == "Vol" then
+			s.Volume = m.s.Vol
+		elseif def.k == "Loop" then
+			s.Looped = (m.s.Loop == "On")
+		elseif def.k == "Track" then
+			local ids = getTrackIds(m.s.Track)
+			s:Stop()
+			s.SoundId = "rbxassetid://" .. tostring(ids[1])
+			pcall(function()
+				s:Play()
+			end)
+		end
 	end,
 })
-add("Misc", "MusicStop", nil, function(m) local s = S:FindFirstChild(musicTag); if s then s:Stop(); s:Destroy(); say("Музыка остановлена") else say("Музыка не играет") end; offLater(m) end)
+add("Misc", "MusicStop", nil, function(m)
+	local s = S:FindFirstChild(musicTag)
+	if s then
+		s:Stop()
+		s:Destroy()
+		say("Музыка остановлена")
+	else
+		say("Музыка не играет")
+	end
+	offLater(m)
+end)
 
 -- UI
 local vp = W.CurrentCamera and W.CurrentCamera.ViewportSize or Vector2.new(900, 400)
@@ -1335,28 +2531,51 @@ local PAD, GAP = 8, 6
 local CW = math.max(58, math.floor((MW - PAD - GAP * 4) / 5))
 
 local Main = Instance.new("Frame", SG)
-Main.Name = rndName("M"); Main.AnchorPoint = Vector2.new(0.5, 0.5); Main.Size = UDim2.new(0, MW, 0, MH)
-Main.Position = UDim2.new(0.5, 0, 0.5, 0); Main.BackgroundTransparency = 1; Main.Visible = false; Main.ZIndex = 50
-local MS = Instance.new("UIScale", Main); MS.Scale = 0.85
+Main.Name = rndName("M")
+Main.AnchorPoint = Vector2.new(0.5, 0.5)
+Main.Size = UDim2.new(0, MW, 0, MH)
+Main.Position = UDim2.new(0.5, 0, 0.5, 0)
+Main.BackgroundTransparency = 1
+Main.Visible = false
+Main.ZIndex = 50
+local MS = Instance.new("UIScale", Main)
+MS.Scale = 0.85
 local CS = Instance.new("ScrollingFrame", Main)
-CS.Size = UDim2.new(1, 0, 1, 0); CS.BackgroundTransparency = 1; CS.BorderSizePixel = 0; CS.ScrollBarThickness = 0
-CS.ScrollingDirection = Enum.ScrollingDirection.X; CS.CanvasSize = UDim2.new(0, 0, 1, 0); CS.AutomaticCanvasSize = Enum.AutomaticSize.X; CS.ZIndex = 51
-local CL = Instance.new("UIListLayout", CS); CL.FillDirection = Enum.FillDirection.Horizontal; CL.Padding = UDim.new(0, GAP); CL.SortOrder = Enum.SortOrder.LayoutOrder
-local CP = Instance.new("UIPadding", CS); CP.PaddingLeft = UDim.new(0, 4); CP.PaddingRight = UDim.new(0, 4); CP.PaddingTop = UDim.new(0, 2)
+CS.Size = UDim2.new(1, 0, 1, 0)
+CS.BackgroundTransparency = 1
+CS.BorderSizePixel = 0
+CS.ScrollBarThickness = 0
+CS.ScrollingDirection = Enum.ScrollingDirection.X
+CS.CanvasSize = UDim2.new(0, 0, 1, 0)
+CS.AutomaticCanvasSize = Enum.AutomaticSize.X
+CS.ZIndex = 51
+local CL = Instance.new("UIListLayout", CS)
+CL.FillDirection = Enum.FillDirection.Horizontal
+CL.Padding = UDim.new(0, GAP)
+CL.SortOrder = Enum.SortOrder.LayoutOrder
+local CP = Instance.new("UIPadding", CS)
+CP.PaddingLeft = UDim.new(0, 4)
+CP.PaddingRight = UDim.new(0, 4)
+CP.PaddingTop = UDim.new(0, 2)
 
-local CATS = {"Combat","Move","Render","Player","Misc"}
-local ICONS = {Combat="⚔", Move="⇄", Render="◉", Player="☻", Misc="⚙"}
+local CATS = { "Combat", "Move", "Render", "Player", "Misc" }
+local ICONS = { Combat = "⚔", Move = "⇄", Render = "◉", Player = "☻", Misc = "⚙" }
 
 local function drag(handle)
 	handle.InputBegan:Connect(function(inp)
 		if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
-			touchUi(); local sm, sp = inp.Position, Main.Position; local cn
+			touchUi()
+			local sm, sp = inp.Position, Main.Position
+			local cn
 			cn = inp.Changed:Connect(function()
 				if inp.UserInputState == Enum.UserInputState.Change then
-					touchUi(); local d = inp.Position - sm
+					touchUi()
+					local d = inp.Position - sm
 					Main.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
 				elseif inp.UserInputState == Enum.UserInputState.End or inp.UserInputState == Enum.UserInputState.Cancel then
-					if cn then cn:Disconnect() end
+					if cn then
+						cn:Disconnect()
+					end
 				end
 			end)
 		end
@@ -1367,19 +2586,31 @@ local curSet, curDim = nil, nil
 local function closeSet()
 	local g, dim = curSet, curDim
 	curSet, curDim = nil, nil
-	if not g and not dim then return end
+	if not g and not dim then
+		return
+	end
 	if g and g.Parent then
 		local gs = g:FindFirstChildOfClass("UIScale")
-		local tw = T:Create(g, TweenInfo.new(0.15), {BackgroundTransparency = 1})
+		local tw = T:Create(g, TweenInfo.new(0.15), { BackgroundTransparency = 1 })
 		tw:Play()
-		if gs then T:Create(gs, TweenInfo.new(0.15), {Scale = 0.8}):Play() end
+		if gs then
+			T:Create(gs, TweenInfo.new(0.15), { Scale = 0.8 }):Play()
+		end
 		tw.Completed:Connect(function()
-			if g.Parent then g:Destroy() end
-			if dim and dim.Parent then dim:Destroy() end
+			if g.Parent then
+				g:Destroy()
+			end
+			if dim and dim.Parent then
+				dim:Destroy()
+			end
 		end)
 	else
-		if g and g.Parent then g:Destroy() end
-		if dim and dim.Parent then dim:Destroy() end
+		if g and g.Parent then
+			g:Destroy()
+		end
+		if dim and dim.Parent then
+			dim:Destroy()
+		end
 	end
 end
 
@@ -1394,33 +2625,130 @@ local function fmtNum(v, st)
 end
 
 local function openSet(mod)
-	touchUi(); closeSet()
-	local pw = math.min(vp.X - 40, 320); local ph = math.min(vp.Y - 100, 96 + #mod.defs * 54)
-	local dim = Instance.new("TextButton", SG); dim.Size = UDim2.new(1,0,1,0); dim.BackgroundColor3 = Color3.new(0,0,0); dim.BackgroundTransparency = 0.5; dim.Text = ""; dim.AutoButtonColor = false; dim.ZIndex = 2000
-	local g = Instance.new("Frame", SG); g.Name = rndName("S"); g.AnchorPoint = Vector2.new(0.5,0.5); g.Size = UDim2.new(0,pw,0,ph); g.Position = UDim2.new(0.5,0,0.5,0); g.BackgroundColor3 = Color3.fromRGB(18,18,28); g.BackgroundTransparency = 0.05; g.ClipsDescendants = true; g.ZIndex = 2001
+	touchUi()
+	closeSet()
+	local pw = math.min(vp.X - 40, 320)
+	local ph = math.min(vp.Y - 100, 96 + #mod.defs * 54)
+	local dim = Instance.new("TextButton", SG)
+	dim.Size = UDim2.new(1, 0, 1, 0)
+	dim.BackgroundColor3 = Color3.new(0, 0, 0)
+	dim.BackgroundTransparency = 0.5
+	dim.Text = ""
+	dim.AutoButtonColor = false
+	dim.ZIndex = 2000
+	local g = Instance.new("Frame", SG)
+	g.Name = rndName("S")
+	g.AnchorPoint = Vector2.new(0.5, 0.5)
+	g.Size = UDim2.new(0, pw, 0, ph)
+	g.Position = UDim2.new(0.5, 0, 0.5, 0)
+	g.BackgroundColor3 = Color3.fromRGB(18, 18, 28)
+	g.BackgroundTransparency = 0.05
+	g.ClipsDescendants = true
+	g.ZIndex = 2001
 	attachSnow(g, 14, 2001)
-	local gs = Instance.new("UIScale", g); gs.Scale = 0.8; local gc = Instance.new("UICorner", g); gc.CornerRadius = UDim.new(0,12)
-	local gt = Instance.new("TextLabel", g); gt.Size = UDim2.new(1,-56,0,34); gt.Position = UDim2.new(0,12,0,0); gt.BackgroundTransparency = 1; gt.Text = mod.name; gt.TextColor3 = Color3.fromRGB(230,230,255); gt.Font = Enum.Font.GothamBold; gt.TextSize = 14; gt.TextXAlignment = Enum.TextXAlignment.Left; gt.ZIndex = 2003
-	local xb = Instance.new("TextButton", g); xb.Size = UDim2.new(0,28,0,28); xb.Position = UDim2.new(1,-34,0,3); xb.BackgroundColor3 = Color3.fromRGB(60,60,90); xb.Text = "X"; xb.TextColor3 = Color3.new(1,1,1); xb.Font = Enum.Font.GothamBold; xb.TextSize = 13; xb.ZIndex = 2003
-	local xc = Instance.new("UICorner", xb); xc.CornerRadius = UDim.new(0,6)
-	local sc = Instance.new("ScrollingFrame", g); sc.Size = UDim2.new(1,-16,1,-44); sc.Position = UDim2.new(0,8,0,38); sc.BackgroundTransparency = 1; sc.BorderSizePixel = 0; sc.ScrollBarThickness = 3; sc.CanvasSize = UDim2.new(0,0,0,0); sc.AutomaticCanvasSize = Enum.AutomaticSize.Y; sc.ZIndex = 2003
-	local ll = Instance.new("UIListLayout", sc); ll.Padding = UDim.new(0,6); ll.SortOrder = Enum.SortOrder.LayoutOrder
+	local gs = Instance.new("UIScale", g)
+	gs.Scale = 0.8
+	local gc = Instance.new("UICorner", g)
+	gc.CornerRadius = UDim.new(0, 12)
+	local gt = Instance.new("TextLabel", g)
+	gt.Size = UDim2.new(1, -56, 0, 34)
+	gt.Position = UDim2.new(0, 12, 0, 0)
+	gt.BackgroundTransparency = 1
+	gt.Text = mod.name
+	gt.TextColor3 = Color3.fromRGB(230, 230, 255)
+	gt.Font = Enum.Font.GothamBold
+	gt.TextSize = 14
+	gt.TextXAlignment = Enum.TextXAlignment.Left
+	gt.ZIndex = 2003
+	local xb = Instance.new("TextButton", g)
+	xb.Size = UDim2.new(0, 28, 0, 28)
+	xb.Position = UDim2.new(1, -34, 0, 3)
+	xb.BackgroundColor3 = Color3.fromRGB(60, 60, 90)
+	xb.Text = "X"
+	xb.TextColor3 = Color3.new(1, 1, 1)
+	xb.Font = Enum.Font.GothamBold
+	xb.TextSize = 13
+	xb.ZIndex = 2003
+	local xc = Instance.new("UICorner", xb)
+	xc.CornerRadius = UDim.new(0, 6)
+	local sc = Instance.new("ScrollingFrame", g)
+	sc.Size = UDim2.new(1, -16, 1, -44)
+	sc.Position = UDim2.new(0, 8, 0, 38)
+	sc.BackgroundTransparency = 1
+	sc.BorderSizePixel = 0
+	sc.ScrollBarThickness = 3
+	sc.CanvasSize = UDim2.new(0, 0, 0, 0)
+	sc.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	sc.ZIndex = 2003
+	local ll = Instance.new("UIListLayout", sc)
+	ll.Padding = UDim.new(0, 6)
+	ll.SortOrder = Enum.SortOrder.LayoutOrder
 	for i, def in ipairs(mod.defs) do
-		local row = Instance.new("Frame", sc); row.Size = UDim2.new(1,-8,0,def.t == "n" and 42 or 36); row.BackgroundTransparency = 1; row.LayoutOrder = i; row.ZIndex = 2004
-		local lb = Instance.new("TextLabel", row); lb.Size = UDim2.new(1,-54,0,16); lb.BackgroundTransparency = 1; lb.Text = def.l; lb.TextColor3 = Color3.fromRGB(220,220,235); lb.Font = Enum.Font.Gotham; lb.TextSize = 12; lb.TextXAlignment = Enum.TextXAlignment.Left; lb.ZIndex = 2005
+		local row = Instance.new("Frame", sc)
+		row.Size = UDim2.new(1, -8, 0, def.t == "n" and 42 or 36)
+		row.BackgroundTransparency = 1
+		row.LayoutOrder = i
+		row.ZIndex = 2004
+		local lb = Instance.new("TextLabel", row)
+		lb.Size = UDim2.new(1, -54, 0, 16)
+		lb.BackgroundTransparency = 1
+		lb.Text = def.l
+		lb.TextColor3 = Color3.fromRGB(220, 220, 235)
+		lb.Font = Enum.Font.Gotham
+		lb.TextSize = 12
+		lb.TextXAlignment = Enum.TextXAlignment.Left
+		lb.ZIndex = 2005
 		if def.t == "n" then
-			local vl = Instance.new("TextLabel", row); vl.Size = UDim2.new(0,50,0,16); vl.Position = UDim2.new(1,-50,0,0); vl.BackgroundTransparency = 1; vl.Text = tostring(mod.s[def.k]); vl.TextColor3 = Color3.fromRGB(180,200,255); vl.Font = Enum.Font.GothamBold; vl.TextSize = 12; vl.TextXAlignment = Enum.TextXAlignment.Right; vl.ZIndex = 2005
-			local bg = Instance.new("Frame", row); bg.Size = UDim2.new(1,0,0,8); bg.Position = UDim2.new(0,0,0,25); bg.BackgroundColor3 = Color3.fromRGB(40,40,60); bg.BorderSizePixel = 0; bg.ZIndex = 2005
-			local bc = Instance.new("UICorner", bg); bc.CornerRadius = UDim.new(1,0); local span = math.max(1e-6, def.b - def.a)
+			local vl = Instance.new("TextLabel", row)
+			vl.Size = UDim2.new(0, 50, 0, 16)
+			vl.Position = UDim2.new(1, -50, 0, 0)
+			vl.BackgroundTransparency = 1
+			vl.Text = tostring(mod.s[def.k])
+			vl.TextColor3 = Color3.fromRGB(180, 200, 255)
+			vl.Font = Enum.Font.GothamBold
+			vl.TextSize = 12
+			vl.TextXAlignment = Enum.TextXAlignment.Right
+			vl.ZIndex = 2005
+			local bg = Instance.new("Frame", row)
+			bg.Size = UDim2.new(1, 0, 0, 8)
+			bg.Position = UDim2.new(0, 0, 0, 25)
+			bg.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
+			bg.BorderSizePixel = 0
+			bg.ZIndex = 2005
+			local bc = Instance.new("UICorner", bg)
+			bc.CornerRadius = UDim.new(1, 0)
+			local span = math.max(1e-6, def.b - def.a)
 			local a0 = math.clamp((mod.s[def.k] - def.a) / span, 0, 1)
-			local fl = Instance.new("Frame", bg); fl.Size = UDim2.new(a0,0,1,0); fl.BackgroundColor3 = getAccent(); fl.BorderSizePixel = 0; fl.ZIndex = 2006
-			local fc = Instance.new("UICorner", fl); fc.CornerRadius = UDim.new(1,0); local kn = Instance.new("Frame", bg); kn.Size = UDim2.new(0,14,0,14); kn.AnchorPoint = Vector2.new(0.5,0.5); kn.Position = UDim2.new(a0,0,0.5,0); kn.BackgroundColor3 = Color3.new(1,1,1); kn.BorderSizePixel = 0; kn.ZIndex = 2007
-			local kc = Instance.new("UICorner", kn); kc.CornerRadius = UDim.new(1,0)
+			local fl = Instance.new("Frame", bg)
+			fl.Size = UDim2.new(a0, 0, 1, 0)
+			fl.BackgroundColor3 = getAccent()
+			fl.BorderSizePixel = 0
+			fl.ZIndex = 2006
+			local fc = Instance.new("UICorner", fl)
+			fc.CornerRadius = UDim.new(1, 0)
+			local kn = Instance.new("Frame", bg)
+			kn.Size = UDim2.new(0, 14, 0, 14)
+			kn.AnchorPoint = Vector2.new(0.5, 0.5)
+			kn.Position = UDim2.new(a0, 0, 0.5, 0)
+			kn.BackgroundColor3 = Color3.new(1, 1, 1)
+			kn.BorderSizePixel = 0
+			kn.ZIndex = 2007
+			local kc = Instance.new("UICorner", kn)
+			kc.CornerRadius = UDim.new(1, 0)
 			local function setV(v)
-				touchUi(); v = math.clamp(v, def.a, def.b); if def.st >= 1 then v = math.floor(v / def.st + 0.5) * def.st end
-				mod.s[def.k] = v; local a = math.clamp((v - def.a) / span, 0, 1); fl.Size = UDim2.new(a,0,1,0); kn.Position = UDim2.new(a,0,0.5,0)
+				touchUi()
+				v = math.clamp(v, def.a, def.b)
+				if def.st >= 1 then
+					v = math.floor(v / def.st + 0.5) * def.st
+				end
+				mod.s[def.k] = v
+				local a = math.clamp((v - def.a) / span, 0, 1)
+				fl.Size = UDim2.new(a, 0, 1, 0)
+				kn.Position = UDim2.new(a, 0, 0.5, 0)
 				vl.Text = fmtNum(v, def.st)
-				if mod.onChange then pcall(mod.onChange, mod, def) end
+				if mod.onChange then
+					pcall(mod.onChange, mod, def)
+				end
 			end
 			bg.InputBegan:Connect(function(inp)
 				if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -1431,74 +2759,214 @@ local function openSet(mod)
 					up(inp.Position)
 					local cn
 					cn = inp.Changed:Connect(function()
-						if inp.UserInputState == Enum.UserInputState.Change then up(inp.Position)
-						elseif inp.UserInputState == Enum.UserInputState.End or inp.UserInputState == Enum.UserInputState.Cancel then if cn then cn:Disconnect() end end
+						if inp.UserInputState == Enum.UserInputState.Change then
+							up(inp.Position)
+						elseif inp.UserInputState == Enum.UserInputState.End or inp.UserInputState == Enum.UserInputState.Cancel then
+							if cn then
+								cn:Disconnect()
+							end
+						end
 					end)
 				end
 			end)
 		else
-			local bt = Instance.new("TextButton", row); bt.Size = UDim2.new(0,118,0,26); bt.Position = UDim2.new(1,-118,0,5); bt.BackgroundColor3 = Color3.fromRGB(40,40,60); bt.Text = tostring(mod.s[def.k]); bt.TextColor3 = Color3.fromRGB(220,220,255); bt.Font = Enum.Font.GothamBold; bt.TextSize = 11; bt.AutoButtonColor = false; bt.ZIndex = 2005
-			local btc = Instance.new("UICorner", bt); btc.CornerRadius = UDim.new(0,6)
+			local bt = Instance.new("TextButton", row)
+			bt.Size = UDim2.new(0, 118, 0, 26)
+			bt.Position = UDim2.new(1, -118, 0, 5)
+			bt.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
+			bt.Text = tostring(mod.s[def.k])
+			bt.TextColor3 = Color3.fromRGB(220, 220, 255)
+			bt.Font = Enum.Font.GothamBold
+			bt.TextSize = 11
+			bt.AutoButtonColor = false
+			bt.ZIndex = 2005
+			local btc = Instance.new("UICorner", bt)
+			btc.CornerRadius = UDim.new(0, 6)
 			bt.Activated:Connect(function()
-				touchUi(); local cur, idx = mod.s[def.k], 1
-				for j, op in ipairs(def.o) do if op == cur then idx = j end end
-				idx = (idx % #def.o) + 1; mod.s[def.k] = def.o[idx]; bt.Text = def.o[idx]
-				if mod.onChange then pcall(mod.onChange, mod, def) end
+				touchUi()
+				local cur, idx = mod.s[def.k], 1
+				for j, op in ipairs(def.o) do
+					if op == cur then
+						idx = j
+					end
+				end
+				idx = (idx % #def.o) + 1
+				mod.s[def.k] = def.o[idx]
+				bt.Text = def.o[idx]
+				if mod.onChange then
+					pcall(mod.onChange, mod, def)
+				end
 			end)
 		end
 	end
-	dim.Activated:Connect(closeSet); xb.Activated:Connect(closeSet)
+	dim.Activated:Connect(closeSet)
+	xb.Activated:Connect(closeSet)
 	curSet, curDim = g, dim
-	T:Create(g, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {BackgroundTransparency = 0.05}):Play()
-	T:Create(gs, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+	T:Create(g, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { BackgroundTransparency = 0.05 }):Play()
+	T:Create(gs, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 
 for i, cn in ipairs(CATS) do
-	local col = Instance.new("Frame", CS); col.Size = UDim2.new(0,CW,1,-4); col.BackgroundColor3 = Color3.fromRGB(16,16,24); col.BackgroundTransparency = 0.06; col.BorderSizePixel = 0; col.ClipsDescendants = true; col.LayoutOrder = i; col.ZIndex = 52
+	local col = Instance.new("Frame", CS)
+	col.Size = UDim2.new(0, CW, 1, -4)
+	col.BackgroundColor3 = Color3.fromRGB(16, 16, 24)
+	col.BackgroundTransparency = 0.06
+	col.BorderSizePixel = 0
+	col.ClipsDescendants = true
+	col.LayoutOrder = i
+	col.ZIndex = 52
 	attachSnow(col, 12, 52)
-	local cc = Instance.new("UICorner", col); cc.CornerRadius = UDim.new(0,10); local hd = Instance.new("Frame", col); hd.Size = UDim2.new(1,0,0,28); hd.BackgroundColor3 = Color3.fromRGB(28,28,42); hd.BorderSizePixel = 0; hd.ZIndex = 54
-	local hc = Instance.new("UICorner", hd); hc.CornerRadius = UDim.new(0,10); local ic = Instance.new("TextLabel", hd); ic.Size = UDim2.new(0,18,1,0); ic.Position = UDim2.new(0,5,0,0); ic.BackgroundTransparency = 1; ic.Text = ICONS[cn] or "•"; ic.TextColor3 = getCatColor(cn); ic.Font = Enum.Font.GothamBold; ic.TextSize = 12; ic.ZIndex = 55
-	local nl = Instance.new("TextLabel", hd); nl.Size = UDim2.new(1,-24,1,0); nl.Position = UDim2.new(0,23,0,0); nl.BackgroundTransparency = 1; nl.Text = cn; nl.TextColor3 = Color3.fromRGB(225,225,245); nl.Font = Enum.Font.GothamBold; nl.TextSize = 10; nl.TextXAlignment = Enum.TextXAlignment.Left; nl.ZIndex = 55
-	addThemeUpdater(function() ic.TextColor3 = getCatColor(cn) end); drag(hd)
-	local ls = Instance.new("ScrollingFrame", col); ls.Size = UDim2.new(1,-6,1,-34); ls.Position = UDim2.new(0,3,0,30); ls.BackgroundTransparency = 1; ls.BorderSizePixel = 0; ls.ScrollBarThickness = 2; ls.CanvasSize = UDim2.new(1,0,0,0); ls.AutomaticCanvasSize = Enum.AutomaticSize.Y; ls.ZIndex = 54
-	local ll = Instance.new("UIListLayout", ls); ll.Padding = UDim.new(0,4); ll.SortOrder = Enum.SortOrder.LayoutOrder; local pad = Instance.new("UIPadding", ls); pad.PaddingTop = UDim.new(0,4); pad.PaddingBottom = UDim.new(0,4); pad.PaddingLeft = UDim.new(0,3); pad.PaddingRight = UDim.new(0,3)
+	local cc = Instance.new("UICorner", col)
+	cc.CornerRadius = UDim.new(0, 10)
+	local hd = Instance.new("Frame", col)
+	hd.Size = UDim2.new(1, 0, 0, 28)
+	hd.BackgroundColor3 = Color3.fromRGB(28, 28, 42)
+	hd.BorderSizePixel = 0
+	hd.ZIndex = 54
+	local hc = Instance.new("UICorner", hd)
+	hc.CornerRadius = UDim.new(0, 10)
+	local ic = Instance.new("TextLabel", hd)
+	ic.Size = UDim2.new(0, 18, 1, 0)
+	ic.Position = UDim2.new(0, 5, 0, 0)
+	ic.BackgroundTransparency = 1
+	ic.Text = ICONS[cn] or "•"
+	ic.TextColor3 = getCatColor(cn)
+	ic.Font = Enum.Font.GothamBold
+	ic.TextSize = 12
+	ic.ZIndex = 55
+	local nl = Instance.new("TextLabel", hd)
+	nl.Size = UDim2.new(1, -24, 1, 0)
+	nl.Position = UDim2.new(0, 23, 0, 0)
+	nl.BackgroundTransparency = 1
+	nl.Text = cn
+	nl.TextColor3 = Color3.fromRGB(225, 225, 245)
+	nl.Font = Enum.Font.GothamBold
+	nl.TextSize = 10
+	nl.TextXAlignment = Enum.TextXAlignment.Left
+	nl.ZIndex = 55
+	addThemeUpdater(function()
+		ic.TextColor3 = getCatColor(cn)
+	end)
+	drag(hd)
+	local ls = Instance.new("ScrollingFrame", col)
+	ls.Size = UDim2.new(1, -6, 1, -34)
+	ls.Position = UDim2.new(0, 3, 0, 30)
+	ls.BackgroundTransparency = 1
+	ls.BorderSizePixel = 0
+	ls.ScrollBarThickness = 2
+	ls.CanvasSize = UDim2.new(1, 0, 0, 0)
+	ls.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	ls.ZIndex = 54
+	local ll = Instance.new("UIListLayout", ls)
+	ll.Padding = UDim.new(0, 4)
+	ll.SortOrder = Enum.SortOrder.LayoutOrder
+	local pad = Instance.new("UIPadding", ls)
+	pad.PaddingTop = UDim.new(0, 4)
+	pad.PaddingBottom = UDim.new(0, 4)
+	pad.PaddingLeft = UDim.new(0, 3)
+	pad.PaddingRight = UDim.new(0, 3)
 	for j, mod in ipairs(M[cn]) do
-		local row = Instance.new("TextButton", ls); row.Size = UDim2.new(1,-2,0,24); row.BackgroundColor3 = Color3.fromRGB(30,30,44); row.Text = ""; row.AutoButtonColor = false; row.LayoutOrder = j; row.ZIndex = 55
-		local rc = Instance.new("UICorner", row); rc.CornerRadius = UDim.new(0,6); local rs = Instance.new("UIStroke", row); rs.Color = getCatColor(cn); rs.Transparency = 1; rs.Thickness = 1.5
-		local rl = Instance.new("TextLabel", row); rl.Size = UDim2.new(1,-26,1,0); rl.Position = UDim2.new(0,6,0,0); rl.BackgroundTransparency = 1; rl.Text = (mod.aggressive and "⚠ " or "") .. mod.name; rl.TextColor3 = Color3.fromRGB(190,190,205); rl.Font = Enum.Font.Gotham; rl.TextSize = 9; rl.TextXAlignment = Enum.TextXAlignment.Left; rl.TextTruncate = Enum.TextTruncate.AtEnd; rl.ZIndex = 56
+		local row = Instance.new("TextButton", ls)
+		row.Size = UDim2.new(1, -2, 0, 24)
+		row.BackgroundColor3 = Color3.fromRGB(30, 30, 44)
+		row.Text = ""
+		row.AutoButtonColor = false
+		row.LayoutOrder = j
+		row.ZIndex = 55
+		local rc = Instance.new("UICorner", row)
+		rc.CornerRadius = UDim.new(0, 6)
+		local rs = Instance.new("UIStroke", row)
+		rs.Color = getCatColor(cn)
+		rs.Transparency = 1
+		rs.Thickness = 1.5
+		local rl = Instance.new("TextLabel", row)
+		rl.Size = UDim2.new(1, -26, 1, 0)
+		rl.Position = UDim2.new(0, 6, 0, 0)
+		rl.BackgroundTransparency = 1
+		rl.Text = (mod.aggressive and "⚠ " or "") .. mod.name
+		rl.TextColor3 = Color3.fromRGB(190, 190, 205)
+		rl.Font = Enum.Font.Gotham
+		rl.TextSize = 9
+		rl.TextXAlignment = Enum.TextXAlignment.Left
+		rl.TextTruncate = Enum.TextTruncate.AtEnd
+		rl.ZIndex = 56
 		local guard = 0
 		if #mod.defs > 0 then
-			local gr = Instance.new("TextButton", row); gr.Size = UDim2.new(0,18,0,18); gr.Position = UDim2.new(1,-20,0.5,-9); gr.BackgroundTransparency = 1; gr.Text = "⚙"; gr.TextColor3 = Color3.fromRGB(110,110,130); gr.Font = Enum.Font.GothamBold; gr.TextSize = 11; gr.AutoButtonColor = false; gr.ZIndex = 57
-			gr.Activated:Connect(function() guard = tick(); openSet(mod) end)
+			local gr = Instance.new("TextButton", row)
+			gr.Size = UDim2.new(0, 18, 0, 18)
+			gr.Position = UDim2.new(1, -20, 0.5, -9)
+			gr.BackgroundTransparency = 1
+			gr.Text = "⚙"
+			gr.TextColor3 = Color3.fromRGB(110, 110, 130)
+			gr.Font = Enum.Font.GothamBold
+			gr.TextSize = 11
+			gr.AutoButtonColor = false
+			gr.ZIndex = 57
+			gr.Activated:Connect(function()
+				guard = tick()
+				openSet(mod)
+			end)
 		else
-			local ar = Instance.new("TextLabel", row); ar.Size = UDim2.new(0,12,1,0); ar.Position = UDim2.new(1,-14,0,0); ar.BackgroundTransparency = 1; ar.Text = ">"; ar.TextColor3 = Color3.fromRGB(110,110,130); ar.Font = Enum.Font.GothamBold; ar.TextSize = 9; ar.ZIndex = 56
+			local ar = Instance.new("TextLabel", row)
+			ar.Size = UDim2.new(0, 12, 1, 0)
+			ar.Position = UDim2.new(1, -14, 0, 0)
+			ar.BackgroundTransparency = 1
+			ar.Text = ">"
+			ar.TextColor3 = Color3.fromRGB(110, 110, 130)
+			ar.Font = Enum.Font.GothamBold
+			ar.TextSize = 9
+			ar.ZIndex = 56
 		end
 		local function rf()
-			local catC = getCatColor(cn); local offBg = Color3.fromRGB(30,30,44); local onBg = offBg:Lerp(catC, 0.38); local offT = Color3.fromRGB(190,190,205)
-			rs.Color = catC; T:Create(row, TweenInfo.new(0.15), {BackgroundColor3 = mod.on and onBg or offBg}):Play(); T:Create(rs, TweenInfo.new(0.15), {Transparency = mod.on and 0.12 or 1}):Play(); T:Create(rl, TweenInfo.new(0.15), {TextColor3 = mod.on and Color3.new(1,1,1) or offT}):Play()
+			local catC = getCatColor(cn)
+			local offBg = Color3.fromRGB(30, 30, 44)
+			local onBg = offBg:Lerp(catC, 0.38)
+			local offT = Color3.fromRGB(190, 190, 205)
+			rs.Color = catC
+			T:Create(row, TweenInfo.new(0.15), { BackgroundColor3 = mod.on and onBg or offBg }):Play()
+			T:Create(rs, TweenInfo.new(0.15), { Transparency = mod.on and 0.12 or 1 }):Play()
+			T:Create(rl, TweenInfo.new(0.15), { TextColor3 = mod.on and Color3.new(1, 1, 1) or offT }):Play()
 		end
-		addThemeUpdater(rf); row.Activated:Connect(function() if tick() - guard < 0.2 then return end; tog(mod); rf() end); mod.r = rf
+		addThemeUpdater(rf)
+		row.Activated:Connect(function()
+			if tick() - guard < 0.2 then
+				return
+			end
+			tog(mod)
+			rf()
+		end)
+		mod.r = rf
 	end
 end
 
 local open = false
 local function vis(v)
 	if v then
-		touchUi(); Main.Visible = true; MS.Scale = 0.85
-		T:Create(MS, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+		touchUi()
+		Main.Visible = true
+		MS.Scale = 0.85
+		T:Create(MS, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	else
 		closeSet()
-		local tw = T:Create(MS, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = 0.85})
+		local tw = T:Create(MS, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.85 })
 		tw:Play()
-		tw.Completed:Connect(function() if not open then Main.Visible = false end end)
+		tw.Completed:Connect(function()
+			if not open then
+				Main.Visible = false
+			end
+		end)
 	end
 end
-local function flip() open = not open; vis(open) end
+local function flip()
+	open = not open
+	vis(open)
+end
 
 task.spawn(function()
 	while alive and SG.Parent do
 		if open and Stealth.autoHideSec > 0 and (tick() - lastUiTouch) >= Stealth.autoHideSec then
-			open = false; vis(false)
+			open = false
+			vis(false)
 		end
 		task.wait(0.5)
 	end
@@ -1515,34 +2983,86 @@ task.spawn(function()
 	end
 end)
 
-local TB = Instance.new("TextButton", SG); TB.Name = rndName("T"); TB.Size = UDim2.new(0,54,0,54); TB.Position = UDim2.new(0,14,1,-70); TB.BackgroundColor3 = getAccent(); TB.Text = "Δ"; TB.TextColor3 = Color3.new(1,1,1); TB.Font = Enum.Font.GothamBold; TB.TextSize = 24; TB.AutoButtonColor = false; TB.ZIndex = 10000
-local tc = Instance.new("UICorner", TB); tc.CornerRadius = UDim.new(1,0); local ts = Instance.new("UIStroke", TB); ts.Color = Color3.fromRGB(200,220,255); ts.Transparency = 0.25; ts.Thickness = 2
-local tg = Instance.new("UIGradient", TB); tg.Color = ColorSequence.new(getAccent():Lerp(Color3.new(1,1,1),0.2), getAccent():Lerp(Color3.new(0,0,0),0.2))
-ToggleButtonRef = TB; setToggleSize(uiMod.s.BtnSize)
-addThemeUpdater(function() local a = getAccent(); TB.BackgroundColor3 = a; tg.Color = ColorSequence.new(a:Lerp(Color3.new(1,1,1),0.2), a:Lerp(Color3.new(0,0,0),0.2)) end)
+local TB = Instance.new("TextButton", SG)
+TB.Name = rndName("T")
+TB.Size = UDim2.new(0, 54, 0, 54)
+TB.Position = UDim2.new(0, 14, 1, -70)
+TB.BackgroundColor3 = getAccent()
+TB.Text = "Δ"
+TB.TextColor3 = Color3.new(1, 1, 1)
+TB.Font = Enum.Font.GothamBold
+TB.TextSize = 24
+TB.AutoButtonColor = false
+TB.ZIndex = 10000
+local tc = Instance.new("UICorner", TB)
+tc.CornerRadius = UDim.new(1, 0)
+local ts = Instance.new("UIStroke", TB)
+ts.Color = Color3.fromRGB(200, 220, 255)
+ts.Transparency = 0.25
+ts.Thickness = 2
+local tg = Instance.new("UIGradient", TB)
+tg.Color = ColorSequence.new(getAccent():Lerp(Color3.new(1, 1, 1), 0.2), getAccent():Lerp(Color3.new(0, 0, 0), 0.2))
+ToggleButtonRef = TB
+setToggleSize(uiMod.s.BtnSize)
+addThemeUpdater(function()
+	local a = getAccent()
+	TB.BackgroundColor3 = a
+	tg.Color = ColorSequence.new(a:Lerp(Color3.new(1, 1, 1), 0.2), a:Lerp(Color3.new(0, 0, 0), 0.2))
+end)
 
 local lastD = 0
 TB.InputBegan:Connect(function(inp)
 	if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
-		touchUi(); local sm, sp = inp.Position, TB.Position; local cn
+		touchUi()
+		local sm, sp = inp.Position, TB.Position
+		local cn
 		cn = inp.Changed:Connect(function()
 			if inp.UserInputState == Enum.UserInputState.Change then
 				local d = inp.Position - sm
-				if d.Magnitude > 14 then lastD = tick(); TB.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y) end
+				if d.Magnitude > 14 then
+					lastD = tick()
+					TB.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
+				end
 			elseif inp.UserInputState == Enum.UserInputState.End or inp.UserInputState == Enum.UserInputState.Cancel then
-				if cn then cn:Disconnect() end
+				if cn then
+					cn:Disconnect()
+				end
 			end
 		end)
 	end
 end)
-TB.Activated:Connect(function() if tick() - lastD < 0.2 then return end; local sz = uiMod.s.BtnSize; T:Create(TB, TweenInfo.new(0.07), {Size = UDim2.new(0,sz-8,0,sz-8)}):Play(); task.delay(0.07, function() T:Create(TB, TweenInfo.new(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.new(0,sz,0,sz)}):Play() end); flip() end)
-Guard.trackConn(U.InputBegan:Connect(function(i, gp) if not gp and i.KeyCode == Enum.KeyCode.RightShift then flip() end end), "hotkey")
+TB.Activated:Connect(function()
+	if tick() - lastD < 0.2 then
+		return
+	end
+	local sz = uiMod.s.BtnSize
+	T:Create(TB, TweenInfo.new(0.07), { Size = UDim2.new(0, sz - 8, 0, sz - 8) }):Play()
+	task.delay(0.07, function()
+		T:Create(TB, TweenInfo.new(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.new(0, sz, 0, sz) }):Play()
+	end)
+	flip()
+end)
+Guard.trackConn(U.InputBegan:Connect(function(i, gp)
+	if not gp and i.KeyCode == Enum.KeyCode.RightShift then
+		flip()
+	end
+end), "hotkey")
 
 SG.Destroying:Connect(function()
 	alive = false
-	if snowConn then pcall(function() snowConn:Disconnect() end); Guard.conns[snowConn] = nil; snowConn = nil end
+	if snowConn then
+		pcall(function()
+			snowConn:Disconnect()
+		end)
+		Guard.conns[snowConn] = nil
+		snowConn = nil
+	end
 	for _, lay in ipairs(snowLayers) do
-		if lay.holder and lay.holder.Parent then pcall(function() lay.holder:Destroy() end) end
+		if lay.holder and lay.holder.Parent then
+			pcall(function()
+				lay.holder:Destroy()
+			end)
+		end
 	end
 	clearTbl(snowLayers)
 	closeSet()
@@ -1551,5 +3071,6 @@ SG.Destroying:Connect(function()
 	Guard.flushConns()
 	Guard.purgeInstances()
 end)
-applyTheme(uiMod.s.Theme); applyHudColor(uiMod.s.HUDColor)
-print("[U_GUI v8.9.2 Clean] OK")
+applyTheme(uiMod.s.Theme)
+applyHudColor(uiMod.s.HUDColor)
+print("[U_GUI v8.9.3 Clean] OK")

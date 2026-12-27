@@ -1,4 +1,4 @@
--- UNIVERSAL CLICKGUI v8.9.3 CLEAN
+-- UNIVERSAL CLICKGUI v8.9.5 CLEAN
 local P = game:GetService("Players")
 local R = game:GetService("RunService")
 local U = game:GetService("UserInputService")
@@ -58,7 +58,7 @@ local function cleanupOldGUIs(parent)
 		end)
 	end
 	local names = {
-		"U_GUI_v893", "U_GUI_v892", "U_GUI_v891", "U_GUI_v89", "U_GUI_v88",
+		"U_GUI_v895", "U_GUI_v894", "U_GUI_v893", "U_GUI_v892", "U_GUI_v891", "U_GUI_v89", "U_GUI_v88",
 		"U_GUI_v87", "U_GUI_v8", "U_GUI_v7", "U_GUI_v61",
 		"U_GUI_v6", "UniversalClickGUI_Mobile4",
 	}
@@ -156,6 +156,11 @@ local Guard = {
 	instances = {},
 }
 
+local AntiPattern = {
+	suspiciousTicks = 0,
+	backoffUntil = 0,
+}
+
 do
 	local env = getEnv()
 	if env then
@@ -213,7 +218,7 @@ function Guard.logSelf(tag, msg)
 		table.remove(Guard.selfLogs, 1)
 	end
 	if Guard.isProtectionActive() then
-		warn("[v8.9.3:" .. entry.tag .. "] " .. entry.msg)
+		warn("[v8.9.5:" .. entry.tag .. "] " .. entry.msg)
 	end
 end
 
@@ -531,6 +536,39 @@ function Guard.exportReport(modulesTable, safeModeEnabled, guiObj, envGetter)
 	)
 end
 
+local function guardCanSend(channel, maxPerSec)
+	local now = tick()
+	if SafeMode.enabled and now < AntiPattern.backoffUntil then
+		return false
+	end
+	if not Guard.allowBurst(channel, maxPerSec) then
+		AntiPattern.suspiciousTicks += 1
+		if AntiPattern.suspiciousTicks >= 4 then
+			AntiPattern.backoffUntil = now + 1.2
+			AntiPattern.suspiciousTicks = 0
+			Guard.logSelf("antipattern", "backoff on " .. tostring(channel))
+		end
+		return false
+	end
+	return true
+end
+
+local function safeEquipAndActivate(hm, ch, tl, delaySec)
+	if not hm or not ch or not ch.Parent or not tl or not tl.Parent then
+		return
+	end
+	pcall(function()
+		hm:EquipTool(tl)
+	end)
+	task.delay(delaySec or 0.1, function()
+		if ch and ch.Parent and tl and tl.Parent == ch then
+			pcall(function()
+				tl:Activate()
+			end)
+		end
+	end)
+end
+
 local lastSay = 0
 local function say(t)
 	if not alive or tick() - lastSay < 0.45 then
@@ -614,8 +652,13 @@ local function waitJ(base)
 	if not SafeMode.enabled then
 		return math.max(0.02, base * 0.35)
 	end
+	local pingMs = 0
+	pcall(function()
+		pingMs = LP:GetNetworkPing() * 1000
+	end)
+	local pingAdd = math.clamp(pingMs / 1000, 0, 0.18)
 	local j = (math.random() * 2 - 1) * Stealth.jitter
-	return math.max(0.08, base * (1 + j))
+	return math.max(0.08, base * (1 + j) + pingAdd)
 end
 
 local function canAct()
@@ -713,39 +756,6 @@ local function addSched(kind, fn)
 	end
 end
 
-local function setProp(key, obj, prop, value, ttlSec)
-	Guard.acquire(key, obj, prop, value, ttlSec)
-end
-
-local function restoreProp(key, obj)
-	if obj then
-		for _, prop in ipairs({ "WalkSpeed", "JumpPower", "Gravity", "Brightness", "Ambient", "OutdoorAmbient", "FogEnd", "FogColor", "ClockTime", "GlobalShadows" }) do
-			Guard.release(key, obj, prop)
-		end
-	end
-	Guard.releaseOwner(key)
-end
-
-local function restoreAll()
-	Guard.rollbackAll()
-end
-
-Guard.trackConn(LP.CharacterAdded:Connect(function()
-	Guard.purgeCharacterSnapshots()
-end), "lifecycle")
-
-local origHB = {}
-local function resetHB()
-	for part, sz in pairs(origHB) do
-		if part and part.Parent then
-			pcall(function()
-				part.Size = sz
-			end)
-		end
-	end
-	clearTbl(origHB)
-end
-
 local function modProp(k, v)
 	if not SafeMode.enabled then
 		return v
@@ -772,6 +782,51 @@ local function modProp(k, v)
 		return math.min(v, SafeMode.maxStrafe)
 	end
 	return v
+end
+
+local function setProp(key, obj, prop, value, ttlSec)
+	if not obj or not obj.Parent then
+		return
+	end
+	if SafeMode.enabled and (prop == "WalkSpeed" or prop == "JumpPower" or prop == "Gravity") then
+		value = modProp(prop, value)
+	end
+	Guard.acquire(key, obj, prop, value, ttlSec or 2)
+end
+
+local function restoreProp(key, obj)
+	if obj then
+		for _, prop in ipairs({ "WalkSpeed", "JumpPower", "Gravity", "Brightness", "Ambient", "OutdoorAmbient", "FogEnd", "FogColor", "ClockTime", "GlobalShadows" }) do
+			Guard.release(key, obj, prop)
+		end
+	end
+	Guard.releaseOwner(key)
+end
+
+local function restoreAll()
+	Guard.rollbackAll()
+end
+
+local function stopFullBright()
+	for _, k in ipairs({ "Bright", "Amb", "OAmb", "FogEnd", "Shadow" }) do
+		restoreProp(k, L)
+	end
+end
+
+Guard.trackConn(LP.CharacterAdded:Connect(function()
+	Guard.purgeCharacterSnapshots()
+end), "lifecycle")
+
+local origHB = {}
+local function resetHB()
+	for part, sz in pairs(origHB) do
+		if part and part.Parent then
+			pcall(function()
+				part.Size = sz
+			end)
+		end
+	end
+	clearTbl(origHB)
 end
 
 local THEMES = {
@@ -1040,6 +1095,8 @@ local function panicOff()
 	Guard.purgeInstances("visual")
 	Guard.clearLogs()
 	clearTbl(errLog)
+	AntiPattern.suspiciousTicks = 0
+	AntiPattern.backoffUntil = 0
 	local ms = S:FindFirstChild(musicTag)
 	if ms then
 		pcall(function()
@@ -1130,7 +1187,7 @@ add("Combat", "KillAura", {
 		end
 	end
 	local function doHit()
-		if not Guard.allowBurst("ka", 14) then
+		if not guardCanSend("ka", 14) then
 			return
 		end
 		local ch = char()
@@ -1423,7 +1480,7 @@ add("Move", "AutoSprint", { num("Speed", "Скорость", 16, 200, 32) }, fun
 	local dis = addSched("heart", function()
 		local hm = hum()
 		if hm then
-			setProp("WS", hm, "WalkSpeed", modProp("WalkSpeed", m.s.Speed), 2)
+			setProp("WS", hm, "WalkSpeed", m.s.Speed, 2)
 		end
 	end)
 	return function()
@@ -1435,7 +1492,7 @@ add("Move", "Speed", { num("Speed", "Скорость", 16, 300, 80) }, function
 	local dis = addSched("heart", function()
 		local hm = hum()
 		if hm then
-			setProp("WS", hm, "WalkSpeed", modProp("WalkSpeed", m.s.Speed), 2)
+			setProp("WS", hm, "WalkSpeed", m.s.Speed, 2)
 		end
 	end)
 	return function()
@@ -1549,7 +1606,7 @@ add("Move", "HighJump", { num("Power", "Сила", 50, 500, 200, 10) }, function
 		local hm = hum()
 		if hm then
 			hm.UseJumpPower = true
-			setProp("JP", hm, "JumpPower", modProp("JumpPower", m.s.Power), 2)
+			setProp("JP", hm, "JumpPower", m.s.Power, 2)
 		end
 	end)
 	return function()
@@ -1616,7 +1673,7 @@ add("Move", "AntiVoid", { num("Y", "Y-порог", -100, 0, -20) }, function(m)
 end)
 add("Move", "LowGravity", { num("G", "Гравитация", 10, 196, 60, 5) }, function(m)
 	local dis = addSched("heart", function()
-		setProp("Grav", W, "Gravity", modProp("Gravity", m.s.G), 2)
+		setProp("Grav", W, "Gravity", m.s.G, 2)
 	end)
 	return function()
 		dis()
@@ -1851,9 +1908,7 @@ add("Render", "FullBright", nil, function()
 	setProp("OAmb", L, "OutdoorAmbient", Color3.new(1, 1, 1))
 	setProp("FogEnd", L, "FogEnd", 1e6)
 	setProp("Shadow", L, "GlobalShadows", false)
-	return function()
-		restoreProp("Bright", L)
-	end
+	return stopFullBright
 end)
 add("Render", "HUD", nil, function()
 	local l = Guard.trackInstance(Instance.new("TextLabel", SG), "visual")
@@ -2143,14 +2198,7 @@ add("Player", "AutoPotion", { num("HP", "Порог HP", 0.1, 0.9, 0.6, 0.05) },
 					if tl:IsA("Tool") then
 						local n = tl.Name:lower()
 						if n:find("potion") or n:find("зелье") or n:find("heal") or n:find("хил") then
-							pcall(function()
-								hm:EquipTool(tl)
-							end)
-							task.delay(0.12, function()
-								pcall(function()
-									tl:Activate()
-								end)
-							end)
+							safeEquipAndActivate(hm, ch, tl, 0.12)
 							last = tick()
 							return
 						end
@@ -2186,14 +2234,7 @@ add("Player", "AutoBlock", nil, function()
 		if bp then
 			for _, t in ipairs(bp:GetChildren()) do
 				if t:IsA("Tool") and isB(t) then
-					pcall(function()
-						hm:EquipTool(t)
-					end)
-					task.delay(0.08, function()
-						pcall(function()
-							t:Activate()
-						end)
-					end)
+					safeEquipAndActivate(hm, ch, t, 0.08)
 					last = tick()
 					return
 				end
@@ -2219,14 +2260,7 @@ add("Player", "AutoArmor", nil, function()
 		if bp then
 			for _, t in ipairs(bp:GetChildren()) do
 				if t:IsA("Tool") and isA(t) then
-					pcall(function()
-						hm:EquipTool(t)
-					end)
-					task.delay(0.08, function()
-						pcall(function()
-							t:Activate()
-						end)
-					end)
+					safeEquipAndActivate(hm, ch, t, 0.08)
 					last = tick()
 					return
 				end
@@ -3073,4 +3107,4 @@ SG.Destroying:Connect(function()
 end)
 applyTheme(uiMod.s.Theme)
 applyHudColor(uiMod.s.HUDColor)
-print("[U_GUI v8.9.3 Clean] OK")
+print("[U_GUI v8.9.5 Clean] OK")

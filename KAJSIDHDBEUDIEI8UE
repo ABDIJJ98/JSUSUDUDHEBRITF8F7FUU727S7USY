@@ -18,24 +18,30 @@ if not G then G = LP:WaitForChild("PlayerGui") end
 local GUI_ATTR = "U_GUI_TAG"
 local GUI_ATTR_VAL = "v8_clean"
 
+local function getEnv()
+	if type(shared) == "table" then return shared end
+	if type(_G) == "table" then return _G end
+	return nil
+end
+
 local function cleanupOldGUIs(parent)
-    local env = (type(shared) == "table" and shared) or (type(_G) == "table" and _G) or nil
-    if env and env._UGUI_SG then
-        local prev = env._UGUI_SG
-        env._UGUI_SG = nil
-        pcall(function()
-            if typeof(prev) == "Instance" and prev.Parent then prev:Destroy() end
-        end)
-    end
-    for _, n in ipairs({"U_GUI_v8","U_GUI_v7","U_GUI_v61","U_GUI_v6","UniversalClickGUI_Mobile4"}) do
-        local o = parent:FindFirstChild(n)
-        if o then pcall(function() o:Destroy() end) end
-    end
-    for _, child in ipairs(parent:GetChildren()) do
-        if child:IsA("ScreenGui") and child:GetAttribute(GUI_ATTR) == GUI_ATTR_VAL then
-            pcall(function() child:Destroy() end)
-        end
-    end
+	local env = getEnv()
+	if env and env._UGUI_SG then
+		local prev = env._UGUI_SG
+		env._UGUI_SG = nil
+		pcall(function()
+			if typeof(prev) == "Instance" and prev.Parent then prev:Destroy() end
+		end)
+	end
+	for _, n in ipairs({"U_GUI_v8","U_GUI_v7","U_GUI_v61","U_GUI_v6","UniversalClickGUI_Mobile4"}) do
+		local o = parent:FindFirstChild(n)
+		if o then pcall(function() o:Destroy() end) end
+	end
+	for _, child in ipairs(parent:GetChildren()) do
+		if child:IsA("ScreenGui") and child:GetAttribute(GUI_ATTR) == GUI_ATTR_VAL then
+			pcall(function() child:Destroy() end)
+		end
+	end
 end
 
 cleanupOldGUIs(G)
@@ -43,13 +49,13 @@ cleanupOldGUIs(G)
 local uidSeq = 0
 local objUids = setmetatable({}, {__mode = "k"})
 local function uidOf(obj)
-    if not obj then return "nil" end
-    local id = objUids[obj]
-    if not id then uidSeq += 1; id = uidSeq; objUids[obj] = id end
-    return tostring(id)
+	if not obj then return "nil" end
+	local id = objUids[obj]
+	if not id then uidSeq += 1; id = uidSeq; objUids[obj] = id end
+	return tostring(id)
 end
 local function rndName(prefix)
-    return (prefix or "X") .. "_" .. tostring(math.random(100000, 999999))
+	return (prefix or "X") .. "_" .. tostring(math.random(100000, 999999))
 end
 
 local SG = Instance.new("ScreenGui")
@@ -62,9 +68,11 @@ SG.DisplayOrder = math.random(90000, 99999)
 SG.Parent = G
 
 do
-    local env = (type(shared) == "table" and shared) or (type(_G) == "table" and _G) or nil
-    if env then env._UGUI_SG = SG end
+	local env = getEnv()
+	if env then env._UGUI_SG = SG end
 end
+
+local alive = true
 
 local function char() return LP.Character end
 local function hrp() local c = char(); return c and c:FindFirstChild("HumanoidRootPart") end
@@ -72,42 +80,42 @@ local function hum() local c = char(); return c and c:FindFirstChildOfClass("Hum
 
 local lastSay = 0
 local function say(t)
-    if tick() - lastSay < 0.45 then return end
-    lastSay = tick()
-    local l = Instance.new("TextLabel", SG)
-    l.Name = rndName("N"); l.Size = UDim2.new(0,280,0,32); l.Position = UDim2.new(0.5,-140,0,64)
-    l.BackgroundColor3 = Color3.fromRGB(25,25,40); l.BackgroundTransparency = 0.1
-    l.Text = t; l.TextColor3 = Color3.new(1,1,1); l.Font = Enum.Font.GothamBold; l.TextSize = 12; l.ZIndex = 9000
-    local c = Instance.new("UICorner", l); c.CornerRadius = UDim.new(0,8)
-    task.delay(1.6, function()
-        if not l.Parent then return end
-        pcall(function()
-            local tw = T:Create(l, TweenInfo.new(0.25), {BackgroundTransparency = 1, TextTransparency = 1})
-            tw:Play(); tw.Completed:Wait()
-        end)
-        if l.Parent then l:Destroy() end
-    end)
+	if not alive or tick() - lastSay < 0.45 then return end
+	lastSay = tick()
+	local l = Instance.new("TextLabel", SG)
+	l.Name = rndName("N"); l.Size = UDim2.new(0,280,0,32); l.Position = UDim2.new(0.5,-140,0,64)
+	l.BackgroundColor3 = Color3.fromRGB(25,25,40); l.BackgroundTransparency = 0.1
+	l.Text = t; l.TextColor3 = Color3.new(1,1,1); l.Font = Enum.Font.GothamBold; l.TextSize = 12; l.ZIndex = 9000
+	local c = Instance.new("UICorner", l); c.CornerRadius = UDim.new(0,8)
+	task.delay(1.6, function()
+		if not l.Parent then return end
+		pcall(function()
+			local tw = T:Create(l, TweenInfo.new(0.25), {BackgroundTransparency = 1, TextTransparency = 1})
+			tw:Play(); tw.Completed:Wait()
+		end)
+		if l.Parent then l:Destroy() end
+	end)
 end
 
 local function near(d)
-    local h = hrp(); if not h then return nil end
-    local best, bestD = nil, d or 100
-    for _, p in ipairs(P:GetPlayers()) do
-        if p ~= LP and p.Character then
-            local ph = p.Character:FindFirstChild("HumanoidRootPart")
-            local phum = p.Character:FindFirstChildOfClass("Humanoid")
-            if ph and phum and phum.Health > 0 then
-                local dist = (ph.Position - h.Position).Magnitude
-                if dist < bestD then best, bestD = p, dist end
-            end
-        end
-    end
-    return best
+	local h = hrp(); if not h then return nil end
+	local best, bestD = nil, d or 100
+	for _, p in ipairs(P:GetPlayers()) do
+		if p ~= LP and p.Character then
+			local ph = p.Character:FindFirstChild("HumanoidRootPart")
+			local phum = p.Character:FindFirstChildOfClass("Humanoid")
+			if ph and phum and phum.Health > 0 then
+				local dist = (ph.Position - h.Position).Magnitude
+				if dist < bestD then best, bestD = p, dist end
+			end
+		end
+	end
+	return best
 end
 
 local SafeMode = {
-    enabled = true, maxSpeed = 60, maxJump = 150, minGravity = 120,
-    maxHitbox = 8, maxBlink = 25, maxFlight = 70, maxStrafe = 40,
+	enabled = true, maxSpeed = 60, maxJump = 150, minGravity = 120,
+	maxHitbox = 8, maxBlink = 25, maxFlight = 70, maxStrafe = 40,
 }
 
 local winFocused = true
@@ -118,22 +126,22 @@ local Stealth = {jitter = 0.2, maxPing = 350, pauseOnChat = true, minClickGap = 
 local lastClickT, lastUiTouch = 0, tick()
 local function touchUi() lastUiTouch = tick() end
 local function safeClick()
-    if tick() - lastClickT < Stealth.minClickGap then return end
-    lastClickT = tick()
-    pcall(function() V:ClickButton1(Vector2.new(0,0)) end)
+	if tick() - lastClickT < Stealth.minClickGap then return end
+	lastClickT = tick()
+	pcall(function() V:ClickButton1(Vector2.new(0,0)) end)
 end
 local function waitJ(base)
-    local j = (math.random() * 2 - 1) * Stealth.jitter
-    return math.max(0.08, base * (1 + j))
+	local j = (math.random() * 2 - 1) * Stealth.jitter
+	return math.max(0.08, base * (1 + j))
 end
 local function canAct()
-    if not winFocused then return false end
-    local h, hm = hrp(), hum()
-    if not h or not hm or hm.Health <= 0 then return false end
-    if Stealth.pauseOnChat and U:GetFocusedTextBox() then return false end
-    local ping = 0
-    pcall(function() ping = LP:GetNetworkPing() * 1000 end)
-    return ping <= Stealth.maxPing
+	if not winFocused then return false end
+	local h, hm = hrp(), hum()
+	if not h or not hm or hm.Health <= 0 then return false end
+	if Stealth.pauseOnChat and U:GetFocusedTextBox() then return false end
+	local ping = 0
+	pcall(function() ping = LP:GetNetworkPing() * 1000 end)
+	return ping <= Stealth.maxPing
 end
 
 -- SCHEDULER (snapshot iteration, no table mutation during pairs)
@@ -141,136 +149,136 @@ local Sched = {heart = {}, stepped = {}, render = {}}
 local schedConn = nil
 local errLog = {}
 local function logErr(tag, err)
-    local now = tick()
-    if (errLog[tag] or 0) + 5 > now then return end
-    errLog[tag] = now
-    warn("[v8.5 sched:" .. tag .. "] " .. tostring(err))
+	local now = tick()
+	if (errLog[tag] or 0) + 5 > now then return end
+	errLog[tag] = now
+	warn("[v8.5 sched:" .. tag .. "] " .. tostring(err))
 end
 local function runQueue(kind, queue)
-    local snap = {}
-    for entry, fn in pairs(queue) do snap[#snap + 1] = {entry, fn} end
-    for i = 1, #snap do
-        local entry, fn = snap[i][1], snap[i][2]
-        if queue[entry] == fn then
-            local ok, err = pcall(fn)
-            if not ok then
-                local name = type(entry) == "table" and entry.name or tostring(entry)
-                logErr(kind .. ":" .. name, err)
-            end
-        end
-    end
+	local snap = {}
+	for entry, fn in pairs(queue) do snap[#snap + 1] = {entry, fn} end
+	for i = 1, #snap do
+		local entry, fn = snap[i][1], snap[i][2]
+		if queue[entry] == fn then
+			local ok, err = pcall(fn)
+			if not ok then
+				local name = type(entry) == "table" and entry.name or tostring(entry)
+				logErr(kind .. ":" .. name, err)
+			end
+		end
+	end
 end
 local function schedStart()
-    if schedConn then return end
-    schedConn = R.Heartbeat:Connect(function()
-        runQueue("heart", Sched.heart)
-        runQueue("stepped", Sched.stepped)
-        runQueue("render", Sched.render)
-    end)
+	if schedConn then return end
+	schedConn = R.Heartbeat:Connect(function()
+		runQueue("heart", Sched.heart)
+		runQueue("stepped", Sched.stepped)
+		runQueue("render", Sched.render)
+	end)
 end
 local function schedStop()
-    if schedConn then schedConn:Disconnect(); schedConn = nil end
-    table.clear(Sched.heart); table.clear(Sched.stepped); table.clear(Sched.render)
+	if schedConn then schedConn:Disconnect(); schedConn = nil end
+	table.clear(Sched.heart); table.clear(Sched.stepped); table.clear(Sched.render)
 end
 local currentModName = "anon"
 local function addSched(kind, fn)
-    local token = {name = currentModName}
-    Sched[kind][token] = fn
-    schedStart()
-    return function() Sched[kind][token] = nil end
+	local token = {name = currentModName}
+	Sched[kind][token] = fn
+	schedStart()
+	return function() Sched[kind][token] = nil end
 end
 
 -- INSTANCE-UID BOUND PROP STATE
 local propState = {}
 local function propKey(key, obj)
-    return tostring(LP.UserId) .. ":" .. uidOf(obj) .. ":" .. key
+	return tostring(LP.UserId) .. ":" .. uidOf(obj) .. ":" .. key
 end
 local function setProp(key, obj, prop, value)
-    if not obj or not obj.Parent then return end
-    local pk = propKey(key, obj)
-    local st = propState[pk]
-    if not st then
-        local orig
-        pcall(function() orig = obj[prop] end)
-        propState[pk] = {key = key, obj = obj, prop = prop, orig = orig, last = nil}
-        st = propState[pk]
-    end
-    if st.last == value then return end
-    st.last = value
-    pcall(function() obj[prop] = value end)
+	if not obj or not obj.Parent then return end
+	local pk = propKey(key, obj)
+	local st = propState[pk]
+	if not st then
+		local orig
+		pcall(function() orig = obj[prop] end)
+		propState[pk] = {key = key, obj = obj, prop = prop, orig = orig, last = nil}
+		st = propState[pk]
+	end
+	if st.last == value then return end
+	st.last = value
+	pcall(function() obj[prop] = value end)
 end
 local function restoreProp(key, obj)
-    local snap = {}
-    for pk, st in pairs(propState) do snap[#snap + 1] = {pk, st} end
-    for i = 1, #snap do
-        local pk, st = snap[i][1], snap[i][2]
-        if st.key == key and (not obj or st.obj == obj) then
-            if st.obj and st.obj.Parent then pcall(function() st.obj[st.prop] = st.orig end) end
-            propState[pk] = nil
-        end
-    end
+	local snap = {}
+	for pk, st in pairs(propState) do snap[#snap + 1] = {pk, st} end
+	for i = 1, #snap do
+		local pk, st = snap[i][1], snap[i][2]
+		if st.key == key and (not obj or st.obj == obj) then
+			if st.obj and st.obj.Parent then pcall(function() st.obj[st.prop] = st.orig end) end
+			propState[pk] = nil
+		end
+	end
 end
 local function restoreAll()
-    local snap = {}
-    for pk, st in pairs(propState) do snap[#snap + 1] = {pk, st} end
-    for i = 1, #snap do
-        local pk, st = snap[i][1], snap[i][2]
-        if st.obj and st.obj.Parent then pcall(function() st.obj[st.prop] = st.orig end) end
-        propState[pk] = nil
-    end
+	local snap = {}
+	for pk, st in pairs(propState) do snap[#snap + 1] = {pk, st} end
+	for i = 1, #snap do
+		local pk, st = snap[i][1], snap[i][2]
+		if st.obj and st.obj.Parent then pcall(function() st.obj[st.prop] = st.orig end) end
+		propState[pk] = nil
+	end
 end
 local charConn = LP.CharacterAdded:Connect(function()
-    local snap = {}
-    for pk, st in pairs(propState) do snap[#snap + 1] = {pk, st} end
-    for i = 1, #snap do
-        local pk, st = snap[i][1], snap[i][2]
-        local obj = st.obj
-        local dead = not obj
-        if obj then
-            local ok, inside = pcall(function() return obj:IsDescendantOf(game) end)
-            if not ok or not inside then dead = true end
-        end
-        if dead or st.prop == "WalkSpeed" or st.prop == "JumpPower" then propState[pk] = nil end
-    end
+	local snap = {}
+	for pk, st in pairs(propState) do snap[#snap + 1] = {pk, st} end
+	for i = 1, #snap do
+		local pk, st = snap[i][1], snap[i][2]
+		local obj = st.obj
+		local dead = not obj
+		if obj then
+			local ok, inside = pcall(function() return obj:IsDescendantOf(game) end)
+			if not ok or not inside then dead = true end
+		end
+		if dead or st.prop == "WalkSpeed" or st.prop == "JumpPower" then propState[pk] = nil end
+	end
 end)
 
 local origHB = {}
 local function resetHB()
-    local snap = {}
-    for part, sz in pairs(origHB) do snap[#snap + 1] = {part, sz} end
-    for i = 1, #snap do
-        local part, sz = snap[i][1], snap[i][2]
-        if part and part.Parent then pcall(function() part.Size = sz end) end
-    end
-    table.clear(origHB)
+	local snap = {}
+	for part, sz in pairs(origHB) do snap[#snap + 1] = {part, sz} end
+	for i = 1, #snap do
+		local part, sz = snap[i][1], snap[i][2]
+		if part and part.Parent then pcall(function() part.Size = sz end) end
+	end
+	table.clear(origHB)
 end
 
 local function modProp(k, v)
-    if k == "WalkSpeed" then return SafeMode.enabled and math.clamp(v, 16, SafeMode.maxSpeed) or v end
-    if k == "JumpPower" then return SafeMode.enabled and math.clamp(v, 50, SafeMode.maxJump) or v end
-    if k == "Gravity" then return SafeMode.enabled and math.max(v, SafeMode.minGravity) or v end
-    if k == "Hitbox" then return SafeMode.enabled and math.min(v, SafeMode.maxHitbox) or v end
-    if k == "Blink" then return SafeMode.enabled and math.min(v, SafeMode.maxBlink) or v end
-    if k == "Flight" then return SafeMode.enabled and math.min(v, SafeMode.maxFlight) or v end
-    if k == "Strafe" then return SafeMode.enabled and math.min(v, SafeMode.maxStrafe) or v end
-    return v
+	if k == "WalkSpeed" then return SafeMode.enabled and math.clamp(v, 16, SafeMode.maxSpeed) or v end
+	if k == "JumpPower" then return SafeMode.enabled and math.clamp(v, 50, SafeMode.maxJump) or v end
+	if k == "Gravity" then return SafeMode.enabled and math.max(v, SafeMode.minGravity) or v end
+	if k == "Hitbox" then return SafeMode.enabled and math.min(v, SafeMode.maxHitbox) or v end
+	if k == "Blink" then return SafeMode.enabled and math.min(v, SafeMode.maxBlink) or v end
+	if k == "Flight" then return SafeMode.enabled and math.min(v, SafeMode.maxFlight) or v end
+	if k == "Strafe" then return SafeMode.enabled and math.min(v, SafeMode.maxStrafe) or v end
+	return v
 end
 
 local THEMES = {
-    Blue = {Accent=Color3.fromRGB(90,160,255), Combat=Color3.fromRGB(255,90,90), Move=Color3.fromRGB(90,210,130), Render=Color3.fromRGB(90,160,255), Player=Color3.fromRGB(255,190,90), Misc=Color3.fromRGB(180,140,255)},
-    Purple = {Accent=Color3.fromRGB(180,120,255), Combat=Color3.fromRGB(255,110,160), Move=Color3.fromRGB(120,220,180), Render=Color3.fromRGB(150,130,255), Player=Color3.fromRGB(255,180,120), Misc=Color3.fromRGB(200,120,255)},
-    Green = {Accent=Color3.fromRGB(90,220,140), Combat=Color3.fromRGB(255,120,120), Move=Color3.fromRGB(100,230,160), Render=Color3.fromRGB(100,200,255), Player=Color3.fromRGB(255,210,100), Misc=Color3.fromRGB(160,230,140)},
-    Red = {Accent=Color3.fromRGB(255,90,90), Combat=Color3.fromRGB(255,80,80), Move=Color3.fromRGB(255,140,100), Render=Color3.fromRGB(255,100,160), Player=Color3.fromRGB(255,170,90), Misc=Color3.fromRGB(220,100,120)},
-    Orange = {Accent=Color3.fromRGB(255,160,80), Combat=Color3.fromRGB(255,100,80), Move=Color3.fromRGB(255,180,100), Render=Color3.fromRGB(255,140,120), Player=Color3.fromRGB(255,200,100), Misc=Color3.fromRGB(255,150,90)},
-    Pink = {Accent=Color3.fromRGB(255,110,200), Combat=Color3.fromRGB(255,90,150), Move=Color3.fromRGB(255,140,220), Render=Color3.fromRGB(200,120,255), Player=Color3.fromRGB(255,170,200), Misc=Color3.fromRGB(230,120,255)},
-    Cyan = {Accent=Color3.fromRGB(80,220,255), Combat=Color3.fromRGB(100,200,255), Move=Color3.fromRGB(80,240,220), Render=Color3.fromRGB(100,180,255), Player=Color3.fromRGB(120,230,255), Misc=Color3.fromRGB(100,210,240)},
-    White = {Accent=Color3.fromRGB(230,230,255), Combat=Color3.fromRGB(220,220,240), Move=Color3.fromRGB(210,230,220), Render=Color3.fromRGB(210,220,250), Player=Color3.fromRGB(240,230,210), Misc=Color3.fromRGB(230,220,250)},
+	Blue = {Accent=Color3.fromRGB(90,160,255), Combat=Color3.fromRGB(255,90,90), Move=Color3.fromRGB(90,210,130), Render=Color3.fromRGB(90,160,255), Player=Color3.fromRGB(255,190,90), Misc=Color3.fromRGB(180,140,255)},
+	Purple = {Accent=Color3.fromRGB(180,120,255), Combat=Color3.fromRGB(255,110,160), Move=Color3.fromRGB(120,220,180), Render=Color3.fromRGB(150,130,255), Player=Color3.fromRGB(255,180,120), Misc=Color3.fromRGB(200,120,255)},
+	Green = {Accent=Color3.fromRGB(90,220,140), Combat=Color3.fromRGB(255,120,120), Move=Color3.fromRGB(100,230,160), Render=Color3.fromRGB(100,200,255), Player=Color3.fromRGB(255,210,100), Misc=Color3.fromRGB(160,230,140)},
+	Red = {Accent=Color3.fromRGB(255,90,90), Combat=Color3.fromRGB(255,80,80), Move=Color3.fromRGB(255,140,100), Render=Color3.fromRGB(255,100,160), Player=Color3.fromRGB(255,170,90), Misc=Color3.fromRGB(220,100,120)},
+	Orange = {Accent=Color3.fromRGB(255,160,80), Combat=Color3.fromRGB(255,100,80), Move=Color3.fromRGB(255,180,100), Render=Color3.fromRGB(255,140,120), Player=Color3.fromRGB(255,200,100), Misc=Color3.fromRGB(255,150,90)},
+	Pink = {Accent=Color3.fromRGB(255,110,200), Combat=Color3.fromRGB(255,90,150), Move=Color3.fromRGB(255,140,220), Render=Color3.fromRGB(200,120,255), Player=Color3.fromRGB(255,170,200), Misc=Color3.fromRGB(230,120,255)},
+	Cyan = {Accent=Color3.fromRGB(80,220,255), Combat=Color3.fromRGB(100,200,255), Move=Color3.fromRGB(80,240,220), Render=Color3.fromRGB(100,180,255), Player=Color3.fromRGB(120,230,255), Misc=Color3.fromRGB(100,210,240)},
+	White = {Accent=Color3.fromRGB(230,230,255), Combat=Color3.fromRGB(220,220,240), Move=Color3.fromRGB(210,230,220), Render=Color3.fromRGB(210,220,250), Player=Color3.fromRGB(240,230,210), Misc=Color3.fromRGB(230,220,250)},
 }
 local THEME_NAMES = {"Blue","Purple","Green","Red","Orange","Pink","Cyan","White"}
 local HUD_COLORS = {
-    White = Color3.fromRGB(255,255,255), Cyan = Color3.fromRGB(100,230,255),
-    Green = Color3.fromRGB(120,255,160), Yellow = Color3.fromRGB(255,230,100),
-    Red = Color3.fromRGB(255,110,110), Pink = Color3.fromRGB(255,140,220),
+	White = Color3.fromRGB(255,255,255), Cyan = Color3.fromRGB(100,230,255),
+	Green = Color3.fromRGB(120,255,160), Yellow = Color3.fromRGB(255,230,100),
+	Red = Color3.fromRGB(255,110,110), Pink = Color3.fromRGB(255,140,220),
 }
 local HUD_NAMES = {"White","Cyan","Green","Yellow","Red","Pink"}
 
@@ -282,31 +290,31 @@ local function getCatColor(cat) local t = getTheme(); return t[cat] or t.Accent 
 local themeUpdaters = {}
 local function addThemeUpdater(fn) table.insert(themeUpdaters, fn) end
 local function applyTheme(name)
-    if THEMES[name] then CurrentTheme = name end
-    for _, fn in ipairs(themeUpdaters) do pcall(fn) end
+	if THEMES[name] then CurrentTheme = name end
+	for _, fn in ipairs(themeUpdaters) do pcall(fn) end
 end
 
 local hudLabels = {}
 local function addHudLabel(l) table.insert(hudLabels, l) end
 local function removeHudLabel(l)
-    for i = #hudLabels, 1, -1 do if hudLabels[i] == l then table.remove(hudLabels, i) end end
+	for i = #hudLabels, 1, -1 do if hudLabels[i] == l then table.remove(hudLabels, i) end end
 end
 local function applyHudColor(name)
-    if HUD_COLORS[name] then CurrentHud = name end
-    local col = HUD_COLORS[CurrentHud] or Color3.new(1,1,1)
-    for i = #hudLabels, 1, -1 do
-        local l = hudLabels[i]
-        if l and l.Parent then pcall(function() l.TextColor3 = col end)
-        else table.remove(hudLabels, i) end
-    end
+	if HUD_COLORS[name] then CurrentHud = name end
+	local col = HUD_COLORS[CurrentHud] or Color3.new(1,1,1)
+	for i = #hudLabels, 1, -1 do
+		local l = hudLabels[i]
+		if l and l.Parent then pcall(function() l.TextColor3 = col end)
+		else table.remove(hudLabels, i) end
+	end
 end
 
 local ToggleButtonRef = nil
 local function setToggleSize(sz)
-    if ToggleButtonRef and ToggleButtonRef.Parent then
-        ToggleButtonRef.Size = UDim2.new(0,sz,0,sz)
-        ToggleButtonRef.TextSize = math.floor(sz * 0.44)
-    end
+	if ToggleButtonRef and ToggleButtonRef.Parent then
+		ToggleButtonRef.Size = UDim2.new(0,sz,0,sz)
+		ToggleButtonRef.TextSize = math.floor(sz * 0.44)
+	end
 end
 
 local M = {Combat={}, Move={}, Render={}, Player={}, Misc={}}
@@ -315,335 +323,335 @@ local function sel(k,l,o,d) return {k=k, l=l, t="s", o=o, d=d} end
 local CM = {"ToolOnly","Virtual","Both","Legacy"}
 
 local function add(cat, name, defs, fn, opts)
-    opts = opts or {}
-    local m = {
-        name=name, on=false, fn=fn, s={}, defs=defs or {},
-        cl=nil, cleanup=opts.cleanup, onChange=opts.onChange,
-        aggressive=opts.aggressive or false,
-    }
-    for _, x in ipairs(m.defs) do m.s[x.k] = x.d end
-    table.insert(M[cat], m)
-    return m
+	opts = opts or {}
+	local m = {
+		name=name, on=false, fn=fn, s={}, defs=defs or {},
+		cl=nil, cleanup=opts.cleanup, onChange=opts.onChange,
+		aggressive=opts.aggressive or false,
+	}
+	for _, x in ipairs(m.defs) do m.s[x.k] = x.d end
+	table.insert(M[cat], m)
+	return m
 end
 
 local function runCleanup(m)
-    if m.cl then pcall(m.cl); m.cl = nil end
-    if m.cleanup then pcall(m.cleanup, m) end
+	if m.cl then pcall(m.cl); m.cl = nil end
+	if m.cleanup then pcall(m.cleanup, m) end
 end
 
 local function tog(m)
-    touchUi()
-    if not m.on then
-        if m.aggressive and SafeMode.enabled then say("SafeMode: " .. m.name) end
-        m.on = true
-        currentModName = m.name
-        local ok, cl = pcall(m.fn, m)
-        currentModName = "anon"
-        if ok then m.cl = (type(cl) == "function") and cl or nil
-        else
-            m.on = false; m.cl = nil
-            say("Ошибка: " .. m.name)
-            warn("[v8.5] " .. m.name .. " -> " .. tostring(cl))
-        end
-    else
-        m.on = false
-        runCleanup(m)
-    end
+	touchUi()
+	if not m.on then
+		if m.aggressive and SafeMode.enabled then say("SafeMode: " .. m.name) end
+		m.on = true
+		currentModName = m.name
+		local ok, cl = pcall(m.fn, m)
+		currentModName = "anon"
+		if ok then m.cl = (type(cl) == "function") and cl or nil
+		else
+			m.on = false; m.cl = nil
+			say("Ошибка: " .. m.name)
+			warn("[v8.5] " .. m.name .. " -> " .. tostring(cl))
+		end
+	else
+		m.on = false
+		runCleanup(m)
+	end
 end
 
 local function offLater(m)
-    task.delay(0.15, function()
-        if m.on then m.on = false; runCleanup(m); if m.r then m.r() end end
-    end)
+	task.delay(0.15, function()
+		if m.on then m.on = false; runCleanup(m); if m.r then m.r() end end
+	end)
 end
 
 local musicTag = rndName("S")
 local skyTag = rndName("K")
 
 local function panicOff()
-    for _, list in pairs(M) do
-        for _, mod in ipairs(list) do
-            if mod.on then mod.on = false; runCleanup(mod); if mod.r then pcall(mod.r) end end
-        end
-    end
-    resetHB()
-    restoreAll()
-    schedStop()
-    local ms = S:FindFirstChild(musicTag)
-    if ms then pcall(function() ms:Stop(); ms:Destroy() end) end
-    say("PANIC: откат")
+	for _, list in pairs(M) do
+		for _, mod in ipairs(list) do
+			if mod.on then mod.on = false; runCleanup(mod); if mod.r then pcall(mod.r) end end
+		end
+	end
+	resetHB()
+	restoreAll()
+	schedStop()
+	local ms = S:FindFirstChild(musicTag)
+	if ms then pcall(function() ms:Stop(); ms:Destroy() end) end
+	say("PANIC: откат")
 end
 
 -- ================= COMBAT =================
 add("Combat", "KillAura", {
-    num("Range","Дистанция",5,60,18), num("Delay","Задержка",0.15,0.7,0.28,0.01),
-    sel("ClickMode","Клик",CM,"ToolOnly"), sel("AutoEquip","Авто-оружие",{"On","Off"},"On"),
-    sel("Aim","Наводить камеру",{"Off","On"},"Off"), sel("Multi","Бить всех",{"Off","On"},"Off"),
+	num("Range","Дистанция",5,60,18), num("Delay","Задержка",0.15,0.7,0.28,0.01),
+	sel("ClickMode","Клик",CM,"ToolOnly"), sel("AutoEquip","Авто-оружие",{"On","Off"},"On"),
+	sel("Aim","Наводить камеру",{"Off","On"},"Off"), sel("Multi","Бить всех",{"Off","On"},"Off"),
 }, function(m)
-    local nextT = 0
-    local function targets()
-        local h = hrp(); if not h then return {} end
-        local list = {}
-        for _, p in ipairs(P:GetPlayers()) do
-            if p ~= LP and p.Character then
-                local ph = p.Character:FindFirstChild("HumanoidRootPart")
-                local phum = p.Character:FindFirstChildOfClass("Humanoid")
-                if ph and phum and phum.Health > 0 then
-                    local d = (ph.Position - h.Position).Magnitude
-                    if d <= m.s.Range then table.insert(list, {hrp=ph, dist=d}) end
-                end
-            end
-        end
-        table.sort(list, function(a,b) return a.dist < b.dist end)
-        return list
-    end
-    local function isWeapon(t)
-        local n = t.Name:lower()
-        return n:find("sword") or n:find("gun") or n:find("blade") or n:find("knife")
-            or n:find("weapon") or n:find("axe") or n:find("меч") or n:find("нож") or n:find("руж")
-    end
-    local function equip()
-        local ch, hm = char(), hum()
-        if not ch or not hm or ch:FindFirstChildOfClass("Tool") then return end
-        local bp = LP:FindFirstChild("Backpack"); if not bp then return end
-        local first
-        for _, t in ipairs(bp:GetChildren()) do
-            if t:IsA("Tool") then
-                if not first then first = t end
-                if isWeapon(t) then pcall(function() hm:EquipTool(t) end); return end
-            end
-        end
-        if first then pcall(function() hm:EquipTool(first) end) end
-    end
-    local function doHit()
-        local ch = char(); if not ch then return end
-        local tool = ch:FindFirstChildOfClass("Tool"); local mode = m.s.ClickMode
-        if mode == "ToolOnly" then if tool then pcall(function() tool:Activate() end) end
-        elseif mode == "Virtual" then safeClick()
-        elseif mode == "Legacy" then if type(mouse1click) == "function" then pcall(mouse1click) end
-        else
-            if tool then pcall(function() tool:Activate() end) end
-            safeClick()
-        end
-    end
-    return addSched("heart", function()
-        if not canAct() or tick() < nextT then return end
-        local list = targets(); if #list == 0 then return end
-        if m.s.AutoEquip == "On" then equip() end
-        if m.s.Aim == "On" then
-            local cam = W.CurrentCamera
-            if cam and list[1] and list[1].hrp then
-                cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, list[1].hrp.Position), 0.35)
-            end
-        end
-        doHit()
-        nextT = tick() + waitJ(m.s.Delay)
-    end)
+	local nextT = 0
+	local function targets()
+		local h = hrp(); if not h then return {} end
+		local list = {}
+		for _, p in ipairs(P:GetPlayers()) do
+			if p ~= LP and p.Character then
+				local ph = p.Character:FindFirstChild("HumanoidRootPart")
+				local phum = p.Character:FindFirstChildOfClass("Humanoid")
+				if ph and phum and phum.Health > 0 then
+					local d = (ph.Position - h.Position).Magnitude
+					if d <= m.s.Range then table.insert(list, {hrp=ph, dist=d}) end
+				end
+			end
+		end
+		table.sort(list, function(a,b) return a.dist < b.dist end)
+		return list
+	end
+	local function isWeapon(t)
+		local n = t.Name:lower()
+		return n:find("sword") or n:find("gun") or n:find("blade") or n:find("knife")
+			or n:find("weapon") or n:find("axe") or n:find("меч") or n:find("нож") or n:find("руж")
+	end
+	local function equip()
+		local ch, hm = char(), hum()
+		if not ch or not hm or ch:FindFirstChildOfClass("Tool") then return end
+		local bp = LP:FindFirstChild("Backpack"); if not bp then return end
+		local first
+		for _, t in ipairs(bp:GetChildren()) do
+			if t:IsA("Tool") then
+				if not first then first = t end
+				if isWeapon(t) then pcall(function() hm:EquipTool(t) end); return end
+			end
+		end
+		if first then pcall(function() hm:EquipTool(first) end) end
+	end
+	local function doHit()
+		local ch = char(); if not ch then return end
+		local tool = ch:FindFirstChildOfClass("Tool"); local mode = m.s.ClickMode
+		if mode == "ToolOnly" then if tool then pcall(function() tool:Activate() end) end
+		elseif mode == "Virtual" then safeClick()
+		elseif mode == "Legacy" then if type(mouse1click) == "function" then pcall(mouse1click) end
+		else
+			if tool then pcall(function() tool:Activate() end) end
+			safeClick()
+		end
+	end
+	return addSched("heart", function()
+		if not canAct() or tick() < nextT then return end
+		local list = targets(); if #list == 0 then return end
+		if m.s.AutoEquip == "On" then equip() end
+		if m.s.Aim == "On" then
+			local cam = W.CurrentCamera
+			if cam and list[1] and list[1].hrp then
+				cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, list[1].hrp.Position), 0.35)
+			end
+		end
+		doHit()
+		nextT = tick() + waitJ(m.s.Delay)
+	end)
 end, {aggressive = true})
 
 add("Combat", "TriggerBot", {
-    num("FOV","FOV",10,200,45), num("Delay","Задержка",0.15,0.7,0.28,0.01), sel("ClickMode","Клик",CM,"ToolOnly"),
+	num("FOV","FOV",10,200,45), num("Delay","Задержка",0.15,0.7,0.28,0.01), sel("ClickMode","Клик",CM,"ToolOnly"),
 }, function(m)
-    local nextT = 0
-    return addSched("render", function()
-        if not canAct() or tick() < nextT then return end
-        local cam = W.CurrentCamera; if not cam then return end
-        local ctr = Vector2.new(cam.ViewportSize.X/2, cam.ViewportSize.Y/2)
-        for _, p in ipairs(P:GetPlayers()) do
-            if p ~= LP and p.Character then
-                local hd = p.Character:FindFirstChild("Head"); local hm = p.Character:FindFirstChildOfClass("Humanoid")
-                if hd and hm and hm.Health > 0 then
-                    local sp, on = cam:WorldToViewportPoint(hd.Position)
-                    if on and (Vector2.new(sp.X, sp.Y) - ctr).Magnitude < m.s.FOV then
-                        local ch = char(); local tool = ch and ch:FindFirstChildOfClass("Tool")
-                        if tool then pcall(function() tool:Activate() end) end
-                        if m.s.ClickMode ~= "ToolOnly" then safeClick() end
-                        nextT = tick() + waitJ(m.s.Delay); break
-                    end
-                end
-            end
-        end
-    end)
+	local nextT = 0
+	return addSched("render", function()
+		if not canAct() or tick() < nextT then return end
+		local cam = W.CurrentCamera; if not cam then return end
+		local ctr = Vector2.new(cam.ViewportSize.X/2, cam.ViewportSize.Y/2)
+		for _, p in ipairs(P:GetPlayers()) do
+			if p ~= LP and p.Character then
+				local hd = p.Character:FindFirstChild("Head"); local hm = p.Character:FindFirstChildOfClass("Humanoid")
+				if hd and hm and hm.Health > 0 then
+					local sp, on = cam:WorldToViewportPoint(hd.Position)
+					if on and (Vector2.new(sp.X, sp.Y) - ctr).Magnitude < m.s.FOV then
+						local ch = char(); local tool = ch and ch:FindFirstChildOfClass("Tool")
+						if tool then pcall(function() tool:Activate() end) end
+						if m.s.ClickMode ~= "ToolOnly" then safeClick() end
+						nextT = tick() + waitJ(m.s.Delay); break
+					end
+				end
+			end
+		end
+	end)
 end, {aggressive = true})
 
 add("Combat", "AutoClick", {num("Delay","Задержка",0.14,0.8,0.3,0.01), sel("ClickMode","Клик",CM,"ToolOnly")}, function(m)
-    local nextT = 0
-    return addSched("heart", function()
-        if not canAct() or tick() < nextT then return end
-        local ch = char(); local tool = ch and ch:FindFirstChildOfClass("Tool")
-        if tool then pcall(function() tool:Activate() end) end
-        if m.s.ClickMode ~= "ToolOnly" then safeClick() end
-        nextT = tick() + waitJ(m.s.Delay)
-    end)
+	local nextT = 0
+	return addSched("heart", function()
+		if not canAct() or tick() < nextT then return end
+		local ch = char(); local tool = ch and ch:FindFirstChildOfClass("Tool")
+		if tool then pcall(function() tool:Activate() end) end
+		if m.s.ClickMode ~= "ToolOnly" then safeClick() end
+		nextT = tick() + waitJ(m.s.Delay)
+	end)
 end, {aggressive = true})
 
 add("Combat", "AimAssist", {num("Range","Дистанция",20,300,100,5), num("Smooth","Плавность",0.05,0.4,0.14,0.01)}, function(m)
-    local nextT = 0
-    return addSched("render", function()
-        if not canAct() or tick() < nextT then return end
-        local cam, h = W.CurrentCamera, hrp()
-        if cam and h then
-            local best, bd = nil, m.s.Range
-            for _, p in ipairs(P:GetPlayers()) do
-                if p ~= LP and p.Character then
-                    local hd = p.Character:FindFirstChild("Head")
-                    if hd then
-                        local d = (hd.Position - h.Position).Magnitude
-                        if d < bd then best, bd = hd, d end
-                    end
-                end
-            end
-            if best then cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, best.Position), 0.3) end
-        end
-        nextT = tick() + waitJ(m.s.Smooth)
-    end)
+	local nextT = 0
+	return addSched("render", function()
+		if not canAct() or tick() < nextT then return end
+		local cam, h = W.CurrentCamera, hrp()
+		if cam and h then
+			local best, bd = nil, m.s.Range
+			for _, p in ipairs(P:GetPlayers()) do
+				if p ~= LP and p.Character then
+					local hd = p.Character:FindFirstChild("Head")
+					if hd then
+						local d = (hd.Position - h.Position).Magnitude
+						if d < bd then best, bd = hd, d end
+					end
+				end
+			end
+			if best then cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, best.Position), 0.3) end
+		end
+		nextT = tick() + waitJ(m.s.Smooth)
+	end)
 end, {aggressive = true})
 
 add("Combat", "HitBox", {num("Size","Размер",2,20,8)}, function(m)
-    return addSched("heart", function()
-        local s = modProp("Hitbox", m.s.Size); local v = Vector3.new(s,s,s)
-        for _, p in ipairs(P:GetPlayers()) do
-            if p ~= LP and p.Character then
-                local h = p.Character:FindFirstChild("HumanoidRootPart")
-                if h then
-                    if not origHB[h] then origHB[h] = h.Size end
-                    if h.Size ~= v then pcall(function() h.Size = v end) end
-                end
-            end
-        end
-    end)
+	return addSched("heart", function()
+		local s = modProp("Hitbox", m.s.Size); local v = Vector3.new(s,s,s)
+		for _, p in ipairs(P:GetPlayers()) do
+			if p ~= LP and p.Character then
+				local h = p.Character:FindFirstChild("HumanoidRootPart")
+				if h then
+					if not origHB[h] then origHB[h] = h.Size end
+					if h.Size ~= v then pcall(function() h.Size = v end) end
+				end
+			end
+		end
+	end)
 end, {aggressive = true, cleanup = resetHB})
 
 add("Combat", "Criticals", {num("Range","Дистанция",5,40,20), num("Delay","Задержка",0.35,1.4,0.7,0.05)}, function(m)
-    local nextT = 0
-    return addSched("heart", function()
-        if not canAct() or tick() < nextT then return end
-        local hm = hum()
-        if hm and hm.FloorMaterial ~= Enum.Material.Air and near(m.s.Range) then hm.Jump = true; nextT = tick() + waitJ(m.s.Delay) end
-    end)
+	local nextT = 0
+	return addSched("heart", function()
+		if not canAct() or tick() < nextT then return end
+		local hm = hum()
+		if hm and hm.FloorMaterial ~= Enum.Material.Air and near(m.s.Range) then hm.Jump = true; nextT = tick() + waitJ(m.s.Delay) end
+	end)
 end, {aggressive = true})
 
 add("Combat", "AutoTotem", nil, function()
-    local nextT = 0
-    return addSched("heart", function()
-        if tick() < nextT then return end
-        local ch, hm = char(), hum(); if not ch or not hm then return end
-        local cur = ch:FindFirstChildOfClass("Tool")
-        if cur and (cur.Name:lower():find("totem") or cur.Name:lower():find("тотем")) then return end
-        for _, ct in ipairs({ch, LP:FindFirstChild("Backpack")}) do
-            if ct then for _, tl in ipairs(ct:GetChildren()) do if tl:IsA("Tool") and (tl.Name:lower():find("totem") or tl.Name:lower():find("тотем")) then pcall(function() hm:EquipTool(tl) end); nextT = tick() + waitJ(0.5); return end end end
-        end
-    end)
+	local nextT = 0
+	return addSched("heart", function()
+		if tick() < nextT then return end
+		local ch, hm = char(), hum(); if not ch or not hm then return end
+		local cur = ch:FindFirstChildOfClass("Tool")
+		if cur and (cur.Name:lower():find("totem") or cur.Name:lower():find("тотем")) then return end
+		for _, ct in ipairs({ch, LP:FindFirstChild("Backpack")}) do
+			if ct then for _, tl in ipairs(ct:GetChildren()) do if tl:IsA("Tool") and (tl.Name:lower():find("totem") or tl.Name:lower():find("тотем")) then pcall(function() hm:EquipTool(tl) end); nextT = tick() + waitJ(0.5); return end end end
+		end
+	end)
 end)
 
 add("Combat", "AutoParry", {num("Range","Дистанция",5,30,12)}, function(m)
-    local nextT = 0
-    return addSched("heart", function()
-        if tick() < nextT then return end
-        local ch = char(); if not ch or not near(m.s.Range) then return end
-        local tl = ch:FindFirstChildOfClass("Tool"); if not tl then return end
-        local n = tl.Name:lower()
-        if n:find("block") or n:find("shield") or n:find("parry") or n:find("блок") or n:find("щит") then pcall(function() tl:Activate() end); nextT = tick() + waitJ(0.55) end
-    end)
+	local nextT = 0
+	return addSched("heart", function()
+		if tick() < nextT then return end
+		local ch = char(); if not ch or not near(m.s.Range) then return end
+		local tl = ch:FindFirstChildOfClass("Tool"); if not tl then return end
+		local n = tl.Name:lower()
+		if n:find("block") or n:find("shield") or n:find("parry") or n:find("блок") or n:find("щит") then pcall(function() tl:Activate() end); nextT = tick() + waitJ(0.55) end
+	end)
 end)
 
 add("Combat", "TargetStrafe", {num("Radius","Радиус",4,30,10), num("Speed","Скорость",10,80,28,2)}, function(m)
-    local h = hrp(); if not h then return function() end end
-    local bv = Instance.new("BodyVelocity", h); bv.MaxForce = Vector3.new(1e5,0,1e5); bv.Velocity = Vector3.zero
-    local dis = addSched("heart", function()
-        local p = near(m.s.Radius + 30); local mh = hrp()
-        if not p or not mh then bv.Velocity = Vector3.zero; return end
-        local tg = p.Character:FindFirstChild("HumanoidRootPart"); if not tg then bv.Velocity = Vector3.zero; return end
-        local to = Vector3.new(tg.Position.X - mh.Position.X, 0, tg.Position.Z - mh.Position.Z)
-        local d = to.Magnitude; if d < 0.1 then bv.Velocity = Vector3.zero; return end
-        local dir = to.Unit; local tan = Vector3.new(-dir.Z,0,dir.X); local rad = Vector3.zero; local r = m.s.Radius
-        if d > r + 1 then rad = dir elseif d < r - 1 then rad = -dir end
-        bv.Velocity = tan * modProp("Strafe", m.s.Speed) + rad * 20
-    end)
-    return function() dis(); if bv.Parent then bv:Destroy() end end
+	local h = hrp(); if not h then return function() end end
+	local bv = Instance.new("BodyVelocity", h); bv.MaxForce = Vector3.new(1e5,0,1e5); bv.Velocity = Vector3.zero
+	local dis = addSched("heart", function()
+		local p = near(m.s.Radius + 30); local mh = hrp()
+		if not p or not mh then bv.Velocity = Vector3.zero; return end
+		local tg = p.Character:FindFirstChild("HumanoidRootPart"); if not tg then bv.Velocity = Vector3.zero; return end
+		local to = Vector3.new(tg.Position.X - mh.Position.X, 0, tg.Position.Z - mh.Position.Z)
+		local d = to.Magnitude; if d < 0.1 then bv.Velocity = Vector3.zero; return end
+		local dir = to.Unit; local tan = Vector3.new(-dir.Z,0,dir.X); local rad = Vector3.zero; local r = m.s.Radius
+		if d > r + 1 then rad = dir elseif d < r - 1 then rad = -dir end
+		bv.Velocity = tan * modProp("Strafe", m.s.Speed) + rad * 20
+	end)
+	return function() dis(); if bv.Parent then bv:Destroy() end end
 end, {aggressive = true})
 
 -- ================= MOVE =================
 add("Move", "AutoSprint", {num("Speed","Скорость",16,200,32)}, function(m)
-    local dis = addSched("heart", function() local hm = hum(); if hm then setProp("WS", hm, "WalkSpeed", modProp("WalkSpeed", m.s.Speed)) end end)
-    return function() dis(); restoreProp("WS", hum()) end
+	local dis = addSched("heart", function() local hm = hum(); if hm then setProp("WS", hm, "WalkSpeed", modProp("WalkSpeed", m.s.Speed)) end end)
+	return function() dis(); restoreProp("WS", hum()) end
 end)
 add("Move", "Speed", {num("Speed","Скорость",16,300,80)}, function(m)
-    local dis = addSched("heart", function() local hm = hum(); if hm then setProp("WS", hm, "WalkSpeed", modProp("WalkSpeed", m.s.Speed)) end end)
-    return function() dis(); restoreProp("WS", hum()) end
+	local dis = addSched("heart", function() local hm = hum(); if hm then setProp("WS", hm, "WalkSpeed", modProp("WalkSpeed", m.s.Speed)) end end)
+	return function() dis(); restoreProp("WS", hum()) end
 end, {aggressive = true})
 
 add("Move", "Flight", {num("Speed","Скорость",20,200,80,2)}, function(m)
-    local h = hrp(); if not h then return function() end end
-    local bv = Instance.new("BodyVelocity", h); bv.MaxForce = Vector3.new(1e5,1e5,1e5); bv.Velocity = Vector3.zero
-    local bg = Instance.new("BodyGyro", h); bg.MaxTorque = Vector3.new(1e5,1e5,1e5); bg.P = 1000; bg.D = 100
-    local H = {f=false,b=false,l=false,r=false,u=false,d=false}
-    local pad = Instance.new("Frame", SG); pad.Name = rndName("P"); pad.Size = UDim2.new(0,168,0,168); pad.Position = UDim2.new(1,-184,0.5,-84); pad.BackgroundTransparency = 1; pad.ZIndex = 900
-    local function btn(t,x,y,k,col)
-        local b = Instance.new("TextButton", pad); b.Size = UDim2.new(0,52,0,52); b.Position = UDim2.new(0,x,0,y); b.BackgroundColor3 = col; b.BackgroundTransparency = 0.2; b.Text = t; b.TextColor3 = Color3.new(1,1,1); b.Font = Enum.Font.GothamBold; b.TextSize = 20; b.AutoButtonColor = false; b.ZIndex = 901
-        local c = Instance.new("UICorner", b); c.CornerRadius = UDim.new(0,12)
-        b.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then H[k] = true end end)
-        b.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then H[k] = false end end)
-    end
-    btn("▲",0,0,"f",Color3.fromRGB(60,90,150)); btn("⬆",58,0,"u",Color3.fromRGB(60,120,90)); btn("▼",116,0,"b",Color3.fromRGB(60,90,150))
-    btn("◀",0,58,"l",Color3.fromRGB(60,90,150)); btn("▶",116,58,"r",Color3.fromRGB(60,90,150)); btn("⬇",58,116,"d",Color3.fromRGB(60,120,90))
-    local ce = U.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then for k in pairs(H) do H[k] = false end end end)
-    local dis = addSched("render", function()
-        local cam = W.CurrentCamera; if not cam then return end
-        local dir = Vector3.zero
-        if H.f then dir += cam.CFrame.LookVector end; if H.b then dir -= cam.CFrame.LookVector end
-        if H.l then dir -= cam.CFrame.RightVector end; if H.r then dir += cam.CFrame.RightVector end
-        if H.u then dir += Vector3.new(0,1,0) end; if H.d then dir -= Vector3.new(0,1,0) end
-        bv.Velocity = dir.Magnitude > 0 and dir.Unit * modProp("Flight", m.s.Speed) or Vector3.zero; bg.CFrame = cam.CFrame
-    end)
-    return function() dis(); ce:Disconnect(); if bv.Parent then bv:Destroy() end; if bg.Parent then bg:Destroy() end; if pad.Parent then pad:Destroy() end end
+	local h = hrp(); if not h then return function() end end
+	local bv = Instance.new("BodyVelocity", h); bv.MaxForce = Vector3.new(1e5,1e5,1e5); bv.Velocity = Vector3.zero
+	local bg = Instance.new("BodyGyro", h); bg.MaxTorque = Vector3.new(1e5,1e5,1e5); bg.P = 1000; bg.D = 100
+	local H = {f=false,b=false,l=false,r=false,u=false,d=false}
+	local pad = Instance.new("Frame", SG); pad.Name = rndName("P"); pad.Size = UDim2.new(0,168,0,168); pad.Position = UDim2.new(1,-184,0.5,-84); pad.BackgroundTransparency = 1; pad.ZIndex = 900
+	local function btn(t,x,y,k,col)
+		local b = Instance.new("TextButton", pad); b.Size = UDim2.new(0,52,0,52); b.Position = UDim2.new(0,x,0,y); b.BackgroundColor3 = col; b.BackgroundTransparency = 0.2; b.Text = t; b.TextColor3 = Color3.new(1,1,1); b.Font = Enum.Font.GothamBold; b.TextSize = 20; b.AutoButtonColor = false; b.ZIndex = 901
+		local c = Instance.new("UICorner", b); c.CornerRadius = UDim.new(0,12)
+		b.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then H[k] = true end end)
+		b.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then H[k] = false end end)
+	end
+	btn("▲",0,0,"f",Color3.fromRGB(60,90,150)); btn("⬆",58,0,"u",Color3.fromRGB(60,120,90)); btn("▼",116,0,"b",Color3.fromRGB(60,90,150))
+	btn("◀",0,58,"l",Color3.fromRGB(60,90,150)); btn("▶",116,58,"r",Color3.fromRGB(60,90,150)); btn("⬇",58,116,"d",Color3.fromRGB(60,120,90))
+	local ce = U.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then for k in pairs(H) do H[k] = false end end end)
+	local dis = addSched("render", function()
+		local cam = W.CurrentCamera; if not cam then return end
+		local dir = Vector3.zero
+		if H.f then dir += cam.CFrame.LookVector end; if H.b then dir -= cam.CFrame.LookVector end
+		if H.l then dir -= cam.CFrame.RightVector end; if H.r then dir += cam.CFrame.RightVector end
+		if H.u then dir += Vector3.new(0,1,0) end; if H.d then dir -= Vector3.new(0,1,0) end
+		bv.Velocity = dir.Magnitude > 0 and dir.Unit * modProp("Flight", m.s.Speed) or Vector3.zero; bg.CFrame = cam.CFrame
+	end)
+	return function() dis(); ce:Disconnect(); if bv.Parent then bv:Destroy() end; if bg.Parent then bg:Destroy() end; if pad.Parent then pad:Destroy() end end
 end, {aggressive = true})
 
 add("Move", "HighJump", {num("Power","Сила",50,500,200,10)}, function(m)
-    local dis = addSched("heart", function() local hm = hum(); if hm then hm.UseJumpPower = true; setProp("JP", hm, "JumpPower", modProp("JumpPower", m.s.Power)) end end)
-    return function() dis(); restoreProp("JP", hum()) end
+	local dis = addSched("heart", function() local hm = hum(); if hm then hm.UseJumpPower = true; setProp("JP", hm, "JumpPower", modProp("JumpPower", m.s.Power)) end end)
+	return function() dis(); restoreProp("JP", hum()) end
 end)
 add("Move", "Noclip", nil, function()
-    local dis = addSched("stepped", function() local ch = char(); if ch then for _, p in ipairs(ch:GetDescendants()) do if p:IsA("BasePart") and p.CanCollide then p.CanCollide = false end end end end)
-    return function() dis(); local ch = char(); if ch then for _, p in ipairs(ch:GetDescendants()) do if p:IsA("BasePart") then p.CanCollide = true end end end end
+	local dis = addSched("stepped", function() local ch = char(); if ch then for _, p in ipairs(ch:GetDescendants()) do if p:IsA("BasePart") and p.CanCollide then p.CanCollide = false end end end end)
+	return function() dis(); local ch = char(); if ch then for _, p in ipairs(ch:GetDescendants()) do if p:IsA("BasePart") then p.CanCollide = true end end end end
 end, {aggressive = true})
 add("Move", "InfJump", nil, function()
-    local conn = U.JumpRequest:Connect(function() local hm = hum(); if hm then pcall(function() hm:ChangeState(Enum.HumanoidStateType.Jumping); hm.Jump = true end) end end)
-    return function() conn:Disconnect() end
+	local conn = U.JumpRequest:Connect(function() local hm = hum(); if hm then pcall(function() hm:ChangeState(Enum.HumanoidStateType.Jumping); hm.Jump = true end) end end)
+	return function() conn:Disconnect() end
 end)
 add("Move", "Blink", {num("Dist","Дистанция",5,100,25)}, function(m)
-    local h = hrp(); if h then local cf = h.CFrame; local d = cf.LookVector; h.CFrame = cf + Vector3.new(d.X,0,d.Z) * modProp("Blink", m.s.Dist) + Vector3.new(0,0.5,0) end; offLater(m)
+	local h = hrp(); if h then local cf = h.CFrame; local d = cf.LookVector; h.CFrame = cf + Vector3.new(d.X,0,d.Z) * modProp("Blink", m.s.Dist) + Vector3.new(0,0.5,0) end; offLater(m)
 end, {aggressive = true})
 add("Move", "AntiVoid", {num("Y","Y-порог",-100,0,-20)}, function(m)
-    return addSched("heart", function() local h = hrp(); if h and h.Position.Y < m.s.Y then h.CFrame = CFrame.new(h.Position.X,20,h.Position.Z) end end)
+	return addSched("heart", function() local h = hrp(); if h and h.Position.Y < m.s.Y then h.CFrame = CFrame.new(h.Position.X,20,h.Position.Z) end end)
 end)
 add("Move", "LowGravity", {num("G","Гравитация",10,196,60,5)}, function(m)
-    local dis = addSched("heart", function() setProp("Grav", W, "Gravity", modProp("Gravity", m.s.G)) end); return function() dis(); restoreProp("Grav", W) end
+	local dis = addSched("heart", function() setProp("Grav", W, "Gravity", modProp("Gravity", m.s.G)) end); return function() dis(); restoreProp("Grav", W) end
 end)
 add("Move", "TeleportUp", {num("H","Высота",5,100,15)}, function(m)
-    local h = hrp(); if h then h.CFrame = h.CFrame + Vector3.new(0,m.s.H,0); say("Поднят на " .. m.s.H) end; offLater(m)
+	local h = hrp(); if h then h.CFrame = h.CFrame + Vector3.new(0,m.s.H,0); say("Поднят на " .. m.s.H) end; offLater(m)
 end, {aggressive = true})
 add("Move", "AirStuck", nil, function()
-    local h = hrp(); if not h then return function() end end
-    local bv = Instance.new("BodyVelocity", h); bv.MaxForce = Vector3.new(1e5,1e5,1e5); bv.Velocity = Vector3.zero
-    local dis = addSched("heart", function() if h and h.Parent then h.AssemblyLinearVelocity = Vector3.zero end; bv.Velocity = Vector3.zero end)
-    return function() dis(); if bv.Parent then bv:Destroy() end end
+	local h = hrp(); if not h then return function() end end
+	local bv = Instance.new("BodyVelocity", h); bv.MaxForce = Vector3.new(1e5,1e5,1e5); bv.Velocity = Vector3.zero
+	local dis = addSched("heart", function() if h and h.Parent then h.AssemblyLinearVelocity = Vector3.zero end; bv.Velocity = Vector3.zero end)
+	return function() dis(); if bv.Parent then bv:Destroy() end end
 end, {aggressive = true})
 add("Move", "Spider", {num("Speed","Скорость",10,80,35,2)}, function(m)
-    local climbing = false
-    local dis = addSched("heart", function()
-        local h = hrp(); if not h then return end
-        local rp = RaycastParams.new(); rp.FilterDescendantsInstances = {LP.Character}
-        if W:Raycast(h.Position, Vector3.new(0,-10,0), rp) then
-            local hm = hum(); if hm then hm:ChangeState(Enum.HumanoidStateType.Climbing); climbing = true end
-            h.AssemblyLinearVelocity = Vector3.new(h.AssemblyLinearVelocity.X, modProp("Speed", m.s.Speed), h.AssemblyLinearVelocity.Z)
-        elseif climbing then local hm = hum(); if hm then pcall(function() hm:ChangeState(Enum.HumanoidStateType.Freefall) end) end; climbing = false end
-    end)
-    return function() dis(); local hm = hum(); if hm and climbing then pcall(function() hm:ChangeState(Enum.HumanoidStateType.Running) end) end; climbing = false end
+	local climbing = false
+	local dis = addSched("heart", function()
+		local h = hrp(); if not h then return end
+		local rp = RaycastParams.new(); rp.FilterDescendantsInstances = {LP.Character}
+		if W:Raycast(h.Position, Vector3.new(0,-10,0), rp) then
+			local hm = hum(); if hm then hm:ChangeState(Enum.HumanoidStateType.Climbing); climbing = true end
+			h.AssemblyLinearVelocity = Vector3.new(h.AssemblyLinearVelocity.X, modProp("Speed", m.s.Speed), h.AssemblyLinearVelocity.Z)
+		elseif climbing then local hm = hum(); if hm then pcall(function() hm:ChangeState(Enum.HumanoidStateType.Freefall) end) end; climbing = false end
+	end)
+	return function() dis(); local hm = hum(); if hm and climbing then pcall(function() hm:ChangeState(Enum.HumanoidStateType.Running) end) end; climbing = false end
 end, {aggressive = true})
 add("Move", "BunnyHop", {num("Power","Сила",50,300,120,10)}, function(m)
-    local nextT = 0
-    return addSched("heart", function() if tick() < nextT then return end; local hm = hum(); if hm and hm.FloorMaterial ~= Enum.Material.Air then hm.JumpPower = modProp("JumpPower", m.s.Power); hm.Jump = true; nextT = tick() + waitJ(0.38) end end)
+	local nextT = 0
+	return addSched("heart", function() if tick() < nextT then return end; local hm = hum(); if hm and hm.FloorMaterial ~= Enum.Material.Air then hm.JumpPower = modProp("JumpPower", m.s.Power); hm.Jump = true; nextT = tick() + waitJ(0.38) end end)
 end, {aggressive = true})
 local savedPos = nil
 add("Move", "SavePos", nil, function(m) local h = hrp(); if h then savedPos = h.Position; say("Точка сохранена") end; offLater(m) end)
@@ -651,95 +659,95 @@ add("Move", "TPToSaved", nil, function(m) if savedPos then local h = hrp(); if h
 
 -- ================= RENDER =================
 add("Render", "ESP", {num("Tr","Прозрачность",0,1,0.5,0.05)}, function(m)
-    local hl = {}
-    local dis = addSched("heart", function()
-        for _, p in ipairs(P:GetPlayers()) do if p ~= LP and p.Character then
-            local e = hl[p]; if not e or e.Parent ~= p.Character then if e then e:Destroy() end; e = Instance.new("Highlight", p.Character); e.Adornee = p.Character; e.FillColor = Color3.fromRGB(255,0,0); e.OutlineColor = Color3.new(1,1,1); e.FillTransparency = m.s.Tr; hl[p] = e
-            elseif e.FillTransparency ~= m.s.Tr then e.FillTransparency = m.s.Tr end
-        end end
-    end)
-    return function() dis(); for _, e in pairs(hl) do if e then e:Destroy() end end; table.clear(hl) end
+	local hl = {}
+	local dis = addSched("heart", function()
+		for _, p in ipairs(P:GetPlayers()) do if p ~= LP and p.Character then
+			local e = hl[p]; if not e or e.Parent ~= p.Character then if e then e:Destroy() end; e = Instance.new("Highlight", p.Character); e.Adornee = p.Character; e.FillColor = Color3.fromRGB(255,0,0); e.OutlineColor = Color3.new(1,1,1); e.FillTransparency = m.s.Tr; hl[p] = e
+			elseif e.FillTransparency ~= m.s.Tr then e.FillTransparency = m.s.Tr end
+		end end
+	end)
+	return function() dis(); for _, e in pairs(hl) do if e then e:Destroy() end end; table.clear(hl) end
 end)
 add("Render", "Arrows", nil, function()
-    local gs = {}
-    local dis = addSched("heart", function()
-        for _, p in ipairs(P:GetPlayers()) do if p ~= LP and p.Character then
-            local hd = p.Character:FindFirstChild("Head"); if hd then
-                local g = gs[p]; if not g or g.Parent ~= hd then if g then g:Destroy() end; g = Instance.new("BillboardGui", hd); g.Size = UDim2.new(0,28,0,28); g.StudsOffset = Vector3.new(0,2.6,0); g.AlwaysOnTop = true
-                local l = Instance.new("TextLabel", g); l.Size = UDim2.new(1,0,1,0); l.BackgroundTransparency = 1; l.Text = "▼"; l.TextColor3 = Color3.fromRGB(255,60,60); l.TextStrokeTransparency = 0; l.Font = Enum.Font.GothamBold; l.TextSize = 20; gs[p] = g end
-            end
-        end
-    end)
-    return function() dis(); for _, g in pairs(gs) do if g then g:Destroy() end end; table.clear(gs) end
+	local gs = {}
+	local dis = addSched("heart", function()
+		for _, p in ipairs(P:GetPlayers()) do if p ~= LP and p.Character then
+			local hd = p.Character:FindFirstChild("Head"); if hd then
+				local g = gs[p]; if not g or g.Parent ~= hd then if g then g:Destroy() end; g = Instance.new("BillboardGui", hd); g.Size = UDim2.new(0,28,0,28); g.StudsOffset = Vector3.new(0,2.6,0); g.AlwaysOnTop = true
+				local l = Instance.new("TextLabel", g); l.Size = UDim2.new(1,0,1,0); l.BackgroundTransparency = 1; l.Text = "▼"; l.TextColor3 = Color3.fromRGB(255,60,60); l.TextStrokeTransparency = 0; l.Font = Enum.Font.GothamBold; l.TextSize = 20; gs[p] = g end
+			end
+		end
+	end)
+	return function() dis(); for _, g in pairs(gs) do if g then g:Destroy() end end; table.clear(gs) end
 end)
 add("Render", "Tracers", {num("Th","Толщина",1,5,2)}, function(m)
-    local ls = {}
-    local dis = addSched("render", function()
-        local cam = W.CurrentCamera; if not cam then return end; local vp = cam.ViewportSize; local o = Vector2.new(vp.X/2, vp.Y)
-        for _, p in ipairs(P:GetPlayers()) do if p ~= LP and p.Character then
-            local hd = p.Character:FindFirstChild("Head"); if hd then
-                local sp, on = cam:WorldToViewportPoint(hd.Position); local ln = ls[p]
-                if not ln then ln = Instance.new("Frame", SG); ln.BackgroundColor3 = Color3.fromRGB(255,70,70); ln.BorderSizePixel = 0; ln.AnchorPoint = Vector2.new(0.5,0.5); ln.ZIndex = 5; ls[p] = ln end
-                if on then local tg = Vector2.new(sp.X,sp.Y); local d = tg - o; ln.Visible = true; ln.Size = UDim2.new(0,d.Magnitude,0,m.s.Th); ln.Position = UDim2.new(0,(o.X+tg.X)/2,0,(o.Y+tg.Y)/2); ln.Rotation = math.deg(math.atan2(d.Y,d.X)) else ln.Visible = false end
-            end
-        end
-    end)
-    return function() dis(); for _, l in pairs(ls) do if l then l:Destroy() end end; table.clear(ls) end
+	local ls = {}
+	local dis = addSched("render", function()
+		local cam = W.CurrentCamera; if not cam then return end; local vp = cam.ViewportSize; local o = Vector2.new(vp.X/2, vp.Y)
+		for _, p in ipairs(P:GetPlayers()) do if p ~= LP and p.Character then
+			local hd = p.Character:FindFirstChild("Head"); if hd then
+				local sp, on = cam:WorldToViewportPoint(hd.Position); local ln = ls[p]
+				if not ln then ln = Instance.new("Frame", SG); ln.BackgroundColor3 = Color3.fromRGB(255,70,70); ln.BorderSizePixel = 0; ln.AnchorPoint = Vector2.new(0.5,0.5); ln.ZIndex = 5; ls[p] = ln end
+				if on then local tg = Vector2.new(sp.X,sp.Y); local d = tg - o; ln.Visible = true; ln.Size = UDim2.new(0,d.Magnitude,0,m.s.Th); ln.Position = UDim2.new(0,(o.X+tg.X)/2,0,(o.Y+tg.Y)/2); ln.Rotation = math.deg(math.atan2(d.Y,d.X)) else ln.Visible = false end
+			end
+		end
+	end)
+	return function() dis(); for _, l in pairs(ls) do if l then l:Destroy() end end; table.clear(ls) end
 end)
 add("Render", "FullBright", nil, function()
-    setProp("Bright", L, "Brightness", 2); setProp("Amb", L, "Ambient", Color3.new(1,1,1)); setProp("OAmb", L, "OutdoorAmbient", Color3.new(1,1,1)); setProp("FogEnd", L, "FogEnd", 1e6); setProp("Shadow", L, "GlobalShadows", false)
-    return function() restoreProp("Bright", L); restoreProp("Amb", L); restoreProp("OAmb", L); restoreProp("FogEnd", L); restoreProp("Shadow", L) end
+	setProp("Bright", L, "Brightness", 2); setProp("Amb", L, "Ambient", Color3.new(1,1,1)); setProp("OAmb", L, "OutdoorAmbient", Color3.new(1,1,1)); setProp("FogEnd", L, "FogEnd", 1e6); setProp("Shadow", L, "GlobalShadows", false)
+	return function() restoreProp("Bright", L); restoreProp("Amb", L); restoreProp("OAmb", L); restoreProp("FogEnd", L); restoreProp("Shadow", L) end
 end)
 add("Render", "HUD", nil, function()
-    local l = Instance.new("TextLabel", SG); l.Size = UDim2.new(0,260,0,22); l.Position = UDim2.new(0.5,-130,1,-30); l.BackgroundTransparency = 1; l.TextColor3 = HUD_COLORS[CurrentHud] or Color3.new(1,1,1); l.TextStrokeTransparency = 0; l.Font = Enum.Font.GothamBold; l.TextSize = 12; l.ZIndex = 6; addHudLabel(l)
-    local last = 0; local dis = addSched("render", function() if tick() - last < 0.15 then return end; last = tick(); local h = hrp(); if h then l.Text = string.format("X:%.0f Y:%.0f Z:%.0f", h.Position.X, h.Position.Y, h.Position.Z) end end)
-    return function() dis(); removeHudLabel(l); if l.Parent then l:Destroy() end end
+	local l = Instance.new("TextLabel", SG); l.Size = UDim2.new(0,260,0,22); l.Position = UDim2.new(0.5,-130,1,-30); l.BackgroundTransparency = 1; l.TextColor3 = HUD_COLORS[CurrentHud] or Color3.new(1,1,1); l.TextStrokeTransparency = 0; l.Font = Enum.Font.GothamBold; l.TextSize = 12; l.ZIndex = 6; addHudLabel(l)
+	local last = 0; local dis = addSched("render", function() if tick() - last < 0.15 then return end; last = tick(); local h = hrp(); if h then l.Text = string.format("X:%.0f Y:%.0f Z:%.0f", h.Position.X, h.Position.Y, h.Position.Z) end end)
+	return function() dis(); removeHudLabel(l); if l.Parent then l:Destroy() end end
 end)
 add("Render", "FOV", {num("FOV","FOV",60,120,105)}, function(m)
-    local cam = W.CurrentCamera; local o = cam and cam.FieldOfView or 70
-    local dis = addSched("heart", function() local cm = W.CurrentCamera; if cm and cm.FieldOfView ~= m.s.FOV then cm.FieldOfView = m.s.FOV end end)
-    return function() dis(); local cm = W.CurrentCamera; if cm then cm.FieldOfView = o end end
+	local cam = W.CurrentCamera; local o = cam and cam.FieldOfView or 70
+	local dis = addSched("heart", function() local cm = W.CurrentCamera; if cm and cm.FieldOfView ~= m.s.FOV then cm.FieldOfView = m.s.FOV end end)
+	return function() dis(); local cm = W.CurrentCamera; if cm then cm.FieldOfView = o end end
 end)
 add("Render", "NoFog", nil, function() setProp("FogEnd", L, "FogEnd", 1e6); return function() restoreProp("FogEnd", L) end end)
 add("Render", "Crosshair", nil, function()
-    local a = Instance.new("Frame", SG); a.Size = UDim2.new(0,2,0,18); a.Position = UDim2.new(0.5,-1,0.5,-9); a.BackgroundColor3 = Color3.new(1,1,1); a.BorderSizePixel = 0; a.ZIndex = 7
-    local b = Instance.new("Frame", SG); b.Size = UDim2.new(0,18,0,2); b.Position = UDim2.new(0.5,-9,0.5,-1); b.BackgroundColor3 = Color3.new(1,1,1); b.BorderSizePixel = 0; b.ZIndex = 7
-    return function() if a.Parent then a:Destroy() end; if b.Parent then b:Destroy() end end
+	local a = Instance.new("Frame", SG); a.Size = UDim2.new(0,2,0,18); a.Position = UDim2.new(0.5,-1,0.5,-9); a.BackgroundColor3 = Color3.new(1,1,1); a.BorderSizePixel = 0; a.ZIndex = 7
+	local b = Instance.new("Frame", SG); b.Size = UDim2.new(0,18,0,2); b.Position = UDim2.new(0.5,-9,0.5,-1); b.BackgroundColor3 = Color3.new(1,1,1); b.BorderSizePixel = 0; b.ZIndex = 7
+	return function() if a.Parent then a:Destroy() end; if b.Parent then b:Destroy() end end
 end)
 add("Render", "ExtraTab", nil, function()
-    local l = Instance.new("TextLabel", SG); l.Size = UDim2.new(0,320,0,20); l.Position = UDim2.new(0,10,0,8); l.BackgroundTransparency = 1; l.TextColor3 = HUD_COLORS[CurrentHud] or Color3.new(1,1,1); l.TextStrokeTransparency = 0.5; l.Font = Enum.Font.GothamBold; l.TextSize = 11; l.TextXAlignment = Enum.TextXAlignment.Left; l.ZIndex = 6; l.Text = ""; addHudLabel(l)
-    local last, fps, fr = 0, 0, 0; local dis = addSched("render", function() fr += 1; if tick() - last >= 1 then fps = fr; fr = 0; last = tick(); local ping = 0; pcall(function() ping = math.floor(LP:GetNetworkPing()*1000) end); l.Text = string.format("Players:%d | FPS:%d | Ping:%dms", #P:GetPlayers(), fps, ping) end end)
-    return function() dis(); removeHudLabel(l); if l.Parent then l:Destroy() end end
+	local l = Instance.new("TextLabel", SG); l.Size = UDim2.new(0,320,0,20); l.Position = UDim2.new(0,10,0,8); l.BackgroundTransparency = 1; l.TextColor3 = HUD_COLORS[CurrentHud] or Color3.new(1,1,1); l.TextStrokeTransparency = 0.5; l.Font = Enum.Font.GothamBold; l.TextSize = 11; l.TextXAlignment = Enum.TextXAlignment.Left; l.ZIndex = 6; l.Text = ""; addHudLabel(l)
+	local last, fps, fr = 0, 0, 0; local dis = addSched("render", function() fr += 1; if tick() - last >= 1 then fps = fr; fr = 0; last = tick(); local ping = 0; pcall(function() ping = math.floor(LP:GetNetworkPing()*1000) end); l.Text = string.format("Players:%d | FPS:%d | Ping:%dms", #P:GetPlayers(), fps, ping) end end)
+	return function() dis(); removeHudLabel(l); if l.Parent then l:Destroy() end end
 end)
 add("Render", "PlayerList", nil, function()
-    local l = Instance.new("TextLabel", SG); l.Size = UDim2.new(0,220,0,200); l.Position = UDim2.new(0,10,0,36); l.BackgroundTransparency = 1; l.TextColor3 = HUD_COLORS[CurrentHud] or Color3.new(1,1,1); l.TextStrokeTransparency = 0.6; l.Font = Enum.Font.Gotham; l.TextSize = 11; l.TextXAlignment = Enum.TextXAlignment.Left; l.TextYAlignment = Enum.TextYAlignment.Top; l.ZIndex = 6; l.Text = ""; addHudLabel(l)
-    local last = 0; local dis = addSched("heart", function() if tick() - last < 0.5 then return end; last = tick(); local h = hrp(); local ls = {}; for _, p in ipairs(P:GetPlayers()) do if p ~= LP and p.Character then local ph = p.Character:FindFirstChild("HumanoidRootPart"); local d = h and ph and math.floor((ph.Position - h.Position).Magnitude) or 0; table.insert(ls, string.format("%s — %d", p.Name, d)) end end; l.Text = table.concat(ls, "\n") end)
-    return function() dis(); removeHudLabel(l); if l.Parent then l:Destroy() end end
+	local l = Instance.new("TextLabel", SG); l.Size = UDim2.new(0,220,0,200); l.Position = UDim2.new(0,10,0,36); l.BackgroundTransparency = 1; l.TextColor3 = HUD_COLORS[CurrentHud] or Color3.new(1,1,1); l.TextStrokeTransparency = 0.6; l.Font = Enum.Font.Gotham; l.TextSize = 11; l.TextXAlignment = Enum.TextXAlignment.Left; l.TextYAlignment = Enum.TextYAlignment.Top; l.ZIndex = 6; l.Text = ""; addHudLabel(l)
+	local last = 0; local dis = addSched("heart", function() if tick() - last < 0.5 then return end; last = tick(); local h = hrp(); local ls = {}; for _, p in ipairs(P:GetPlayers()) do if p ~= LP and p.Character then local ph = p.Character:FindFirstChild("HumanoidRootPart"); local d = h and ph and math.floor((ph.Position - h.Position).Magnitude) or 0; table.insert(ls, string.format("%s — %d", p.Name, d)) end end; l.Text = table.concat(ls, "\n") end)
+	return function() dis(); removeHudLabel(l); if l.Parent then l:Destroy() end end
 end)
 
 local SKY_PRESETS = {
-    RetroSunset = {Sun=Color3.fromRGB(255,155,95), Moon=Color3.fromRGB(165,180,255), Sky=Color3.fromRGB(255,185,150), Clock=18.2, Fog=Color3.fromRGB(230,145,120), FogEnd=900},
-    CyberNight  = {Sun=Color3.fromRGB(120,210,255), Moon=Color3.fromRGB(210,160,255), Sky=Color3.fromRGB(70,95,165),  Clock=0.5,  Fog=Color3.fromRGB(35,45,85),   FogEnd=650},
-    ClassicDay  = {Sun=Color3.fromRGB(255,250,235), Moon=Color3.fromRGB(220,230,255), Sky=Color3.fromRGB(185,220,255), Clock=12,   Fog=Color3.fromRGB(210,230,245), FogEnd=1800},
+	RetroSunset = {Sun=Color3.fromRGB(255,155,95), Moon=Color3.fromRGB(165,180,255), Sky=Color3.fromRGB(255,185,150), Clock=18.2, Fog=Color3.fromRGB(230,145,120), FogEnd=900},
+	CyberNight  = {Sun=Color3.fromRGB(120,210,255), Moon=Color3.fromRGB(210,160,255), Sky=Color3.fromRGB(70,95,165),  Clock=0.5,  Fog=Color3.fromRGB(35,45,85),   FogEnd=650},
+	ClassicDay  = {Sun=Color3.fromRGB(255,250,235), Moon=Color3.fromRGB(220,230,255), Sky=Color3.fromRGB(185,220,255), Clock=12,   Fog=Color3.fromRGB(210,230,245), FogEnd=1800},
 }
 local SKY_NAMES = {"RetroSunset","CyberNight","ClassicDay"}
 local function applySkyPreset(name)
-    local p = SKY_PRESETS[name] or SKY_PRESETS.RetroSunset
-    local oldSky = L:FindFirstChild(skyTag); if oldSky then oldSky:Destroy() end
-    local sk = Instance.new("Sky"); sk.Name = skyTag; sk.SunColor = p.Sun; sk.MoonColor = p.Moon
-    sk.SkyboxBk = "rbxassetid://159454299"; sk.SkyboxDn = "rbxassetid://159454296"; sk.SkyboxFt = "rbxassetid://159454300"
-    sk.SkyboxLf = "rbxassetid://159454288"; sk.SkyboxRt = "rbxassetid://159454303"; sk.SkyboxUp = "rbxassetid://159454286"
-    sk.Parent = L
-    setProp("SkyClock", L, "ClockTime", p.Clock); setProp("SkyFogColor", L, "FogColor", p.Fog); setProp("SkyFogEnd", L, "FogEnd", p.FogEnd); setProp("SkyAmb", L, "Ambient", p.Sky)
+	local p = SKY_PRESETS[name] or SKY_PRESETS.RetroSunset
+	local oldSky = L:FindFirstChild(skyTag); if oldSky then oldSky:Destroy() end
+	local sk = Instance.new("Sky"); sk.Name = skyTag; sk.SunColor = p.Sun; sk.MoonColor = p.Moon
+	sk.SkyboxBk = "rbxassetid://159454299"; sk.SkyboxDn = "rbxassetid://159454296"; sk.SkyboxFt = "rbxassetid://159454300"
+	sk.SkyboxLf = "rbxassetid://159454288"; sk.SkyboxRt = "rbxassetid://159454303"; sk.SkyboxUp = "rbxassetid://159454286"
+	sk.Parent = L
+	setProp("SkyClock", L, "ClockTime", p.Clock); setProp("SkyFogColor", L, "FogColor", p.Fog); setProp("SkyFogEnd", L, "FogEnd", p.FogEnd); setProp("SkyAmb", L, "Ambient", p.Sky)
 end
 add("Render", "SkyChanger", {sel("Preset","Небо",SKY_NAMES,"RetroSunset")}, function(m)
-    applySkyPreset(m.s.Preset)
-    return function() local sk = L:FindFirstChild(skyTag); if sk then sk:Destroy() end; restoreProp("SkyClock", L); restoreProp("SkyFogColor", L); restoreProp("SkyFogEnd", L); restoreProp("SkyAmb", L) end
+	applySkyPreset(m.s.Preset)
+	return function() local sk = L:FindFirstChild(skyTag); if sk then sk:Destroy() end; restoreProp("SkyClock", L); restoreProp("SkyFogColor", L); restoreProp("SkyFogEnd", L); restoreProp("SkyAmb", L) end
 end, {onChange = function(m, def) if def.k == "Preset" and m.on then applySkyPreset(m.s.Preset) end end})
 
 -- ================= PLAYER =================
 add("Player", "AutoRespawn", nil, function() local last = 0; return addSched("heart", function() if tick() - last < 1 then return end; local ch = char(); local hm = ch and ch:FindFirstChildOfClass("Humanoid"); if hm and hm.Health <= 0 then last = tick(); pcall(function() LP:LoadCharacter() end) end end) end)
-add("Player", "AntiAFK", nil, function() local run = true; task.spawn(function() while run do if winFocused then safeClick() end; task.wait(45) end end); return function() run = false end end)
+add("Player", "AntiAFK", nil, function() local run = true; task.spawn(function() while run and alive do if winFocused then safeClick() end; task.wait(45) end end); return function() run = false end end)
 add("Player", "AutoTool", nil, function() local last = 0; return addSched("heart", function() if tick() - last < 0.6 then return end; local ch = char(); local tl = ch and ch:FindFirstChildOfClass("Tool"); local hm = ch and ch:FindFirstChildOfClass("Humanoid"); if tl and hm then pcall(function() hm:EquipTool(tl) end); last = tick() end end) end)
 add("Player", "AutoPotion", {num("HP","Порог HP",0.1,0.9,0.6,0.05)}, function(m) local last = 0; return addSched("heart", function() if tick() - last < 0.9 then return end; local hm, ch = hum(), char(); if not hm or not ch or hm.Health / hm.MaxHealth > m.s.HP then return end; for _, ct in ipairs({ch, LP:FindFirstChild("Backpack")}) do if ct then for _, tl in ipairs(ct:GetChildren()) do if tl:IsA("Tool") then local n = tl.Name:lower(); if n:find("potion") or n:find("зелье") or n:find("heal") or n:find("хил") then pcall(function() hm:EquipTool(tl) end); task.delay(0.12, function() pcall(function() tl:Activate() end) end); last = tick(); return end end end end end) end)
 add("Player", "AutoBlock", nil, function() local last = 0; return addSched("heart", function() if tick() - last < 0.4 then return end; local ch, hm = char(), hum(); if not ch or not hm then return end; local function isB(t) local n = t.Name:lower(); return n:find("block") or n:find("shield") or n:find("parry") or n:find("блок") or n:find("щит") end; local tl = ch:FindFirstChildOfClass("Tool"); if tl and isB(tl) then pcall(function() tl:Activate() end); last = tick(); return end; local bp = LP:FindFirstChild("Backpack"); if bp then for _, t in ipairs(bp:GetChildren()) do if t:IsA("Tool") and isB(t) then pcall(function() hm:EquipTool(t) end); task.delay(0.08, function() pcall(function() t:Activate() end) end); last = tick(); return end end end end) end)
@@ -754,56 +762,56 @@ add("Misc", "Rejoin", nil, function(m) pcall(function() TP:TeleportToPlaceInstan
 add("Misc", "Panic", nil, function(m) panicOff(); offLater(m) end)
 
 add("Misc", "SafeMode", {sel("Enabled","Safe Mode",{"On","Off"},"On")}, function(m) SafeMode.enabled = (m.s.Enabled == "On"); say(SafeMode.enabled and "Safe Mode: ON" or "Safe Mode: OFF"); return function() SafeMode.enabled = true end end, {
-    onChange = function(m, def) if def.k == "Enabled" then SafeMode.enabled = (m.s.Enabled == "On"); say(SafeMode.enabled and "Safe Mode: ON" or "Safe Mode: OFF") end end,
+	onChange = function(m, def) if def.k == "Enabled" then SafeMode.enabled = (m.s.Enabled == "On"); say(SafeMode.enabled and "Safe Mode: ON" or "Safe Mode: OFF") end end,
 })
 add("Misc", "Diagnostics", nil, function(m)
-    local active, props = {}, {}; for cat, list in pairs(M) do for _, mod in ipairs(list) do if mod.on then table.insert(active, cat .. "/" .. mod.name) end end end
-    for _, st in pairs(propState) do table.insert(props, st.key .. "=" .. tostring(st.last)) end
-    local l = Instance.new("TextLabel", SG); l.Size = UDim2.new(0,260,0,240); l.Position = UDim2.new(0.5,-130,0.5,-120); l.BackgroundColor3 = Color3.fromRGB(18,18,28); l.BackgroundTransparency = 0.1; l.TextColor3 = Color3.new(1,1,1); l.Font = Enum.Font.Gotham; l.TextSize = 11; l.TextXAlignment = Enum.TextXAlignment.Left; l.TextYAlignment = Enum.TextYAlignment.Top; l.TextWrapped = true
-    l.Text = "Активно (" .. #active .. "):\n" .. (#active > 0 and table.concat(active, "\n") or "—") .. "\n\nИзменено (" .. #props .. "):\n" .. (#props > 0 and table.concat(props, "\n") or "—")
-    l.ZIndex = 9100; local c = Instance.new("UICorner", l); c.CornerRadius = UDim.new(0,10); task.delay(4, function() if l.Parent then l:Destroy() end end); offLater(m)
+	local active, props = {}, {}; for cat, list in pairs(M) do for _, mod in ipairs(list) do if mod.on then table.insert(active, cat .. "/" .. mod.name) end end end
+	for _, st in pairs(propState) do table.insert(props, st.key .. "=" .. tostring(st.last)) end
+	local l = Instance.new("TextLabel", SG); l.Size = UDim2.new(0,260,0,240); l.Position = UDim2.new(0.5,-130,0.5,-120); l.BackgroundColor3 = Color3.fromRGB(18,18,28); l.BackgroundTransparency = 0.1; l.TextColor3 = Color3.new(1,1,1); l.Font = Enum.Font.Gotham; l.TextSize = 11; l.TextXAlignment = Enum.TextXAlignment.Left; l.TextYAlignment = Enum.TextYAlignment.Top; l.TextWrapped = true
+	l.Text = "Активно (" .. #active .. "):\n" .. (#active > 0 and table.concat(active, "\n") or "—") .. "\n\nИзменено (" .. #props .. "):\n" .. (#props > 0 and table.concat(props, "\n") or "—")
+	l.ZIndex = 9100; local c = Instance.new("UICorner", l); c.CornerRadius = UDim.new(0,10); task.delay(4, function() if l.Parent then l:Destroy() end end); offLater(m)
 end)
 
 local uiMod = add("Misc", "UISettings", {
-    sel("Theme","Цвет меню",THEME_NAMES,"Blue"), sel("HUDColor","Цвет FPS/HUD",HUD_NAMES,"White"),
-    num("BtnSize","Размер кнопки",44,90,54,2), num("AutoHide","Авто-скрытие (с)",0,60,0,5),
+	sel("Theme","Цвет меню",THEME_NAMES,"Blue"), sel("HUDColor","Цвет FPS/HUD",HUD_NAMES,"White"),
+	num("BtnSize","Размер кнопки",44,90,54,2), num("AutoHide","Авто-скрытие (с)",0,60,0,5),
 }, function(m)
-    applyTheme(m.s.Theme); applyHudColor(m.s.HUDColor); setToggleSize(m.s.BtnSize); Stealth.autoHideSec = m.s.AutoHide; return function() end
+	applyTheme(m.s.Theme); applyHudColor(m.s.HUDColor); setToggleSize(m.s.BtnSize); Stealth.autoHideSec = m.s.AutoHide; return function() end
 end, {
-    onChange = function(m, def)
-        if def.k == "Theme" then applyTheme(m.s.Theme)
-        elseif def.k == "HUDColor" then applyHudColor(m.s.HUDColor)
-        elseif def.k == "BtnSize" then setToggleSize(m.s.BtnSize)
-        elseif def.k == "AutoHide" then Stealth.autoHideSec = m.s.AutoHide end
-    end,
+	onChange = function(m, def)
+		if def.k == "Theme" then applyTheme(m.s.Theme)
+		elseif def.k == "HUDColor" then applyHudColor(m.s.HUDColor)
+		elseif def.k == "BtnSize" then setToggleSize(m.s.BtnSize)
+		elseif def.k == "AutoHide" then Stealth.autoHideSec = m.s.AutoHide end
+	end,
 })
 
 local TRACKS = {
-    {name="Sweden", ids={1837879082,5052079134}}, {name="Wet Hands", ids={4924864443,9046863579}},
-    {name="Dry Hands", ids={4924944703}}, {name="Pigstep", ids={4903161827}}, {name="Stal", ids={6165624578}},
-    {name="Concrete Halls", ids={5154880218}}, {name="Minecraft", ids={5615205496}},
-    {name="Old 2012 Synth", ids={1843404009,1846458016}}, {name="Old Arcade Chiptune", ids={1841699818,1838620032}},
-    {name="Old Lobby Retro", ids={1845554017,1836009566}},
+	{name="Sweden", ids={1837879082,5052079134}}, {name="Wet Hands", ids={4924864443,9046863579}},
+	{name="Dry Hands", ids={4924944703}}, {name="Pigstep", ids={4903161827}}, {name="Stal", ids={6165624578}},
+	{name="Concrete Halls", ids={5154880218}}, {name="Minecraft", ids={5615205496}},
+	{name="Old 2012 Synth", ids={1843404009,1846458016}}, {name="Old Arcade Chiptune", ids={1841699818,1838620032}},
+	{name="Old Lobby Retro", ids={1845554017,1836009566}},
 }
 local TN = {}; for _, t in ipairs(TRACKS) do table.insert(TN, t.name) end
 local function getTrackIds(name) for _, t in ipairs(TRACKS) do if t.name == name then return t.ids end end; return TRACKS[1].ids end
 
 add("Misc", "Music", {sel("Track","Трек",TN,"Sweden"), num("Vol","Громкость",0,10,5,1), sel("Loop","Цикл",{"On","Off"},"On")}, function(m)
-    local old = S:FindFirstChild(musicTag); if old then old:Destroy() end
-    local s = Instance.new("Sound"); s.Name = musicTag; s.Parent = S; s.Volume = m.s.Vol; s.Looped = (m.s.Loop == "On")
-    local ids = getTrackIds(m.s.Track); local run, active = true, true
-    local function playIdx(i)
-        if not run or not s.Parent then return end; local id = ids[i]; if not id then say("Трек недоступен"); return end
-        s.SoundId = "rbxassetid://" .. id; s:Play()
-        task.delay(1.8, function() if not run or not s.Parent or not active then return end; local loaded, len = false, 0; pcall(function() loaded = s.IsLoaded; len = s.TimeLength end); if not loaded and len == 0 and ids[i + 1] then playIdx(i + 1) end end)
-    end
-    playIdx(1); local connEnded = s.Ended:Connect(function() if run and active and m.s.Loop == "On" then s:Play() end end)
-    return function() run = false; active = false; if connEnded then connEnded:Disconnect() end; if s.Parent then s:Stop(); s:Destroy() end end
+	local old = S:FindFirstChild(musicTag); if old then old:Destroy() end
+	local s = Instance.new("Sound"); s.Name = musicTag; s.Parent = S; s.Volume = m.s.Vol; s.Looped = (m.s.Loop == "On")
+	local ids = getTrackIds(m.s.Track); local run, active = true, true
+	local function playIdx(i)
+		if not run or not s.Parent then return end; local id = ids[i]; if not id then say("Трек недоступен"); return end
+		s.SoundId = "rbxassetid://" .. id; s:Play()
+		task.delay(1.8, function() if not run or not s.Parent or not active then return end; local loaded, len = false, 0; pcall(function() loaded = s.IsLoaded; len = s.TimeLength end); if not loaded and len == 0 and ids[i + 1] then playIdx(i + 1) end end)
+	end
+	playIdx(1); local connEnded = s.Ended:Connect(function() if run and active and m.s.Loop == "On" then s:Play() end end)
+	return function() run = false; active = false; if connEnded then connEnded:Disconnect() end; if s.Parent then s:Stop(); s:Destroy() end end
 end, {
-    onChange = function(m, def)
-        local s = S:FindFirstChild(musicTag); if not s or not m.on then return end
-        if def.k == "Vol" then s.Volume = m.s.Vol elseif def.k == "Loop" then s.Looped = (m.s.Loop == "On") elseif def.k == "Track" then local ids = getTrackIds(m.s.Track); s:Stop(); s.SoundId = "rbxassetid://" .. ids[1]; s:Play() end
-    end,
+	onChange = function(m, def)
+		local s = S:FindFirstChild(musicTag); if not s or not m.on then return end
+		if def.k == "Vol" then s.Volume = m.s.Vol elseif def.k == "Loop" then s.Looped = (m.s.Loop == "On") elseif def.k == "Track" then local ids = getTrackIds(m.s.Track); s:Stop(); s.SoundId = "rbxassetid://" .. ids[1]; s:Play() end
+	end,
 })
 add("Misc", "MusicStop", nil, function(m) local s = S:FindFirstChild(musicTag); if s then s:Stop(); s:Destroy(); say("Музыка остановлена") else say("Музыка не играет") end; offLater(m) end)
 
@@ -820,102 +828,144 @@ local CP = Instance.new("UIPadding", CS); CP.PaddingLeft = UDim.new(0,4); CP.Pad
 
 local CATS = {"Combat","Move","Render","Player","Misc"}; local ICONS = {Combat="⚔", Move="⇄", Render="◉", Player="☻", Misc="⚙"}
 local function drag(handle)
-    handle.InputBegan:Connect(function(inp)
-        if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
-            touchUi(); local sm, sp = inp.Position, Main.Position; local cn
-            cn = inp.Changed:Connect(function()
-                if inp.UserInputState == Enum.UserInputState.Change then touchUi(); local d = inp.Position - sm; Main.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
-                elseif inp.UserInputState == Enum.UserInputState.End or inp.UserInputState == Enum.UserInputState.Cancel then cn:Disconnect() end
-            end)
-        end
-    end)
+	handle.InputBegan:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
+			touchUi(); local sm, sp = inp.Position, Main.Position; local cn
+			cn = inp.Changed:Connect(function()
+				if inp.UserInputState == Enum.UserInputState.Change then touchUi(); local d = inp.Position - sm; Main.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
+				elseif inp.UserInputState == Enum.UserInputState.End or inp.UserInputState == Enum.UserInputState.Cancel then if cn then cn:Disconnect() end end
+			end)
+		end
+	end)
 end
 
-local curSet = nil
+local curSet, curDim = nil, nil
+local function closeSet()
+	local g, dim = curSet, curDim
+	curSet, curDim = nil, nil
+	if not g and not dim then return end
+	if g and g.Parent then
+		local gs = g:FindFirstChildOfClass("UIScale")
+		local tw = T:Create(g, TweenInfo.new(0.15), {BackgroundTransparency = 1})
+		tw:Play()
+		if gs then T:Create(gs, TweenInfo.new(0.15), {Scale = 0.8}):Play() end
+		tw.Completed:Connect(function()
+			if g.Parent then g:Destroy() end
+			if dim and dim.Parent then dim:Destroy() end
+		end)
+	else
+		if g and g.Parent then g:Destroy() end
+		if dim and dim.Parent then dim:Destroy() end
+	end
+end
+
 local function openSet(mod)
-    touchUi(); if curSet then curSet:Destroy(); curSet = nil end
-    local pw = math.min(vp.X - 40, 320); local ph = math.min(vp.Y - 100, 96 + #mod.defs * 54)
-    local dim = Instance.new("TextButton", SG); dim.Size = UDim2.new(1,0,1,0); dim.BackgroundColor3 = Color3.new(0,0,0); dim.BackgroundTransparency = 0.5; dim.Text = ""; dim.AutoButtonColor = false; dim.ZIndex = 2000
-    local g = Instance.new("Frame", SG); g.Name = rndName("S"); g.AnchorPoint = Vector2.new(0.5,0.5); g.Size = UDim2.new(0,pw,0,ph); g.Position = UDim2.new(0.5,0,0.5,0); g.BackgroundColor3 = Color3.fromRGB(18,18,28); g.BackgroundTransparency = 0.05; g.ZIndex = 2001
-    local gs = Instance.new("UIScale", g); gs.Scale = 0.8; local gc = Instance.new("UICorner", g); gc.CornerRadius = UDim.new(0,12)
-    local gt = Instance.new("TextLabel", g); gt.Size = UDim2.new(1,-56,0,34); gt.Position = UDim2.new(0,12,0,0); gt.BackgroundTransparency = 1; gt.Text = mod.name; gt.TextColor3 = Color3.fromRGB(230,230,255); gt.Font = Enum.Font.GothamBold; gt.TextSize = 14; gt.TextXAlignment = Enum.TextXAlignment.Left; gt.ZIndex = 2002
-    local xb = Instance.new("TextButton", g); xb.Size = UDim2.new(0,28,0,28); xb.Position = UDim2.new(1,-34,0,3); xb.BackgroundColor3 = Color3.fromRGB(60,60,90); xb.Text = "X"; xb.TextColor3 = Color3.new(1,1,1); xb.Font = Enum.Font.GothamBold; xb.TextSize = 13; xb.ZIndex = 2002
-    local xc = Instance.new("UICorner", xb); xc.CornerRadius = UDim.new(0,6)
-    local sc = Instance.new("ScrollingFrame", g); sc.Size = UDim2.new(1,-16,1,-44); sc.Position = UDim2.new(0,8,0,38); sc.BackgroundTransparency = 1; sc.BorderSizePixel = 0; sc.ScrollBarThickness = 3; sc.CanvasSize = UDim2.new(0,0,0,0); sc.AutomaticCanvasSize = Enum.AutomaticSize.Y; sc.ZIndex = 2002
-    local ll = Instance.new("UIListLayout", sc); ll.Padding = UDim.new(0,6); ll.SortOrder = Enum.SortOrder.LayoutOrder
-    for i, def in ipairs(mod.defs) do
-        local row = Instance.new("Frame", sc); row.Size = UDim2.new(1,-8,0,def.t == "n" and 42 or 36); row.BackgroundTransparency = 1; row.LayoutOrder = i; row.ZIndex = 2003
-        local lb = Instance.new("TextLabel", row); lb.Size = UDim2.new(1,-54,0,16); lb.BackgroundTransparency = 1; lb.Text = def.l; lb.TextColor3 = Color3.fromRGB(220,220,235); lb.Font = Enum.Font.Gotham; lb.TextSize = 12; lb.TextXAlignment = Enum.TextXAlignment.Left; lb.ZIndex = 2004
-        if def.t == "n" then
-            local vl = Instance.new("TextLabel", row); vl.Size = UDim2.new(0,50,0,16); vl.Position = UDim2.new(1,-50,0,0); vl.BackgroundTransparency = 1; vl.Text = tostring(mod.s[def.k]); vl.TextColor3 = Color3.fromRGB(180,200,255); vl.Font = Enum.Font.GothamBold; vl.TextSize = 12; vl.TextXAlignment = Enum.TextXAlignment.Right; vl.ZIndex = 2004
-            local bg = Instance.new("Frame", row); bg.Size = UDim2.new(1,0,0,8); bg.Position = UDim2.new(0,0,0,25); bg.BackgroundColor3 = Color3.fromRGB(40,40,60); bg.BorderSizePixel = 0; bg.ZIndex = 2004
-            local bc = Instance.new("UICorner", bg); bc.CornerRadius = UDim.new(1,0); local a0 = (mod.s[def.k] - def.a) / (def.b - def.a)
-            local fl = Instance.new("Frame", bg); fl.Size = UDim2.new(a0,0,1,0); fl.BackgroundColor3 = getAccent(); fl.BorderSizePixel = 0; fl.ZIndex = 2005
-            local fc = Instance.new("UICorner", fl); fc.CornerRadius = UDim.new(1,0); local kn = Instance.new("Frame", bg); kn.Size = UDim2.new(0,14,0,14); kn.AnchorPoint = Vector2.new(0.5,0.5); kn.Position = UDim2.new(a0,0,0.5,0); kn.BackgroundColor3 = Color3.new(1,1,1); kn.BorderSizePixel = 0; kn.ZIndex = 2006
-            local kc = Instance.new("UICorner", kn); kc.CornerRadius = UDim.new(1,0)
-            local function setV(v)
-                touchUi(); v = math.clamp(v, def.a, def.b); if def.st >= 1 then v = math.floor(v / def.st + 0.5) * def.st end
-                mod.s[def.k] = v; local a = (v - def.a) / (def.b - def.a); fl.Size = UDim2.new(a,0,1,0); kn.Position = UDim2.new(a,0,0.5,0)
-                vl.Text = def.st >= 1 and tostring(math.floor(v + 0.5)) or (string.format("%.2f", v):gsub("0+$",""):gsub("%.$",""))
-                if mod.onChange then pcall(mod.onChange, mod, def) end
-            end
-            bg.InputBegan:Connect(function(inp) if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then local function up(p) setV(def.a + math.clamp((p.X - bg.AbsolutePosition.X) / bg.AbsoluteSize.X, 0, 1) * (def.b - def.a)) end; up(inp.Position); local cn = inp.Changed:Connect(function() if inp.UserInputState == Enum.UserInputState.Change then up(inp.Position) elseif inp.UserInputState == Enum.UserInputState.End or inp.UserInputState == Enum.UserInputState.Cancel then cn:Disconnect() end end) end end)
-        else
-            local bt = Instance.new("TextButton", row); bt.Size = UDim2.new(0,118,0,26); bt.Position = UDim2.new(1,-118,0,5); bt.BackgroundColor3 = Color3.fromRGB(40,40,60); bt.Text = tostring(mod.s[def.k]); bt.TextColor3 = Color3.fromRGB(220,220,255); bt.Font = Enum.Font.GothamBold; bt.TextSize = 11; bt.AutoButtonColor = false; bt.ZIndex = 2004
-            local btc = Instance.new("UICorner", bt); btc.CornerRadius = UDim.new(0,6)
-            bt.Activated:Connect(function() touchUi(); local cur, idx = mod.s[def.k], 1; for j, op in ipairs(def.o) do if op == cur then idx = j end end; idx = (idx % #def.o) + 1; mod.s[def.k] = def.o[idx]; bt.Text = def.o[idx]; if mod.onChange then pcall(mod.onChange, mod, def) end end)
-        end
-    end
-    local function close()
-        local tw = T:Create(g, TweenInfo.new(0.18), {BackgroundTransparency = 1}); tw:Play(); T:Create(gs, TweenInfo.new(0.18), {Scale = 0.8}):Play()
-        tw.Completed:Connect(function() if curSet == g then curSet = nil end; if g.Parent then g:Destroy() end; if dim.Parent then dim:Destroy() end end)
-    end
-    dim.Activated:Connect(close); xb.Activated:Connect(close); curSet = g
-    T:Create(g, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {BackgroundTransparency = 0.05}):Play()
-    T:Create(gs, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+	touchUi(); closeSet()
+	local pw = math.min(vp.X - 40, 320); local ph = math.min(vp.Y - 100, 96 + #mod.defs * 54)
+	local dim = Instance.new("TextButton", SG); dim.Size = UDim2.new(1,0,1,0); dim.BackgroundColor3 = Color3.new(0,0,0); dim.BackgroundTransparency = 0.5; dim.Text = ""; dim.AutoButtonColor = false; dim.ZIndex = 2000
+	local g = Instance.new("Frame", SG); g.Name = rndName("S"); g.AnchorPoint = Vector2.new(0.5,0.5); g.Size = UDim2.new(0,pw,0,ph); g.Position = UDim2.new(0.5,0,0.5,0); g.BackgroundColor3 = Color3.fromRGB(18,18,28); g.BackgroundTransparency = 0.05; g.ZIndex = 2001
+	local gs = Instance.new("UIScale", g); gs.Scale = 0.8; local gc = Instance.new("UICorner", g); gc.CornerRadius = UDim.new(0,12)
+	local gt = Instance.new("TextLabel", g); gt.Size = UDim2.new(1,-56,0,34); gt.Position = UDim2.new(0,12,0,0); gt.BackgroundTransparency = 1; gt.Text = mod.name; gt.TextColor3 = Color3.fromRGB(230,230,255); gt.Font = Enum.Font.GothamBold; gt.TextSize = 14; gt.TextXAlignment = Enum.TextXAlignment.Left; gt.ZIndex = 2002
+	local xb = Instance.new("TextButton", g); xb.Size = UDim2.new(0,28,0,28); xb.Position = UDim2.new(1,-34,0,3); xb.BackgroundColor3 = Color3.fromRGB(60,60,90); xb.Text = "X"; xb.TextColor3 = Color3.new(1,1,1); xb.Font = Enum.Font.GothamBold; xb.TextSize = 13; xb.ZIndex = 2002
+	local xc = Instance.new("UICorner", xb); xc.CornerRadius = UDim.new(0,6)
+	local sc = Instance.new("ScrollingFrame", g); sc.Size = UDim2.new(1,-16,1,-44); sc.Position = UDim2.new(0,8,0,38); sc.BackgroundTransparency = 1; sc.BorderSizePixel = 0; sc.ScrollBarThickness = 3; sc.CanvasSize = UDim2.new(0,0,0,0); sc.AutomaticCanvasSize = Enum.AutomaticSize.Y; sc.ZIndex = 2002
+	local ll = Instance.new("UIListLayout", sc); ll.Padding = UDim.new(0,6); ll.SortOrder = Enum.SortOrder.LayoutOrder
+	for i, def in ipairs(mod.defs) do
+		local row = Instance.new("Frame", sc); row.Size = UDim2.new(1,-8,0,def.t == "n" and 42 or 36); row.BackgroundTransparency = 1; row.LayoutOrder = i; row.ZIndex = 2003
+		local lb = Instance.new("TextLabel", row); lb.Size = UDim2.new(1,-54,0,16); lb.BackgroundTransparency = 1; lb.Text = def.l; lb.TextColor3 = Color3.fromRGB(220,220,235); lb.Font = Enum.Font.Gotham; lb.TextSize = 12; lb.TextXAlignment = Enum.TextXAlignment.Left; lb.ZIndex = 2004
+		if def.t == "n" then
+			local vl = Instance.new("TextLabel", row); vl.Size = UDim2.new(0,50,0,16); vl.Position = UDim2.new(1,-50,0,0); vl.BackgroundTransparency = 1; vl.Text = tostring(mod.s[def.k]); vl.TextColor3 = Color3.fromRGB(180,200,255); vl.Font = Enum.Font.GothamBold; vl.TextSize = 12; vl.TextXAlignment = Enum.TextXAlignment.Right; vl.ZIndex = 2004
+			local bg = Instance.new("Frame", row); bg.Size = UDim2.new(1,0,0,8); bg.Position = UDim2.new(0,0,0,25); bg.BackgroundColor3 = Color3.fromRGB(40,40,60); bg.BorderSizePixel = 0; bg.ZIndex = 2004
+			local bc = Instance.new("UICorner", bg); bc.CornerRadius = UDim.new(1,0); local span = math.max(1e-6, def.b - def.a)
+			local a0 = math.clamp((mod.s[def.k] - def.a) / span, 0, 1)
+			local fl = Instance.new("Frame", bg); fl.Size = UDim2.new(a0,0,1,0); fl.BackgroundColor3 = getAccent(); fl.BorderSizePixel = 0; fl.ZIndex = 2005
+			local fc = Instance.new("UICorner", fl); fc.CornerRadius = UDim.new(1,0); local kn = Instance.new("Frame", bg); kn.Size = UDim2.new(0,14,0,14); kn.AnchorPoint = Vector2.new(0.5,0.5); kn.Position = UDim2.new(a0,0,0.5,0); kn.BackgroundColor3 = Color3.new(1,1,1); kn.BorderSizePixel = 0; kn.ZIndex = 2006
+			local kc = Instance.new("UICorner", kn); kc.CornerRadius = UDim.new(1,0)
+			local function setV(v)
+				touchUi(); v = math.clamp(v, def.a, def.b); if def.st >= 1 then v = math.floor(v / def.st + 0.5) * def.st end
+				mod.s[def.k] = v; local a = math.clamp((v - def.a) / span, 0, 1); fl.Size = UDim2.new(a,0,1,0); kn.Position = UDim2.new(a,0,0.5,0)
+				vl.Text = def.st >= 1 and tostring(math.floor(v + 0.5)) or (string.format("%.2f", v):gsub("0+$",""):gsub("%.$",""))
+				if mod.onChange then pcall(mod.onChange, mod, def) end
+			end
+			bg.InputBegan:Connect(function(inp)
+				if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
+					local function up(p)
+						local w = math.max(1, bg.AbsoluteSize.X)
+						setV(def.a + math.clamp((p.X - bg.AbsolutePosition.X) / w, 0, 1) * (def.b - def.a))
+					end
+					up(inp.Position)
+					local cn
+					cn = inp.Changed:Connect(function()
+						if inp.UserInputState == Enum.UserInputState.Change then up(inp.Position)
+						elseif inp.UserInputState == Enum.UserInputState.End or inp.UserInputState == Enum.UserInputState.Cancel then if cn then cn:Disconnect() end end
+					end)
+				end
+			end)
+		else
+			local bt = Instance.new("TextButton", row); bt.Size = UDim2.new(0,118,0,26); bt.Position = UDim2.new(1,-118,0,5); bt.BackgroundColor3 = Color3.fromRGB(40,40,60); bt.Text = tostring(mod.s[def.k]); bt.TextColor3 = Color3.fromRGB(220,220,255); bt.Font = Enum.Font.GothamBold; bt.TextSize = 11; bt.AutoButtonColor = false; bt.ZIndex = 2004
+			local btc = Instance.new("UICorner", bt); btc.CornerRadius = UDim.new(0,6)
+			bt.Activated:Connect(function()
+				touchUi(); local cur, idx = mod.s[def.k], 1
+				for j, op in ipairs(def.o) do if op == cur then idx = j end end
+				idx = (idx % #def.o) + 1; mod.s[def.k] = def.o[idx]; bt.Text = def.o[idx]
+				if mod.onChange then pcall(mod.onChange, mod, def) end
+			end)
+		end
+	end
+	dim.Activated:Connect(closeSet); xb.Activated:Connect(closeSet)
+	curSet, curDim = g, dim
+	T:Create(g, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {BackgroundTransparency = 0.05}):Play()
+	T:Create(gs, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
 end
 
 for i, cn in ipairs(CATS) do
-    local col = Instance.new("Frame", CS); col.Size = UDim2.new(0,CW,1,-4); col.BackgroundColor3 = Color3.fromRGB(16,16,24); col.BackgroundTransparency = 0.06; col.BorderSizePixel = 0; col.LayoutOrder = i; col.ZIndex = 52
-    local cc = Instance.new("UICorner", col); cc.CornerRadius = UDim.new(0,10); local hd = Instance.new("Frame", col); hd.Size = UDim2.new(1,0,0,28); hd.BackgroundColor3 = Color3.fromRGB(28,28,42); hd.BorderSizePixel = 0; hd.ZIndex = 53
-    local hc = Instance.new("UICorner", hd); hc.CornerRadius = UDim.new(0,10); local ic = Instance.new("TextLabel", hd); ic.Size = UDim2.new(0,18,1,0); ic.Position = UDim2.new(0,5,0,0); ic.BackgroundTransparency = 1; ic.Text = ICONS[cn] or "•"; ic.TextColor3 = getCatColor(cn); ic.Font = Enum.Font.GothamBold; ic.TextSize = 12; ic.ZIndex = 54
-    local nl = Instance.new("TextLabel", hd); nl.Size = UDim2.new(1,-24,1,0); nl.Position = UDim2.new(0,23,0,0); nl.BackgroundTransparency = 1; nl.Text = cn; nl.TextColor3 = Color3.fromRGB(225,225,245); nl.Font = Enum.Font.GothamBold; nl.TextSize = 10; nl.TextXAlignment = Enum.TextXAlignment.Left; nl.ZIndex = 54
-    addThemeUpdater(function() ic.TextColor3 = getCatColor(cn) end); drag(hd)
-    local ls = Instance.new("ScrollingFrame", col); ls.Size = UDim2.new(1,-6,1,-34); ls.Position = UDim2.new(0,3,0,30); ls.BackgroundTransparency = 1; ls.BorderSizePixel = 0; ls.ScrollBarThickness = 2; ls.CanvasSize = UDim2.new(1,0,0,0); ls.AutomaticCanvasSize = Enum.AutomaticSize.Y; ls.ZIndex = 53
-    local ll = Instance.new("UIListLayout", ls); ll.Padding = UDim.new(0,4); ll.SortOrder = Enum.SortOrder.LayoutOrder; local pad = Instance.new("UIPadding", ls); pad.PaddingTop = UDim.new(0,4); pad.PaddingBottom = UDim.new(0,4); pad.PaddingLeft = UDim.new(0,3); pad.PaddingRight = UDim.new(0,3)
-    for j, mod in ipairs(M[cn]) do
-        local row = Instance.new("TextButton", ls); row.Size = UDim2.new(1,-2,0,24); row.BackgroundColor3 = Color3.fromRGB(30,30,44); row.Text = ""; row.AutoButtonColor = false; row.LayoutOrder = j; row.ZIndex = 54
-        local rc = Instance.new("UICorner", row); rc.CornerRadius = UDim.new(0,6); local rs = Instance.new("UIStroke", row); rs.Color = getCatColor(cn); rs.Transparency = 1; rs.Thickness = 1.5
-        local rl = Instance.new("TextLabel", row); rl.Size = UDim2.new(1,-26,1,0); rl.Position = UDim2.new(0,6,0,0); rl.BackgroundTransparency = 1; rl.Text = (mod.aggressive and "⚠ " or "") .. mod.name; rl.TextColor3 = Color3.fromRGB(190,190,205); rl.Font = Enum.Font.Gotham; rl.TextSize = 9; rl.TextXAlignment = Enum.TextXAlignment.Left; rl.TextTruncate = Enum.TextTruncate.AtEnd; rl.ZIndex = 55
-        local guard = 0
-        if #mod.defs > 0 then
-            local gr = Instance.new("TextButton", row); gr.Size = UDim2.new(0,18,0,18); gr.Position = UDim2.new(1,-20,0.5,-9); gr.BackgroundTransparency = 1; gr.Text = "⚙"; gr.TextColor3 = Color3.fromRGB(110,110,130); gr.Font = Enum.Font.GothamBold; gr.TextSize = 11; gr.AutoButtonColor = false; gr.ZIndex = 56
-            gr.Activated:Connect(function() guard = tick(); openSet(mod) end)
-        else
-            local ar = Instance.new("TextLabel", row); ar.Size = UDim2.new(0,12,1,0); ar.Position = UDim2.new(1,-14,0,0); ar.BackgroundTransparency = 1; ar.Text = ">"; ar.TextColor3 = Color3.fromRGB(110,110,130); ar.Font = Enum.Font.GothamBold; ar.TextSize = 9; ar.ZIndex = 55
-        end
-        local function rf()
-            local catC = getCatColor(cn); local offBg = Color3.fromRGB(30,30,44); local onBg = offBg:Lerp(catC, 0.38); local offT = Color3.fromRGB(190,190,205)
-            rs.Color = catC; T:Create(row, TweenInfo.new(0.15), {BackgroundColor3 = mod.on and onBg or offBg}):Play(); T:Create(rs, TweenInfo.new(0.15), {Transparency = mod.on and 0.12 or 1}):Play(); T:Create(rl, TweenInfo.new(0.15), {TextColor3 = mod.on and Color3.new(1,1,1) or offT}):Play()
-        end
-        addThemeUpdater(rf); row.Activated:Connect(function() if tick() - guard < 0.2 then return end; tog(mod); rf() end); mod.r = rf
-    end
+	local col = Instance.new("Frame", CS); col.Size = UDim2.new(0,CW,1,-4); col.BackgroundColor3 = Color3.fromRGB(16,16,24); col.BackgroundTransparency = 0.06; col.BorderSizePixel = 0; col.LayoutOrder = i; col.ZIndex = 52
+	local cc = Instance.new("UICorner", col); cc.CornerRadius = UDim.new(0,10); local hd = Instance.new("Frame", col); hd.Size = UDim2.new(1,0,0,28); hd.BackgroundColor3 = Color3.fromRGB(28,28,42); hd.BorderSizePixel = 0; hd.ZIndex = 53
+	local hc = Instance.new("UICorner", hd); hc.CornerRadius = UDim.new(0,10); local ic = Instance.new("TextLabel", hd); ic.Size = UDim2.new(0,18,1,0); ic.Position = UDim2.new(0,5,0,0); ic.BackgroundTransparency = 1; ic.Text = ICONS[cn] or "•"; ic.TextColor3 = getCatColor(cn); ic.Font = Enum.Font.GothamBold; ic.TextSize = 12; ic.ZIndex = 54
+	local nl = Instance.new("TextLabel", hd); nl.Size = UDim2.new(1,-24,1,0); nl.Position = UDim2.new(0,23,0,0); nl.BackgroundTransparency = 1; nl.Text = cn; nl.TextColor3 = Color3.fromRGB(225,225,245); nl.Font = Enum.Font.GothamBold; nl.TextSize = 10; nl.TextXAlignment = Enum.TextXAlignment.Left; nl.ZIndex = 54
+	addThemeUpdater(function() ic.TextColor3 = getCatColor(cn) end); drag(hd)
+	local ls = Instance.new("ScrollingFrame", col); ls.Size = UDim2.new(1,-6,1,-34); ls.Position = UDim2.new(0,3,0,30); ls.BackgroundTransparency = 1; ls.BorderSizePixel = 0; ls.ScrollBarThickness = 2; ls.CanvasSize = UDim2.new(1,0,0,0); ls.AutomaticCanvasSize = Enum.AutomaticSize.Y; ls.ZIndex = 53
+	local ll = Instance.new("UIListLayout", ls); ll.Padding = UDim.new(0,4); ll.SortOrder = Enum.SortOrder.LayoutOrder; local pad = Instance.new("UIPadding", ls); pad.PaddingTop = UDim.new(0,4); pad.PaddingBottom = UDim.new(0,4); pad.PaddingLeft = UDim.new(0,3); pad.PaddingRight = UDim.new(0,3)
+	for j, mod in ipairs(M[cn]) do
+		local row = Instance.new("TextButton", ls); row.Size = UDim2.new(1,-2,0,24); row.BackgroundColor3 = Color3.fromRGB(30,30,44); row.Text = ""; row.AutoButtonColor = false; row.LayoutOrder = j; row.ZIndex = 54
+		local rc = Instance.new("UICorner", row); rc.CornerRadius = UDim.new(0,6); local rs = Instance.new("UIStroke", row); rs.Color = getCatColor(cn); rs.Transparency = 1; rs.Thickness = 1.5
+		local rl = Instance.new("TextLabel", row); rl.Size = UDim2.new(1,-26,1,0); rl.Position = UDim2.new(0,6,0,0); rl.BackgroundTransparency = 1; rl.Text = (mod.aggressive and "⚠ " or "") .. mod.name; rl.TextColor3 = Color3.fromRGB(190,190,205); rl.Font = Enum.Font.Gotham; rl.TextSize = 9; rl.TextXAlignment = Enum.TextXAlignment.Left; rl.TextTruncate = Enum.TextTruncate.AtEnd; rl.ZIndex = 55
+		local guard = 0
+		if #mod.defs > 0 then
+			local gr = Instance.new("TextButton", row); gr.Size = UDim2.new(0,18,0,18); gr.Position = UDim2.new(1,-20,0.5,-9); gr.BackgroundTransparency = 1; gr.Text = "⚙"; gr.TextColor3 = Color3.fromRGB(110,110,130); gr.Font = Enum.Font.GothamBold; gr.TextSize = 11; gr.AutoButtonColor = false; gr.ZIndex = 56
+			gr.Activated:Connect(function() guard = tick(); openSet(mod) end)
+		else
+			local ar = Instance.new("TextLabel", row); ar.Size = UDim2.new(0,12,1,0); ar.Position = UDim2.new(1,-14,0,0); ar.BackgroundTransparency = 1; ar.Text = ">"; ar.TextColor3 = Color3.fromRGB(110,110,130); ar.Font = Enum.Font.GothamBold; ar.TextSize = 9; ar.ZIndex = 55
+		end
+		local function rf()
+			local catC = getCatColor(cn); local offBg = Color3.fromRGB(30,30,44); local onBg = offBg:Lerp(catC, 0.38); local offT = Color3.fromRGB(190,190,205)
+			rs.Color = catC; T:Create(row, TweenInfo.new(0.15), {BackgroundColor3 = mod.on and onBg or offBg}):Play(); T:Create(rs, TweenInfo.new(0.15), {Transparency = mod.on and 0.12 or 1}):Play(); T:Create(rl, TweenInfo.new(0.15), {TextColor3 = mod.on and Color3.new(1,1,1) or offT}):Play()
+		end
+		addThemeUpdater(rf); row.Activated:Connect(function() if tick() - guard < 0.2 then return end; tog(mod); rf() end); mod.r = rf
+	end
 end
 
 local open = false
 local function vis(v)
-    if v then touchUi(); Main.Visible = true; MS.Scale = 0.85; T:Create(MS, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
-    else local tw = T:Create(MS, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = 0.85}); tw:Play(); tw.Completed:Connect(function() if not open then Main.Visible = false end end) end
+	if v then
+		touchUi(); Main.Visible = true; MS.Scale = 0.85
+		T:Create(MS, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+	else
+		closeSet()
+		local tw = T:Create(MS, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = 0.85})
+		tw:Play()
+		tw.Completed:Connect(function() if not open then Main.Visible = false end end)
+	end
 end
 local function flip() open = not open; vis(open) end
 
 task.spawn(function()
-    while SG.Parent do
-        if open and Stealth.autoHideSec > 0 and (tick() - lastUiTouch) >= Stealth.autoHideSec and not curSet then
-            open = false; vis(false)
-        end
-        task.wait(0.5)
-    end
+	while alive and SG.Parent do
+		if open and Stealth.autoHideSec > 0 and (tick() - lastUiTouch) >= Stealth.autoHideSec then
+			open = false; vis(false)
+		end
+		task.wait(0.5)
+	end
 end)
 
 local TB = Instance.new("TextButton", SG); TB.Name = rndName("T"); TB.Size = UDim2.new(0,54,0,54); TB.Position = UDim2.new(0,14,1,-70); TB.BackgroundColor3 = getAccent(); TB.Text = "Δ"; TB.TextColor3 = Color3.new(1,1,1); TB.Font = Enum.Font.GothamBold; TB.TextSize = 24; TB.AutoButtonColor = false; TB.ZIndex = 10000
@@ -925,17 +975,31 @@ ToggleButtonRef = TB; setToggleSize(uiMod.s.BtnSize)
 addThemeUpdater(function() local a = getAccent(); TB.BackgroundColor3 = a; tg.Color = ColorSequence.new(a:Lerp(Color3.new(1,1,1),0.2), a:Lerp(Color3.new(0,0,0),0.2)) end)
 
 local lastD = 0
-TB.InputBegan:Connect(function(inp) if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then touchUi(); local sm, sp = inp.Position, TB.Position; inp.Changed:Connect(function() if inp.UserInputState == Enum.UserInputState.Change then local d = inp.Position - sm; if d.Magnitude > 10 then lastD = tick(); TB.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y) end end) end end)
+TB.InputBegan:Connect(function(inp)
+	if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
+		touchUi(); local sm, sp = inp.Position, TB.Position; local cn
+		cn = inp.Changed:Connect(function()
+			if inp.UserInputState == Enum.UserInputState.Change then
+				local d = inp.Position - sm
+				if d.Magnitude > 10 then lastD = tick(); TB.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y) end
+			elseif inp.UserInputState == Enum.UserInputState.End or inp.UserInputState == Enum.UserInputState.Cancel then
+				if cn then cn:Disconnect() end
+			end
+		end)
+	end
+end)
 TB.Activated:Connect(function() if tick() - lastD < 0.2 then return end; local sz = uiMod.s.BtnSize; T:Create(TB, TweenInfo.new(0.07), {Size = UDim2.new(0,sz-8,0,sz-8)}):Play(); task.delay(0.07, function() T:Create(TB, TweenInfo.new(0.14, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.new(0,sz,0,sz)}):Play() end); flip() end)
 U.InputBegan:Connect(function(i, gp) if not gp and i.KeyCode == Enum.KeyCode.RightShift then flip() end end)
 
 SG.Destroying:Connect(function()
-    local env = (type(shared) == "table" and shared) or (type(_G) == "table" and _G) or nil
-    if env and env._UGUI_SG == SG then env._UGUI_SG = nil end
-    panicOff()
-    if charConn then charConn:Disconnect() end
-    if focusConn1 then focusConn1:Disconnect() end
-    if focusConn2 then focusConn2:Disconnect() end
+	alive = false
+	closeSet()
+	local env = getEnv()
+	if env and env._UGUI_SG == SG then env._UGUI_SG = nil end
+	panicOff()
+	if charConn then charConn:Disconnect() end
+	if focusConn1 then focusConn1:Disconnect() end
+	if focusConn2 then focusConn2:Disconnect() end
 end)
 applyTheme(uiMod.s.Theme); applyHudColor(uiMod.s.HUDColor)
 print("[U_GUI v8.5 Clean] OK")

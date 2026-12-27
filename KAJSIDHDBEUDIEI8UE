@@ -1061,8 +1061,11 @@ local HUD_COLORS = {
 	Pink = Color3.fromRGB(255, 140, 220),
 }
 local HUD_NAMES = { "White", "Cyan", "Green", "Yellow", "Red", "Pink" }
+local VISUAL_COLOR_NAMES = { "Theme", "White", "Cyan", "Green", "Yellow", "Red", "Pink" }
 
 local CurrentTheme, CurrentHud = "Blue", "White"
+local CurrentVisualColor, CurrentTracerColor = "Theme", "Theme"
+
 local function getTheme()
 	return THEMES[CurrentTheme] or THEMES.Blue
 end
@@ -1072,6 +1075,21 @@ end
 local function getCatColor(cat)
 	local t = getTheme()
 	return t[cat] or t.Accent
+end
+local function resolveColor(name)
+	if name == "Theme" or not name then
+		return getAccent()
+	end
+	return HUD_COLORS[name] or getAccent()
+end
+local function getVisualColor()
+	return resolveColor(CurrentVisualColor)
+end
+local function getTracerColor()
+	if CurrentTracerColor == "Theme" then
+		return getVisualColor()
+	end
+	return resolveColor(CurrentTracerColor)
 end
 
 local themeUpdaters = {}
@@ -1112,6 +1130,22 @@ local function applyHudColor(name)
 		else
 			table.remove(hudLabels, i)
 		end
+	end
+end
+
+local visualUpdaters = {}
+local function addVisualUpdater(fn)
+	table.insert(visualUpdaters, fn)
+end
+local function applyVisualColors(visName, trName)
+	if visName then
+		CurrentVisualColor = visName
+	end
+	if trName then
+		CurrentTracerColor = trName
+	end
+	for _, fn in ipairs(visualUpdaters) do
+		pcall(fn)
 	end
 end
 
@@ -1517,34 +1551,133 @@ add("Combat", "AutoClick", {
 end, { aggressive = true })
 
 add("Combat", "AimAssist", {
-	num("Range", "Дистанция", 20, 300, 100, 5),
-	num("Smooth", "Плавность", 0.05, 0.4, 0.14, 0.01),
+	num("FOV", "Радиус круга", 30, 320, 120, 5),
+	num("Range", "Дистанция", 20, 400, 180, 5),
+	num("Smooth", "Плавность", 0.05, 0.9, 0.25, 0.02),
+	sel("Circle", "Показывать круг", { "On", "Off" }, "On"),
+	sel("Spin", "Spin (корпус)", { "Off", "On" }, "Off"),
+	num("SpinSpeed", "Скорость спина", 2, 45, 18, 1),
+	sel("SkipFriends", "Не трогать друзей", { "On", "Off" }, "On"),
+	sel("SkipTeam", "Не трогать команду", { "On", "Off" }, "On"),
 }, function(m)
-	local nextT = 0
-	return addSched("render", function()
-		if not canAct() or tick() < nextT then
+	local ring = Guard.trackInstance(Instance.new("Frame", SG), "visual")
+	ring.Name = rndName("FOV")
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Position = UDim2.new(0.5, 0, 0.5, 0)
+	ring.BackgroundTransparency = 1
+	ring.ZIndex = 20
+	ring.Visible = (m.s.Circle == "On")
+	local rCorner = Instance.new("UICorner", ring)
+	rCorner.CornerRadius = UDim.new(1, 0)
+	local rStroke = Instance.new("UIStroke", ring)
+	rStroke.Color = getVisualColor()
+	rStroke.Thickness = 1.6
+	rStroke.Transparency = 0.2
+
+	local function syncRing()
+		if not ring or not ring.Parent then
 			return
 		end
-		local cam, h = W.CurrentCamera, hrp()
-		if cam and h then
-			local best, bd = nil, m.s.Range
-			for _, p in ipairs(P:GetPlayers()) do
-				if p ~= LP and p.Character then
-					local hd = p.Character:FindFirstChild("Head")
-					if hd then
-						local d = (hd.Position - h.Position).Magnitude
-						if d < bd then
-							best, bd = hd, d
+		local diam = math.max(20, (m.s.FOV or 120) * 2)
+		ring.Size = UDim2.new(0, diam, 0, diam)
+		ring.Visible = (m.s.Circle == "On")
+		rStroke.Color = getVisualColor()
+	end
+	syncRing()
+
+	local spinAngle = 0
+	local lastSpin = os.clock()
+	local savedAutoRotate = nil
+
+	local function findBestInFov(cam, h, skipFriends, skipTeam)
+		local vp = cam.ViewportSize
+		local ctr = Vector2.new(vp.X * 0.5, vp.Y * 0.5)
+		local maxR = m.s.FOV or 120
+		local bestPart, bestScore = nil, math.huge
+		for _, p in ipairs(P:GetPlayers()) do
+			if p ~= LP and p.Character then
+				if (skipFriends and isFriend(p)) or (skipTeam and isSameTeam(p)) then
+					continue
+				end
+				local ch = p.Character
+				local hm = ch:FindFirstChildOfClass("Humanoid")
+				local part = ch:FindFirstChild("Head") or ch:FindFirstChild("HumanoidRootPart")
+				if hm and hm.Health > 0 and part then
+					local dist3D = (part.Position - h.Position).Magnitude
+					if dist3D <= (m.s.Range or 180) then
+						local sp, onScreen = cam:WorldToViewportPoint(part.Position)
+						if onScreen and sp.Z > 0 then
+							local dist2D = (Vector2.new(sp.X, sp.Y) - ctr).Magnitude
+							if dist2D <= maxR and dist2D < bestScore then
+								bestScore = dist2D
+								bestPart = part
+							end
 						end
 					end
 				end
 			end
-			if best then
-				cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(cam.CFrame.Position, best.Position), 0.3)
-			end
 		end
-		nextT = tick() + waitJ(m.s.Smooth)
+		return bestPart
+	end
+
+	local disRender = addSched("render", function()
+		syncRing()
+		if not canAct() then
+			return
+		end
+		local cam, h = W.CurrentCamera, hrp()
+		if not cam or not h then
+			return
+		end
+		local target = findBestInFov(cam, h, m.s.SkipFriends == "On", m.s.SkipTeam == "On")
+		if target then
+			local alpha = math.clamp(m.s.Smooth or 0.25, 0.02, 1)
+			local desired = CFrame.lookAt(cam.CFrame.Position, target.Position)
+			cam.CFrame = cam.CFrame:Lerp(desired, alpha)
+		end
 	end)
+
+	local disHeart = addSched("heart", function()
+		local now = os.clock()
+		local dt = math.clamp(now - lastSpin, 0, 0.05)
+		lastSpin = now
+		if m.s.Spin ~= "On" then
+			local hm = hum()
+			if hm and savedAutoRotate ~= nil then
+				hm.AutoRotate = savedAutoRotate
+				savedAutoRotate = nil
+			end
+			return
+		end
+		local h, hm = hrp(), hum()
+		if not h or not hm then
+			return
+		end
+		if savedAutoRotate == nil then
+			savedAutoRotate = hm.AutoRotate
+		end
+		hm.AutoRotate = false
+		spinAngle = (spinAngle + (m.s.SpinSpeed or 18) * dt * 10) % 360
+		local pos = h.Position
+		h.CFrame = CFrame.new(pos) * CFrame.Angles(0, math.rad(spinAngle), 0)
+	end)
+
+	return function()
+		disRender()
+		disHeart()
+		local hm = hum()
+		if hm and savedAutoRotate ~= nil then
+			pcall(function()
+				hm.AutoRotate = savedAutoRotate
+			end)
+		end
+		savedAutoRotate = nil
+		if ring and ring.Parent then
+			pcall(function()
+				ring:Destroy()
+			end)
+		end
+	end
 end, { aggressive = true })
 
 add("Combat", "HitBox", { num("Size", "Размер", 2, 20, 8) }, function(m)
@@ -1998,7 +2131,17 @@ end, { aggressive = true })
 -- RENDER
 add("Render", "ESP", { num("Tr", "Прозрачность", 0, 1, 0.5, 0.05) }, function(m)
 	local hl = {}
+	local function syncColors()
+		local col = getVisualColor()
+		for _, e in pairs(hl) do
+			if e and e.Parent then
+				e.FillColor = col
+			end
+		end
+	end
+	addVisualUpdater(syncColors)
 	local dis = addSched("heart", function()
+		local col = getVisualColor()
 		for _, p in ipairs(P:GetPlayers()) do
 			if p ~= LP and p.Character then
 				local e = hl[p]
@@ -2008,18 +2151,26 @@ add("Render", "ESP", { num("Tr", "Прозрачность", 0, 1, 0.5, 0.05) },
 					end
 					e = Guard.trackInstance(Instance.new("Highlight", p.Character), "visual")
 					e.Adornee = p.Character
-					e.FillColor = Color3.fromRGB(255, 0, 0)
+					e.FillColor = col
 					e.OutlineColor = Color3.new(1, 1, 1)
 					e.FillTransparency = m.s.Tr
 					hl[p] = e
-				elseif e.FillTransparency ~= m.s.Tr then
-					e.FillTransparency = m.s.Tr
+				else
+					e.FillColor = col
+					if e.FillTransparency ~= m.s.Tr then
+						e.FillTransparency = m.s.Tr
+					end
 				end
 			end
 		end
 	end)
 	return function()
 		dis()
+		for i = #visualUpdaters, 1, -1 do
+			if visualUpdaters[i] == syncColors then
+				table.remove(visualUpdaters, i)
+			end
+		end
 		for _, e in pairs(hl) do
 			if e then
 				e:Destroy()
@@ -2030,7 +2181,18 @@ add("Render", "ESP", { num("Tr", "Прозрачность", 0, 1, 0.5, 0.05) },
 end)
 add("Render", "Arrows", nil, function()
 	local gs = {}
+	local function syncColors()
+		local col = getVisualColor()
+		for _, g in pairs(gs) do
+			local l = g and g:FindFirstChildOfClass("TextLabel")
+			if l then
+				l.TextColor3 = col
+			end
+		end
+	end
+	addVisualUpdater(syncColors)
 	local dis = addSched("heart", function()
+		local col = getVisualColor()
 		for _, p in ipairs(P:GetPlayers()) do
 			if p ~= LP and p.Character then
 				local hd = p.Character:FindFirstChild("Head")
@@ -2048,11 +2210,16 @@ add("Render", "Arrows", nil, function()
 						l.Size = UDim2.new(1, 0, 1, 0)
 						l.BackgroundTransparency = 1
 						l.Text = "▼"
-						l.TextColor3 = Color3.fromRGB(255, 60, 60)
+						l.TextColor3 = col
 						l.TextStrokeTransparency = 0
 						l.Font = Enum.Font.GothamBold
 						l.TextSize = 20
 						gs[p] = g
+					else
+						local l = g:FindFirstChildOfClass("TextLabel")
+						if l then
+							l.TextColor3 = col
+						end
 					end
 				end
 			end
@@ -2060,6 +2227,11 @@ add("Render", "Arrows", nil, function()
 	end)
 	return function()
 		dis()
+		for i = #visualUpdaters, 1, -1 do
+			if visualUpdaters[i] == syncColors then
+				table.remove(visualUpdaters, i)
+			end
+		end
 		for _, g in pairs(gs) do
 			if g then
 				g:Destroy()
@@ -2070,6 +2242,15 @@ add("Render", "Arrows", nil, function()
 end)
 add("Render", "Tracers", { num("Th", "Толщина", 1, 5, 2) }, function(m)
 	local ls = {}
+	local function syncColors()
+		local col = getTracerColor()
+		for _, ln in pairs(ls) do
+			if ln and ln.Parent then
+				ln.BackgroundColor3 = col
+			end
+		end
+	end
+	addVisualUpdater(syncColors)
 	local dis = addSched("render", function()
 		local cam = W.CurrentCamera
 		if not cam then
@@ -2077,6 +2258,7 @@ add("Render", "Tracers", { num("Th", "Толщина", 1, 5, 2) }, function(m)
 		end
 		local vp = cam.ViewportSize
 		local o = Vector2.new(vp.X / 2, vp.Y)
+		local col = getTracerColor()
 		for _, p in ipairs(P:GetPlayers()) do
 			if p ~= LP and p.Character then
 				local hd = p.Character:FindFirstChild("Head")
@@ -2085,11 +2267,13 @@ add("Render", "Tracers", { num("Th", "Толщина", 1, 5, 2) }, function(m)
 					local ln = ls[p]
 					if not ln then
 						ln = Guard.trackInstance(Instance.new("Frame", SG), "visual")
-						ln.BackgroundColor3 = Color3.fromRGB(255, 70, 70)
+						ln.BackgroundColor3 = col
 						ln.BorderSizePixel = 0
 						ln.AnchorPoint = Vector2.new(0.5, 0.5)
 						ln.ZIndex = 5
 						ls[p] = ln
+					else
+						ln.BackgroundColor3 = col
 					end
 					if on then
 						local tg = Vector2.new(sp.X, sp.Y)
@@ -2107,6 +2291,11 @@ add("Render", "Tracers", { num("Th", "Толщина", 1, 5, 2) }, function(m)
 	end)
 	return function()
 		dis()
+		for i = #visualUpdaters, 1, -1 do
+			if visualUpdaters[i] == syncColors then
+				table.remove(visualUpdaters, i)
+			end
+		end
 		for _, l in pairs(ls) do
 			if l then
 				l:Destroy()
@@ -2180,22 +2369,29 @@ add("Render", "Crosshair", nil, function()
 	local a = Guard.trackInstance(Instance.new("Frame", SG), "visual")
 	a.Size = UDim2.new(0, 2, 0, 18)
 	a.Position = UDim2.new(0.5, -1, 0.5, -9)
-	a.BackgroundColor3 = Color3.new(1, 1, 1)
+	a.BackgroundColor3 = getVisualColor()
 	a.BorderSizePixel = 0
 	a.ZIndex = 7
 	local b = Guard.trackInstance(Instance.new("Frame", SG), "visual")
 	b.Size = UDim2.new(0, 18, 0, 2)
 	b.Position = UDim2.new(0.5, -9, 0.5, -1)
-	b.BackgroundColor3 = Color3.new(1, 1, 1)
+	b.BackgroundColor3 = getVisualColor()
 	b.BorderSizePixel = 0
 	b.ZIndex = 7
+	local function syncColors()
+		local col = getVisualColor()
+		if a.Parent then a.BackgroundColor3 = col end
+		if b.Parent then b.BackgroundColor3 = col end
+	end
+	addVisualUpdater(syncColors)
 	return function()
-		if a.Parent then
-			a:Destroy()
+		for i = #visualUpdaters, 1, -1 do
+			if visualUpdaters[i] == syncColors then
+				table.remove(visualUpdaters, i)
+			end
 		end
-		if b.Parent then
-			b:Destroy()
-		end
+		if a.Parent then a:Destroy() end
+		if b.Parent then b:Destroy() end
 	end
 end)
 add("Render", "ExtraTab", nil, function()
@@ -2553,6 +2749,7 @@ add("Misc", "FlingAll", {
 				local nextSingle = near(1000, skipFriends, skipTeam)
 				if nextSingle then
 					targets[1] = nextSingle
+					idx = 1
 					switchAt = now + math.max(0.15, m.s.Hold)
 					return
 				end
@@ -2813,11 +3010,14 @@ end)
 
 local uiMod = add("Misc", "UISettings", {
 	sel("Theme", "Цвет меню", THEME_NAMES, "Blue"),
+	sel("VisualColor", "Цвет визуалов", VISUAL_COLOR_NAMES, "Theme"),
+	sel("TracerColor", "Цвет трекеров", VISUAL_COLOR_NAMES, "Theme"),
 	sel("HUDColor", "Цвет FPS/HUD", HUD_NAMES, "White"),
 	num("BtnSize", "Размер кнопки", 44, 90, 54, 2),
 	num("AutoHide", "Авто-скрытие (с)", 0, 60, 0, 5),
 }, function(m)
 	applyTheme(m.s.Theme)
+	applyVisualColors(m.s.VisualColor, m.s.TracerColor)
 	applyHudColor(m.s.HUDColor)
 	setToggleSize(m.s.BtnSize)
 	Stealth.autoHideSec = m.s.AutoHide
@@ -2826,6 +3026,9 @@ end, {
 	onChange = function(m, def)
 		if def.k == "Theme" then
 			applyTheme(m.s.Theme)
+			applyVisualColors(m.s.VisualColor, m.s.TracerColor)
+		elseif def.k == "VisualColor" or def.k == "TracerColor" then
+			applyVisualColors(m.s.VisualColor, m.s.TracerColor)
 		elseif def.k == "HUDColor" then
 			applyHudColor(m.s.HUDColor)
 		elseif def.k == "BtnSize" then
@@ -3514,5 +3717,6 @@ SG.Destroying:Connect(function()
 	Guard.purgeInstances()
 end)
 applyTheme(uiMod.s.Theme)
+applyVisualColors(uiMod.s.VisualColor, uiMod.s.TracerColor)
 applyHudColor(uiMod.s.HUDColor)
 print("[U_GUI v8.9.7 Clean] OK")

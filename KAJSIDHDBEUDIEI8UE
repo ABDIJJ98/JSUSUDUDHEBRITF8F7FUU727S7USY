@@ -1,4 +1,4 @@
--- UNIVERSAL CLICKGUI v8.9.1 CLEAN
+-- UNIVERSAL CLICKGUI v8.9.2 CLEAN
 local P = game:GetService("Players")
 local R = game:GetService("RunService")
 local U = game:GetService("UserInputService")
@@ -11,9 +11,8 @@ local TP = game:GetService("TeleportService")
 local LP = P.LocalPlayer
 
 local function clearTbl(tbl)
-	if type(tbl) ~= "table" then return end
-	if type(table.clear) == "function" then
-		pcall(table.clear, tbl)
+	if type(tbl) ~= "table" then
+		return
 	end
 	for k in pairs(tbl) do
 		tbl[k] = nil
@@ -41,12 +40,21 @@ local function cleanupOldGUIs(parent)
 		env._UGUI_SG = nil
 		env._UGUI_GUARD = nil
 		pcall(function()
-			if typeof(prev) == "Instance" and prev.Parent then prev:Destroy() end
+			if typeof(prev) == "Instance" and prev.Parent then
+				prev:Destroy()
+			end
 		end)
 	end
-	for _, n in ipairs({"U_GUI_v891","U_GUI_v89","U_GUI_v88","U_GUI_v87","U_GUI_v8","U_GUI_v7","U_GUI_v61","U_GUI_v6","UniversalClickGUI_Mobile4"}) do
+	local names = {
+		"U_GUI_v892", "U_GUI_v891", "U_GUI_v89", "U_GUI_v88",
+		"U_GUI_v87", "U_GUI_v8", "U_GUI_v7", "U_GUI_v61",
+		"U_GUI_v6", "UniversalClickGUI_Mobile4",
+	}
+	for _, n in ipairs(names) do
 		local o = parent:FindFirstChild(n)
-		if o then pcall(function() o:Destroy() end) end
+		if o then
+			pcall(function() o:Destroy() end)
+		end
 	end
 	for _, child in ipairs(parent:GetChildren()) do
 		if child:IsA("ScreenGui") and child:GetAttribute(GUI_ATTR) == GUI_ATTR_VAL then
@@ -62,9 +70,14 @@ local objUids = setmetatable({}, {__mode = "k"})
 local function uidOf(obj)
 	if not obj then return "nil" end
 	local id = objUids[obj]
-	if not id then uidSeq += 1; id = uidSeq; objUids[obj] = id end
+	if not id then
+		uidSeq += 1
+		id = uidSeq
+		objUids[obj] = id
+	end
 	return tostring(id)
 end
+
 local function rndName(prefix)
 	return (prefix or "X") .. "_" .. tostring(math.random(100000, 999999))
 end
@@ -81,17 +94,34 @@ SG.Parent = G
 local alive = true
 
 local function char() return LP.Character end
-local function hrp() local c = char(); return c and c:FindFirstChild("HumanoidRootPart") end
-local function hum() local c = char(); return c and c:FindFirstChildOfClass("Humanoid") end
+local function hrp()
+	local c = char()
+	return c and c:FindFirstChild("HumanoidRootPart")
+end
+local function hum()
+	local c = char()
+	return c and c:FindFirstChildOfClass("Humanoid")
+end
 
 local SafeMode = {
-	enabled = true, maxSpeed = 60, maxJump = 150, minGravity = 120,
-	maxHitbox = 8, maxBlink = 25, maxFlight = 70, maxStrafe = 40,
+	enabled = true,
+	maxSpeed = 60,
+	maxJump = 150,
+	minGravity = 120,
+	maxHitbox = 8,
+	maxBlink = 25,
+	maxFlight = 70,
+	maxStrafe = 40,
 }
 
-local Stealth = {jitter = 0.2, maxPing = 350, pauseOnChat = true, minClickGap = 0.12, autoHideSec = 0}
+local Stealth = {
+	jitter = 0.2,
+	maxPing = 350,
+	pauseOnChat = true,
+	minClickGap = 0.12,
+	autoHideSec = 0,
+}
 
--- GUARD v8.9.1
 local Guard = {
 	profile = "Balanced",
 	frameBudgetSec = 0.004,
@@ -144,7 +174,9 @@ end
 function Guard.purgeInstances(filterTag)
 	for inst, tag in pairs(Guard.instances) do
 		if not filterTag or tag == filterTag then
-			if inst and inst.Parent then pcall(function() inst:Destroy() end) end
+			if inst and inst.Parent then
+				pcall(function() inst:Destroy() end)
+			end
 			Guard.instances[inst] = nil
 		end
 	end
@@ -157,7 +189,7 @@ function Guard.logSelf(tag, msg)
 		table.remove(Guard.selfLogs, 1)
 	end
 	if Guard.isProtectionActive() then
-		warn("[v8.9.1:" .. entry.tag .. "] " .. entry.msg)
+		warn("[v8.9.2:" .. entry.tag .. "] " .. entry.msg)
 	end
 end
 
@@ -242,7 +274,7 @@ function Guard.gcDeadRefs()
 		else
 			local expired = {}
 			for ownerKey, exp in pairs(entry.expires) do
-				if exp and now > exp then expired[#expired + 1] = ownerKey end
+				if exp and now > exp then table.insert(expired, ownerKey) end
 			end
 			for _, ownerKey in ipairs(expired) do
 				entry.refs[ownerKey] = nil
@@ -250,9 +282,7 @@ function Guard.gcDeadRefs()
 			end
 			local hasRef = false
 			for _ in pairs(entry.refs) do hasRef = true; break end
-			if not hasRef then
-				Guard.snapshots[key] = nil
-			end
+			if not hasRef then Guard.snapshots[key] = nil end
 		end
 	end
 	for ch, bucket in pairs(Guard.burstWindow) do
@@ -283,10 +313,8 @@ function Guard.release(owner, obj, prop)
 	local ownerKey = owner or "anon"
 	entry.refs[ownerKey] = nil
 	entry.expires[ownerKey] = nil
-
 	local nextVal, hasRef = nil, false
 	for _, v in pairs(entry.refs) do nextVal = v; hasRef = true; break end
-
 	if hasRef then
 		entry.lastApplied = nextVal
 		if entry.obj and entry.obj.Parent then pcall(function() entry.obj[entry.prop] = nextVal end) end
@@ -299,7 +327,7 @@ end
 function Guard.releaseOwner(owner)
 	local keys = {}
 	for k, entry in pairs(Guard.snapshots) do
-		if entry.refs[owner] ~= nil then keys[#keys + 1] = k end
+		if entry.refs[owner] ~= nil then table.insert(keys, k) end
 	end
 	for _, k in ipairs(keys) do
 		local entry = Guard.snapshots[k]
@@ -338,7 +366,7 @@ function Guard.purgeCharacterSnapshots()
 			if not ok or not inside then dead = true end
 		end
 		if dead or entry.prop == "WalkSpeed" or entry.prop == "JumpPower" then
-			keys[#keys + 1] = k
+			table.insert(keys, k)
 		end
 	end
 	for _, k in ipairs(keys) do Guard.snapshots[k] = nil end
@@ -356,7 +384,7 @@ function Guard.auditState(modulesTable)
 			end
 		end
 	end
-	local snapCount = 0
+	local snapCount, connCount, instCount = 0, 0, 0
 	for key, entry in pairs(Guard.snapshots) do
 		snapCount += 1
 		local hasRef = false
@@ -364,12 +392,10 @@ function Guard.auditState(modulesTable)
 		if not hasRef then table.insert(issues, "empty_refs:" .. key) end
 		if not entry.obj or not entry.obj.Parent then table.insert(issues, "dead_obj:" .. tostring(entry.prop)) end
 	end
-	local connCount = 0
 	for conn in pairs(Guard.conns) do
 		connCount += 1
 		if not conn.Connected then table.insert(issues, "disconnected_conn") end
 	end
-	local instCount = 0
 	for inst in pairs(Guard.instances) do
 		if inst and inst.Parent then instCount += 1 else Guard.instances[inst] = nil end
 	end
@@ -396,17 +422,17 @@ local function say(t)
 	lastSay = tick()
 	local l = Instance.new("TextLabel", SG)
 	l.Name = rndName("N")
-	l.Size = UDim2.new(0,280,0,32)
-	l.Position = UDim2.new(0.5,-140,0,64)
-	l.BackgroundColor3 = Color3.fromRGB(25,25,40)
+	l.Size = UDim2.new(0, 280, 0, 32)
+	l.Position = UDim2.new(0.5, -140, 0, 64)
+	l.BackgroundColor3 = Color3.fromRGB(25, 25, 40)
 	l.BackgroundTransparency = 0.1
 	l.Text = t
-	l.TextColor3 = Color3.new(1,1,1)
+	l.TextColor3 = Color3.new(1, 1, 1)
 	l.Font = Enum.Font.GothamBold
 	l.TextSize = 12
 	l.ZIndex = 9000
 	local c = Instance.new("UICorner", l)
-	c.CornerRadius = UDim.new(0,8)
+	c.CornerRadius = UDim.new(0, 8)
 	Guard.trackInstance(l, "notify")
 	task.delay(1.6, function()
 		if not l.Parent then return end
@@ -420,7 +446,8 @@ local function say(t)
 end
 
 local function near(d)
-	local h = hrp(); if not h then return nil end
+	local h = hrp()
+	if not h then return nil end
 	local best, bestD = nil, d or 100
 	for _, p in ipairs(P:GetPlayers()) do
 		if p ~= LP and p.Character then
@@ -436,18 +463,16 @@ local function near(d)
 end
 
 local winFocused = true
-local focusConn1 = Guard.trackConn(U.WindowFocused:Connect(function() winFocused = true end), "lifecycle")
-local focusConn2 = Guard.trackConn(U.WindowFocusReleased:Connect(function() winFocused = false end), "lifecycle")
+Guard.trackConn(U.WindowFocused:Connect(function() winFocused = true end), "lifecycle")
+Guard.trackConn(U.WindowFocusReleased:Connect(function() winFocused = false end), "lifecycle")
 
 local lastClickT, lastUiTouch = 0, tick()
 local function touchUi() lastUiTouch = tick() end
 
 local function safeClick()
-	if SafeMode.enabled then
-		if tick() - lastClickT < Stealth.minClickGap then return end
-	end
+	if SafeMode.enabled and tick() - lastClickT < Stealth.minClickGap then return end
 	lastClickT = tick()
-	pcall(function() V:ClickButton1(Vector2.new(0,0)) end)
+	pcall(function() V:ClickButton1(Vector2.new(0, 0)) end)
 end
 
 local function waitJ(base)
@@ -470,15 +495,19 @@ end
 local Sched = {heart = {}, stepped = {}, render = {}}
 local schedConn = nil
 local errLog = {}
+
 local function logErr(tag, err)
 	local now = tick()
 	if (errLog[tag] or 0) + 5 > now then return end
 	errLog[tag] = now
 	Guard.logSelf("sched:" .. tag, tostring(err))
 end
+
 local function runQueue(kind, queue)
 	local snap = {}
-	for entry, fn in pairs(queue) do snap[#snap + 1] = {entry, fn} end
+	for entry, fn in pairs(queue) do
+		table.insert(snap, {entry, fn})
+	end
 	local t0 = os.clock()
 	local useBudget = Guard.isProtectionActive()
 	for i = 1, #snap do
@@ -493,6 +522,7 @@ local function runQueue(kind, queue)
 		end
 	end
 end
+
 local function schedStart()
 	if schedConn then return end
 	local lastVerify = 0
@@ -506,10 +536,18 @@ local function schedStart()
 		end
 	end), "sched")
 end
+
 local function schedStop()
-	if schedConn then pcall(function() schedConn:Disconnect() end); Guard.conns[schedConn] = nil; schedConn = nil end
-	clearTbl(Sched.heart); clearTbl(Sched.stepped); clearTbl(Sched.render)
+	if schedConn then
+		pcall(function() schedConn:Disconnect() end)
+		Guard.conns[schedConn] = nil
+		schedConn = nil
+	end
+	clearTbl(Sched.heart)
+	clearTbl(Sched.stepped)
+	clearTbl(Sched.render)
 end
+
 local currentModName = "anon"
 local function addSched(kind, fn)
 	local token = {name = currentModName}
@@ -521,35 +559,27 @@ end
 local function setProp(key, obj, prop, value, ttlSec)
 	Guard.acquire(key, obj, prop, value, ttlSec)
 end
+
 local function restoreProp(key, obj)
 	if obj then
-		Guard.release(key, obj, "WalkSpeed")
-		Guard.release(key, obj, "JumpPower")
-		Guard.release(key, obj, "Gravity")
-		Guard.release(key, obj, "Brightness")
-		Guard.release(key, obj, "Ambient")
-		Guard.release(key, obj, "OutdoorAmbient")
-		Guard.release(key, obj, "FogEnd")
-		Guard.release(key, obj, "FogColor")
-		Guard.release(key, obj, "ClockTime")
-		Guard.release(key, obj, "GlobalShadows")
+		for _, prop in ipairs({"WalkSpeed","JumpPower","Gravity","Brightness","Ambient","OutdoorAmbient","FogEnd","FogColor","ClockTime","GlobalShadows"}) do
+			Guard.release(key, obj, prop)
+		end
 	end
 	Guard.releaseOwner(key)
 end
+
 local function restoreAll()
 	Guard.rollbackAll()
 end
 
-local charConn = Guard.trackConn(LP.CharacterAdded:Connect(function()
+Guard.trackConn(LP.CharacterAdded:Connect(function()
 	Guard.purgeCharacterSnapshots()
 end), "lifecycle")
 
 local origHB = {}
 local function resetHB()
-	local snap = {}
-	for part, sz in pairs(origHB) do snap[#snap + 1] = {part, sz} end
-	for i = 1, #snap do
-		local part, sz = snap[i][1], snap[i][2]
+	for part, sz in pairs(origHB) do
 		if part and part.Parent then pcall(function() part.Size = sz end) end
 	end
 	clearTbl(origHB)
@@ -604,7 +634,7 @@ local function removeHudLabel(l)
 end
 local function applyHudColor(name)
 	if HUD_COLORS[name] then CurrentHud = name end
-	local col = HUD_COLORS[CurrentHud] or Color3.new(1,1,1)
+	local col = HUD_COLORS[CurrentHud] or Color3.new(1, 1, 1)
 	for i = #hudLabels, 1, -1 do
 		local l = hudLabels[i]
 		if l and l.Parent then pcall(function() l.TextColor3 = col end)
@@ -615,12 +645,11 @@ end
 local ToggleButtonRef = nil
 local function setToggleSize(sz)
 	if ToggleButtonRef and ToggleButtonRef.Parent then
-		ToggleButtonRef.Size = UDim2.new(0,sz,0,sz)
+		ToggleButtonRef.Size = UDim2.new(0, sz, 0, sz)
 		ToggleButtonRef.TextSize = math.floor(sz * 0.44)
 	end
 end
 
--- SNOWFLAKE LAYER
 local snowLayers = {}
 local snowConn = nil
 local function attachSnow(parent, count, baseZ)
@@ -678,15 +707,19 @@ local function attachSnow(parent, count, baseZ)
 					end
 				end
 			end
-			if #snowLayers == 0 and snowConn then pcall(function() snowConn:Disconnect() end); Guard.conns[snowConn] = nil; snowConn = nil end
+			if #snowLayers == 0 and snowConn then
+				pcall(function() snowConn:Disconnect() end)
+				Guard.conns[snowConn] = nil
+				snowConn = nil
+			end
 		end), "snow")
 	end
 end
 
 local M = {Combat={}, Move={}, Render={}, Player={}, Misc={}}
-local function num(k,l,a,b,d,st) return {k=k, l=l, t="n", a=a, b=b, d=d, st=st or 1} end
-local function sel(k,l,o,d) return {k=k, l=l, t="s", o=o, d=d} end
-local CM = {"ToolOnly","Virtual","Both","Legacy"}
+local function num(k, l, a, b, d, st) return {k=k, l=l, t="n", a=a, b=b, d=d, st=st or 1} end
+local function sel(k, l, o, d) return {k=k, l=l, t="s", o=o, d=d} end
+local CM = {"ToolOnly", "Virtual", "Both", "Legacy"}
 
 local function add(cat, name, defs, fn, opts)
 	opts = opts or {}
@@ -713,7 +746,8 @@ local function tog(m)
 		currentModName = m.name
 		local ok, cl = pcall(m.fn, m)
 		currentModName = "anon"
-		if ok then m.cl = (type(cl) == "function") and cl or nil
+		if ok then
+			m.cl = (type(cl) == "function") and cl or nil
 		else
 			m.on = false; m.cl = nil
 			say("Ошибка: " .. m.name)
@@ -1294,24 +1328,36 @@ end, {
 add("Misc", "MusicStop", nil, function(m) local s = S:FindFirstChild(musicTag); if s then s:Stop(); s:Destroy(); say("Музыка остановлена") else say("Музыка не играет") end; offLater(m) end)
 
 -- UI
-local vp = W.CurrentCamera and W.CurrentCamera.ViewportSize or Vector2.new(900,400)
-local MW = math.max(260, vp.X - 16); local MH = math.clamp(vp.Y - 40, 220, 520)
-local PAD, GAP = 8, 6; local CW = math.max(58, math.floor((MW - PAD - GAP * 4) / 5))
+local vp = W.CurrentCamera and W.CurrentCamera.ViewportSize or Vector2.new(900, 400)
+local MW = math.max(260, vp.X - 16)
+local MH = math.clamp(vp.Y - 40, 220, 520)
+local PAD, GAP = 8, 6
+local CW = math.max(58, math.floor((MW - PAD - GAP * 4) / 5))
 
-local Main = Instance.new("Frame", SG); Main.Name = rndName("M"); Main.AnchorPoint = Vector2.new(0.5,0.5); Main.Size = UDim2.new(0,MW,0,MH); Main.Position = UDim2.new(0.5,0,0.5,0); Main.BackgroundTransparency = 1; Main.Visible = false; Main.ZIndex = 50
+local Main = Instance.new("Frame", SG)
+Main.Name = rndName("M"); Main.AnchorPoint = Vector2.new(0.5, 0.5); Main.Size = UDim2.new(0, MW, 0, MH)
+Main.Position = UDim2.new(0.5, 0, 0.5, 0); Main.BackgroundTransparency = 1; Main.Visible = false; Main.ZIndex = 50
 local MS = Instance.new("UIScale", Main); MS.Scale = 0.85
-local CS = Instance.new("ScrollingFrame", Main); CS.Size = UDim2.new(1,0,1,0); CS.BackgroundTransparency = 1; CS.BorderSizePixel = 0; CS.ScrollBarThickness = 0; CS.ScrollingDirection = Enum.ScrollingDirection.X; CS.CanvasSize = UDim2.new(0,0,1,0); CS.AutomaticCanvasSize = Enum.AutomaticSize.X; CS.ZIndex = 51
-local CL = Instance.new("UIListLayout", CS); CL.FillDirection = Enum.FillDirection.Horizontal; CL.Padding = UDim.new(0,GAP); CL.SortOrder = Enum.SortOrder.LayoutOrder
-local CP = Instance.new("UIPadding", CS); CP.PaddingLeft = UDim.new(0,4); CP.PaddingRight = UDim.new(0,4); CP.PaddingTop = UDim.new(0,2)
+local CS = Instance.new("ScrollingFrame", Main)
+CS.Size = UDim2.new(1, 0, 1, 0); CS.BackgroundTransparency = 1; CS.BorderSizePixel = 0; CS.ScrollBarThickness = 0
+CS.ScrollingDirection = Enum.ScrollingDirection.X; CS.CanvasSize = UDim2.new(0, 0, 1, 0); CS.AutomaticCanvasSize = Enum.AutomaticSize.X; CS.ZIndex = 51
+local CL = Instance.new("UIListLayout", CS); CL.FillDirection = Enum.FillDirection.Horizontal; CL.Padding = UDim.new(0, GAP); CL.SortOrder = Enum.SortOrder.LayoutOrder
+local CP = Instance.new("UIPadding", CS); CP.PaddingLeft = UDim.new(0, 4); CP.PaddingRight = UDim.new(0, 4); CP.PaddingTop = UDim.new(0, 2)
 
-local CATS = {"Combat","Move","Render","Player","Misc"}; local ICONS = {Combat="⚔", Move="⇄", Render="◉", Player="☻", Misc="⚙"}
+local CATS = {"Combat","Move","Render","Player","Misc"}
+local ICONS = {Combat="⚔", Move="⇄", Render="◉", Player="☻", Misc="⚙"}
+
 local function drag(handle)
 	handle.InputBegan:Connect(function(inp)
 		if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
 			touchUi(); local sm, sp = inp.Position, Main.Position; local cn
 			cn = inp.Changed:Connect(function()
-				if inp.UserInputState == Enum.UserInputState.Change then touchUi(); local d = inp.Position - sm; Main.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
-				elseif inp.UserInputState == Enum.UserInputState.End or inp.UserInputState == Enum.UserInputState.Cancel then if cn then cn:Disconnect() end end
+				if inp.UserInputState == Enum.UserInputState.Change then
+					touchUi(); local d = inp.Position - sm
+					Main.Position = UDim2.new(sp.X.Scale, sp.X.Offset + d.X, sp.Y.Scale, sp.Y.Offset + d.Y)
+				elseif inp.UserInputState == Enum.UserInputState.End or inp.UserInputState == Enum.UserInputState.Cancel then
+					if cn then cn:Disconnect() end
+				end
 			end)
 		end
 	end)
@@ -1335,6 +1381,16 @@ local function closeSet()
 		if g and g.Parent then g:Destroy() end
 		if dim and dim.Parent then dim:Destroy() end
 	end
+end
+
+local function fmtNum(v, st)
+	if st >= 1 then
+		return tostring(math.floor(v + 0.5))
+	end
+	local s = string.format("%.2f", v)
+	s = string.gsub(s, "0+$", "")
+	s = string.gsub(s, "%.$", "")
+	return s
 end
 
 local function openSet(mod)
@@ -1363,7 +1419,7 @@ local function openSet(mod)
 			local function setV(v)
 				touchUi(); v = math.clamp(v, def.a, def.b); if def.st >= 1 then v = math.floor(v / def.st + 0.5) * def.st end
 				mod.s[def.k] = v; local a = math.clamp((v - def.a) / span, 0, 1); fl.Size = UDim2.new(a,0,1,0); kn.Position = UDim2.new(a,0,0.5,0)
-				vl.Text = def.st >= 1 and tostring(math.floor(v + 0.5)) or (string.format("%.2f", v):gsub("0+$",""):gsub("%.$",""))
+				vl.Text = fmtNum(v, def.st)
 				if mod.onChange then pcall(mod.onChange, mod, def) end
 			end
 			bg.InputBegan:Connect(function(inp)
@@ -1496,4 +1552,4 @@ SG.Destroying:Connect(function()
 	Guard.purgeInstances()
 end)
 applyTheme(uiMod.s.Theme); applyHudColor(uiMod.s.HUDColor)
-print("[U_GUI v8.9.1 Clean] OK")
+print("[U_GUI v8.9.2 Clean] OK")

@@ -610,7 +610,27 @@ local function say(t)
 	end)
 end
 
-local function near(d)
+local function isFriend(player)
+	if not player or player == LP then
+		return false
+	end
+	local ok, res = pcall(function()
+		return LP:IsFriendsWith(player.UserId)
+	end)
+	return ok and res == true
+end
+
+local function isSameTeam(player)
+	if not player or player == LP then
+		return false
+	end
+	if not LP.Team or not player.Team then
+		return false
+	end
+	return LP.Team == player.Team
+end
+
+local function near(d, skipFriends, skipTeam)
 	local h = hrp()
 	if not h then
 		return nil
@@ -618,6 +638,9 @@ local function near(d)
 	local best, bestD = nil, d or 100
 	for _, p in ipairs(P:GetPlayers()) do
 		if p ~= LP and p.Character then
+			if (skipFriends and isFriend(p)) or (skipTeam and isSameTeam(p)) then
+				continue
+			end
 			local ph = p.Character:FindFirstChild("HumanoidRootPart")
 			local phum = p.Character:FindFirstChildOfClass("Humanoid")
 			if ph and phum and phum.Health > 0 then
@@ -1914,7 +1937,7 @@ add("Move", "Spider", { num("Speed", "Скорость", 10, 80, 35, 2) }, funct
 				hm:ChangeState(Enum.HumanoidStateType.Climbing)
 				climbing = true
 			end
-			h.AssemblyLinearVelocity = Vector3.new(h.AssemblyLinearVelocity.X, modProp("Speed", m.s.Speed), h.AssemblyLinearVelocity.Z)
+			h.AssemblyLinearVelocity = Vector3.new(h.AssemblyLinearVelocity.X, modProp("Flight", m.s.Speed), h.AssemblyLinearVelocity.Z)
 		elseif climbing then
 			local hm = hum()
 			if hm then
@@ -2460,6 +2483,117 @@ add("Player", "AutoArmor", nil, function()
 end)
 
 -- MISC
+add("Misc", "FlingAll", {
+	num("Power", "Сила", 40, 260, 140, 10),
+	num("Hold", "Время на цель", 0.15, 1.2, 0.35, 0.05),
+	sel("Mode", "Режим", { "All", "Single" }, "All"),
+	sel("SkipFriends", "Не трогать друзей", { "On", "Off" }, "On"),
+	sel("SkipTeam", "Не трогать команду", { "On", "Off" }, "On"),
+}, function(m)
+	local startH = hrp()
+	local originCF = startH and startH.CFrame or nil
+	local skipFriends = (m.s.SkipFriends == "On")
+	local skipTeam = (m.s.SkipTeam == "On")
+
+	local targets = {}
+	if m.s.Mode == "Single" then
+		local singleTarget = near(1000, skipFriends, skipTeam)
+		if singleTarget then
+			table.insert(targets, singleTarget)
+		end
+	else
+		for _, p in ipairs(P:GetPlayers()) do
+			if p ~= LP and p.Character then
+				if (skipFriends and isFriend(p)) or (skipTeam and isSameTeam(p)) then
+					continue
+				end
+				local ph = p.Character:FindFirstChild("HumanoidRootPart")
+				local phum = p.Character:FindFirstChildOfClass("Humanoid")
+				if ph and phum and phum.Health > 0 then
+					table.insert(targets, p)
+				end
+			end
+		end
+	end
+
+	if #targets == 0 then
+		say("FlingAll: нет целей")
+		offLater(m)
+		return function() end
+	end
+
+	local idx = 1
+	local switchAt = os.clock() + math.max(0.15, m.s.Hold)
+	local bav = nil
+	local function ensureSpin(h)
+		if bav and bav.Parent == h then
+			return
+		end
+		if bav then
+			pcall(function() bav:Destroy() end)
+		end
+		bav = Guard.trackInstance(Instance.new("BodyAngularVelocity", h), "physics")
+		bav.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
+	end
+
+	local dis = addSched("heart", function()
+		local h, hm = hrp(), hum()
+		if not h or not hm then
+			return
+		end
+		local now = os.clock()
+		local p = targets[idx]
+		local ph = p and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		local phum = p and p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+		local invalid = (not p) or (not p.Parent) or (not ph) or (not phum) or (phum.Health <= 0)
+			or (skipFriends and isFriend(p)) or (skipTeam and isSameTeam(p))
+
+		if invalid or now >= switchAt then
+			if m.s.Mode == "Single" and invalid then
+				local nextSingle = near(1000, skipFriends, skipTeam)
+				if nextSingle then
+					targets[1] = nextSingle
+					switchAt = now + math.max(0.15, m.s.Hold)
+					return
+				end
+			end
+			idx += 1
+			if idx > #targets then
+				m.on = false
+				runCleanup(m)
+				if m.r then pcall(m.r) end
+				say("FlingAll: готово")
+				return
+			end
+			switchAt = now + math.max(0.15, m.s.Hold)
+			return
+		end
+
+		local pwr = SafeMode.enabled and math.min(m.s.Power, 130) or m.s.Power
+		ensureSpin(h)
+		bav.AngularVelocity = Vector3.new(0, pwr, 0)
+		local delta = ph.Position - h.Position
+		local dir = delta.Magnitude > 0.01 and delta.Unit or Vector3.zero
+		h.AssemblyLinearVelocity = dir * math.min(pwr, 120) + Vector3.new(0, pwr * 0.45, 0)
+		h.CFrame = ph.CFrame * CFrame.new(0, 0, -1.5)
+	end)
+
+	return function()
+		dis()
+		if bav and bav.Parent then
+			pcall(function() bav:Destroy() end)
+		end
+		bav = nil
+		local h = hrp()
+		if h and originCF then
+			pcall(function()
+				h.AssemblyLinearVelocity = Vector3.zero
+				h.AssemblyAngularVelocity = Vector3.zero
+				h.CFrame = originCF
+			end)
+		end
+	end
+end, { aggressive = true })
 add("Misc", "AntiFling", { num("V", "Макс. скор.", 100, 1000, 300, 10) }, function(m)
 	local last = 0
 	return addSched("heart", function()
